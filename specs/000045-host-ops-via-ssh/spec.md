@@ -3,8 +3,8 @@
 **Branch**: `000045-host-ops-via-ssh`  
 **Ngày tạo**: 2026-11-29  
 **Chế độ Spec**: Compact  
-**Trạng thái**: Đang triển khai  
-**Ngày reconcile cuối**: Chưa reconcile  
+**Trạng thái**: Hoàn thành  
+**Ngày reconcile cuối**: 2026-11-29 — đã cập nhật  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Job Jenkins `infra/host-bootstrap` hiện chạm vào máy chủ Ubuntu bằng cách chui thẳng vào tiến trình gốc của host với quyền root; cần chuyển sang đăng nhập SSH có kiểm soát để an toàn và đúng chuẩn production.
@@ -225,6 +225,7 @@ Khi dựng server Ubuntu mới, quản trị viên làm theo hướng dẫn đ�
 | Sai cấu hình khiến tự khoá SSH hoặc job không chạy được | Trung | Trung | Giữ phiên SSH hiện có khi thiết lập; có bước quay lui (FR-009) |
 | Chấp nhận khoá máy chủ lạ làm lộ khoá/đường truyền | Thấp | Cao | FR-010: bắt buộc kiểm tra host key |
 | Khoá SSH riêng bị lộ qua log hoặc repo | Thấp | Cao | BR-002, SEC-002; kiểm tra bằng secret-guard |
+| Một số kiểm chứng chưa chạy thật trên server khi đóng spec (ngoại lệ đã phê duyệt 2026-11-29): host key sai bị từ chối, `sudo -n id` bị từ chối, `auth.log`, `APPLY_SWAP` lần hai, `git revert` thử, làm theo `SETUP_SERVER.md` từ trạng thái trắng, `shellcheck`, so thời lượng build | Trung | Trung | Mã đã có cơ chế tương ứng (`StrictHostKeyChecking=yes`, sudoers đối số rỗng, `05 --check`); chạy `sudo bash setup/05-init-host-ops.sh --check` định kỳ và kiểm chứng khi dựng server mới |
 
 ---
 
