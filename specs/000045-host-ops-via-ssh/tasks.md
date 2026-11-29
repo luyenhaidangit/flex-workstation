@@ -124,6 +124,15 @@ description: "Danh sách task triển khai feature Vận hành Host Ubuntu qua S
 - [ ] T037 So thời lượng build Jenkins của job mặc định sau chuyển đổi (T022) với lần chạy gần nhất trước chuyển đổi và giới hạn `timeout` 15 phút; đầu ra là hai con số thời lượng, chênh không quá 1 phút (phụ thuộc T022). *(NFR-001)*
 - [ ] T038 Chuẩn bị commit D chứa `flex-environment/SETUP_SERVER.md` và `flex-environment/AGENTS.md`, chờ người dùng xác nhận trước khi commit và push (phụ thuộc T031, T032, T036); đầu ra là `git -C flex-environment show --stat HEAD` liệt kê đúng hai file. *(plan §Tác động tài liệu)*
 
+## Phase Bổ sung: Stage git pull trên host (FR-011)
+
+**Mục đích**: Thêm Stage luôn cập nhật bản clone trên host (yêu cầu bổ sung của người dùng, theo BR-003 đã chỉnh spec/plan trước).
+
+- [X] T039 Sửa `flex-environment/setup/05-init-host-ops.sh`: thêm launcher `/usr/local/sbin/flex-git-pull` (root:root, 0755, `runuser -u <chủ clone> -- env HOME=... GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15' git -C <clone> pull --ff-only`, không chuyển tiếp đối số), mục sudoers `/usr/local/sbin/flex-git-pull ""`, kiểm tra `--check` (launcher đúng nội dung, `flex-ops` không ghi được `.git`), và chế độ `--keep-key` để chạy lại giữ khoá; đầu ra là `bash -n` thoát 0. *(FR-005, FR-011, BR-003, DEC-011)*
+- [X] T040 Sửa `flex-environment/jenkins/host-bootstrap.sh` thêm hành động `git-pull` (`host_ssh sudo -n /usr/local/sbin/flex-git-pull`, thông báo riêng khi bị từ chối quyền) và `flex-environment/jenkins/host-bootstrap.Jenkinsfile` thêm Stage `0. Git Pull Host` trước `1. Host & Memory` (bọc `catchError` UNSTABLE khi `APPLY_SWAP` tắt, không bọc khi `APPLY_SWAP` bật); đầu ra là `bash -n` thoát 0 và diff không đổi tên Stage cũ (phụ thuộc T039). *(FR-011, FR-006)*
+- [X] T041 Cập nhật `flex-environment/SETUP_SERVER.md` (bước 3 mục `flex-ops`: launcher `flex-git-pull`, `--keep-key`, Stage mới) và dòng lệnh `05` trong `flex-environment/AGENTS.md`; đầu ra là diff đúng các vị trí đó (phụ thuộc T040). *(FR-008)*
+- [ ] T042 Trên server sau xác nhận: `git pull`, `sudo bash setup/05-init-host-ops.sh --keep-key`, `sudo bash setup/05-init-host-ops.sh --check` (thoát 0), `sudo -l -U flex-ops` (đúng ba mục); rồi để clone ở commit cũ hơn `main` (hoặc chờ commit mới) và chạy job: Stage `0. Git Pull Host` đưa clone về mới nhất, chạy lại không đổi gì (phụ thuộc T041); đầu ra là log build và `git -C ~/flex-environment log -1`. *(AC-009, AC-005)*
+
 ---
 
 ## Validation Commands
@@ -142,9 +151,10 @@ description: "Danh sách task triển khai feature Vận hành Host Ubuntu qua S
 | MT-002 | T020, T022 |
 | MT-003 | T023 |
 | MVP-001 | T009, T010, T017, T020, T022, T025 |
-| MVP-002 | T004, T005, T006, T027 |
+| MVP-002 | T004, T005, T006, T027, T039 |
 | MVP-003 | T002, T003, T014, T015 |
 | MVP-004 | T030, T032, T034 |
+| MVP-005 | T039, T040, T042 |
 | US-001 | T017, T019, T020, T022, T023, T024, T018 |
 | US-002 | T025, T026, T027, T028, T029 |
 | US-003 | T030, T031, T032, T033, T034, T035 |
@@ -156,16 +166,18 @@ description: "Danh sách task triển khai feature Vận hành Host Ubuntu qua S
 | AC-006 | T029 |
 | AC-007 | T035 |
 | AC-008 | T034 |
+| AC-009 | T042 |
 | FR-001 | T009, T010 |
 | FR-002 | T009, T017 |
 | FR-003 | T004, T005, T027 |
 | FR-004 | T019, T020 |
-| FR-005 | T006, T007, T025, T027, T028 |
+| FR-005 | T006, T007, T025, T027, T028, T039 |
 | FR-006 | T010, T020, T022 |
 | FR-007 | T029 |
 | FR-008 | T007, T013, T030, T031, T033 |
 | FR-009 | T032, T034 |
 | FR-010 | T007, T009, T024 |
+| FR-011 | T039, T040, T041, T042 |
 | BR-001 | T004, T027 |
 | BR-002 | T003, T009, T036 |
 | BR-003 | T006, T025 |
@@ -196,3 +208,17 @@ description: "Danh sách task triển khai feature Vận hành Host Ubuntu qua S
 - [x] Không có hai task `[P]` cùng phase sửa chung một file; các phụ thuộc đã ghi rõ `(phụ thuộc T###)`.
 - [x] Mỗi User Story có `Independent Test`, `Definition of Done`, và test/validation task phủ rủi ro trong `plan.md`.
 - [x] `Traceability Matrix` đã phủ đủ `MVP`/`US`/`FR`/`BR`/`SEC`/`NFR` (kể cả từng vế của FR đa điều kiện).
+
+---
+
+## Phase 6: Convergence
+
+**Mục đích**: Khoảng hở còn lại giữa spec/plan/tasks và hiện trạng sau `/speckit-converge` ngày 2026-11-29. Mã trong `flex-environment` đã đủ cho FR-001–FR-011 (kiểm tra tĩnh sạch, không còn `nsenter`); phần còn lại là bằng chứng chạy thật trên server và đồng bộ tài liệu.
+
+- [ ] T043 HIGH: Hoàn tất T042 — build job lúc 12:31 thất bại ở Stage `0. Git Pull Host` với `sudo: a password is required` vì host chưa chạy lại `setup/05-init-host-ops.sh`; trên server chạy `git pull`, `sudo bash setup/05-init-host-ops.sh --keep-key`, `--check` (thoát 0), `sudo -l -U flex-ops` (đúng ba mục), rồi chạy lại job và ghi số build xanh có Stage 0 in kết quả `git pull` per FR-011, AC-009 (partial)
+- [ ] T044 MEDIUM: Đối chiếu và đánh dấu `[X]` cho các task đã hoàn tất trên thực tế nhưng chưa tick (T012, T013, T014, T015, T016, T021, T026, T038), ghi bằng chứng cạnh từng task (commit `7cf5c96`, `3f4cb3b`, `6ee0819`, `0b38740`; job đã chạy qua SSH) per plan: Rollout (partial)
+- [ ] T045 MEDIUM: Ghi vào `plan.md` (và `spec.md` nếu đổi hành vi quan sát) hai thay đổi ngoài task ban đầu: kiểm tra Nginx của Stage `4. Platform Health` đổi sang `stub_status` cổng 8404 và nâng plugin `credentials`/`junit` trong `flex-environment/mounts/jenkins/plugins/plugins.txt`; ghi lý do và cập nhật ngoại lệ FR-006 per FR-006 (unrequested)
+- [ ] T046 MEDIUM: Thu thập bằng chứng bảo mật trên host cho T023, T024, T027: `grep flex-ops /var/log/auth.log` có `Accepted publickey for flex-ops` và chỉ sudo đúng ba lệnh đã khai báo, host key sai bị từ chối (`Host key verification failed`) rồi khôi phục, và `sudo -u flex-ops sudo -n id` bị từ chối cùng `sudo -l -U flex-ops`, `id -nG flex-ops` per AC-002, AC-003, AC-005, FR-010, SEC-001, SC-002, SC-003 (missing)
+- [ ] T047 MEDIUM: Ghi bằng chứng cho T028, T029 từ build Jenkins thực tế: lần một `APPLY_SWAP` tạo `/swapfile` 4 GiB, fstab, `vm.swappiness=10`, lần hai không đổi gì; `PRUNE_DOCKER` giữ nguyên `docker volume ls` trước/sau, kèm số build per AC-004, AC-006, FR-007 (partial)
+- [ ] T048 MEDIUM: Chạy kiểm chứng tài liệu và quay lui T033, T034, T035: chạy lại `05` hai lần so `sha256sum` trước/sau, `git revert --no-commit` thử rồi `--abort`, và làm theo `flex-environment/SETUP_SERVER.md` từ trạng thái trắng đo dưới 15 phút per AC-007, AC-008, FR-008, FR-009, NFR-002, SC-004 (missing)
+- [ ] T049 LOW: Hoàn tất T036, T037: cài `shellcheck` và chạy trên `flex-environment/jenkins/host-bootstrap.sh`, `setup/03-init-swap.sh`, `setup/05-init-host-ops.sh`; xử lý khớp giả của lệnh quét bí mật tại chú thích `flex-environment/mounts/jenkins/jenkins.yaml` dòng 334 (chứa chữ `ssh-ed25519 AAAA...`, chỉ là mẫu) bằng cách đổi chú thích hoặc ghi ngoại lệ; so thời lượng build mặc định (build #6 là 1 phút 3 giây) với lần chạy trước chuyển đổi per SEC-002, NFR-001 (partial)

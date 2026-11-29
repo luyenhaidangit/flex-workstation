@@ -7,8 +7,8 @@
 
 ## Tóm tắt
 
-- **Yêu cầu chính từ spec**: Job `infra/host-bootstrap` thôi dùng `docker run --privileged --pid=host` + `nsenter` (root toàn host); mọi thao tác lên host đi qua SSH bằng tài khoản chuyên dụng không phải root, chỉ nâng quyền cho thiết lập Swap và đọc trạng thái k3s (US-001, US-002, FR-001..FR-005); hành vi báo cáo giữ nguyên (FR-006, FR-007); có hướng dẫn thiết lập một lần và quay lui (FR-008, FR-009); bắt buộc pin host key (FR-010).
-- **Hướng tiếp cận kỹ thuật**: Jenkins gọi `ssh` từ container tới host với tài khoản `flex-ops`. Phần chỉ đọc chạy streaming qua `bash -s` không cần quyền root. Hai việc cần root (`swap-apply`, đọc node k3s) chạy qua `sudo -n` tới đúng một launcher root-owned và một lệnh `k3s kubectl` cố định, khai báo trong sudoers. Một script mới `setup/05-init-host-ops.sh` thiết lập tài khoản, khoá, launcher và sudoers cho mỗi server, chạy lại nhiều lần an toàn.
+- **Yêu cầu chính từ spec**: Job `infra/host-bootstrap` thôi dùng `docker run --privileged --pid=host` + `nsenter` (root toàn host); mọi thao tác lên host đi qua SSH bằng tài khoản chuyên dụng không phải root, chỉ nâng quyền cho thiết lập Swap, cập nhật clone `git pull` và đọc trạng thái k3s (US-001, US-002, FR-001..FR-005); hành vi báo cáo giữ nguyên (FR-006, FR-007); có hướng dẫn thiết lập một lần và quay lui (FR-008, FR-009); bắt buộc pin host key (FR-010).
+- **Hướng tiếp cận kỹ thuật**: Jenkins gọi `ssh` từ container tới host với tài khoản `flex-ops`. Phần chỉ đọc chạy streaming qua `bash -s` không cần quyền root. Ba việc cần quyền cao (`git pull` clone, `swap-apply`, đọc node k3s) chạy qua `sudo -n` tới đúng hai launcher root-owned (`flex-git-pull`, `flex-init-swap`) và một lệnh `k3s kubectl` cố định, khai báo trong sudoers. Một script mới `setup/05-init-host-ops.sh` thiết lập tài khoản, khoá, launcher và sudoers cho mỗi server, chạy lại nhiều lần an toàn.
 - **Kết quả research** (nhúng inline, chế độ Compact): xem bảng quyết định DEC-001..DEC-010 bên dưới. Điểm chốt: phần stream-vào-root bị loại vì tương đương root tùy ý; quyền Docker của Jenkins (`docker.sock`) nằm ngoài phạm vi (spec §15).
 
 ## Phạm vi kỹ thuật
@@ -51,10 +51,12 @@
 | DEC-008 | Pin host key | Quản trị lấy `ssh-ed25519 ...` từ `/etc/ssh/ssh_host_ed25519_key.pub` trên host rồi nhập vào `host_ops_known_host`; script dựng dòng `[host]:port <khoá>` vào file tạm, xoá khi thoát | FR-010 theo nguồn tin cậy, không phải TOFU | `ssh-keyscan` từ Jenkins (tin cậy ở lần đầu) |
 | DEC-009 | `03-init-swap.sh --check` không có root | Sửa `$SUDO stat` thành `stat` ở bước kiểm tra quyền `/swapfile` (`stat` chỉ cần quyền duyệt thư mục `/`, không cần đọc file); không đổi hành vi ở nhánh apply | Cho phép `swap-check` chạy hoàn toàn không root (FR-004, AC-003) | Cấp sudo cho `stat` (thêm quyền không cần thiết) |
 | DEC-010 | Quay lui | `git revert` commit script trong `flex-environment` rồi push `main` (job luôn checkout `main`, bản cũ còn trong lịch sử Git); tài khoản, khoá, sudoers trên host để nguyên vì vô hại | FR-009, SC-004 (≤ 10 phút) | Giữ cả hai cơ chế song song bằng cờ cấu hình (giữ lại đường root, trái mục tiêu) |
+| DEC-011 | Cập nhật bản clone trên host (FR-011, AC-009) | Stage `0. Git Pull Host` chạy mọi lần, gọi `sudo -n /usr/local/sbin/flex-git-pull` (root:root, 0755, đối số rỗng `""`); launcher chạy `git pull --ff-only` bằng chủ sở hữu clone (`runuser`, `GIT_TERMINAL_PROMPT=0`, ssh `BatchMode`), không chuyển tiếp đối số. `APPLY_SWAP` bật thì lỗi pull dừng job; không bật thì `catchError` đánh dấu UNSTABLE | `flex-ops` không ghi được vào clone (DEC-004) nên cần nâng quyền; chỉ nâng cho đúng một lệnh cố định, git chạy bằng chủ clone nên dùng khoá GitHub sẵn có và không thêm root khi chủ clone khác root; mã Swap chạy bằng root luôn là bản mới nhất của `main` | Pull bên trong launcher Swap (không thấy trong pipeline, người dùng muốn Stage riêng); chuyển `flex-ops` làm chủ clone (flex-ops sửa được mã chạy bằng root, trái DEC-004) |
 
 ## Thiết kế tổng quan
 
 - **Luồng xử lý chính**:
+  0. Stage `0. Git Pull Host` (trước mọi Stage khác) chạy `host-bootstrap.sh git-pull` → `ssh ... sudo -n /usr/local/sbin/flex-git-pull`, cập nhật bản clone trên host để launcher Swap chạy mã mới nhất (DEC-011).
   1. `host-bootstrap.Jenkinsfile` bọc các `sh` bằng `withCredentials` lấy `host-ops-ssh` (khoá + username), `host-ops-host`, `host-ops-port`, `host-ops-known-host`.
   2. `host-bootstrap.sh` kiểm tra đủ biến, ghi `known_hosts` tạm, định nghĩa hàm `host_ssh` (các tuỳ chọn DEC-001) thay cho `run_on_host` / `run_host_script_file`; bỏ `HOST_HELPER_IMAGE`, `--privileged`, `--pid=host`, `nsenter`.
   3. Các heredoc đọc thông tin host (`memory`, `disk-check`, `disk-prune`, nhánh k3s của `health`) được stream qua `ssh ... bash -s`. `swap-check` stream `setup/03-init-swap.sh --check` dưới dạng file tạm trên host (giữ mẫu hiện tại để lệnh bên trong không nuốt stdin) với `SKIP_MEMORY_REPORT=1`.
@@ -72,6 +74,7 @@
 | FR-003, BR-001 / US-001 | P1 | Tài khoản `flex-ops`, không thuộc nhóm `docker`/`sudo`, `authorized_keys` root-owned (DEC-002) | `flex-environment/setup/05-init-host-ops.sh` | Không áp dụng | Tài khoản vận hành host | `id flex-ops`; đối chiếu `auth.log` (AC-002) |
 | FR-004 / US-001 | P1 | Hành động chỉ đọc không root; sửa `stat` (DEC-003, DEC-009); ngoại lệ đọc node k3s qua một lệnh sudo cố định (DEC-005) | `host-bootstrap.sh`, `setup/03-init-swap.sh` | Không áp dụng | Không áp dụng | Chạy `swap-check` với `flex-ops`, xác nhận không gọi `sudo`; chạy `health` với k3s và đối chiếu `auth.log` chỉ có lệnh `k3s kubectl get nodes -o wide` |
 | FR-005, BR-003 / US-002 | P1 | Launcher + sudoers đúng một lệnh (DEC-004, DEC-005) | `setup/05-init-host-ops.sh`, `/usr/local/sbin/flex-init-swap`, `/etc/sudoers.d/flex-ops` | Không áp dụng | Danh sách thao tác được nâng quyền | `sudo -n id` bị từ chối; `sudo -n -l` chỉ liệt kê đúng mục (AC-005) |
+| FR-011, MVP-005 / US-002 | P1 | Stage `0. Git Pull Host` gọi launcher `flex-git-pull` qua sudo; launcher `git pull --ff-only` bằng chủ clone (DEC-011) | `host-bootstrap.sh`, `host-bootstrap.Jenkinsfile`, `setup/05-init-host-ops.sh`, `/usr/local/sbin/flex-git-pull` | Không áp dụng | Bản clone trên host | Chạy job khi clone cũ hơn `main`: clone về mới nhất (AC-009); `sudo -n -l` đúng ba mục; chạy lại không đổi gì |
 | FR-006, FR-007 / US-001, US-002 | P1 | Giữ nguyên Stage, tham số, ngưỡng `DISK_WARN_PCT`, giới hạn prune 168h/5GB | `host-bootstrap.Jenkinsfile`, `host-bootstrap.sh` | Không áp dụng | Không áp dụng | So sánh báo cáo trước/sau (AC-001, AC-004, AC-006) |
 | FR-008, NFR-002 / US-003 | P2 | Script thiết lập idempotent, có `--check` | `setup/05-init-host-ops.sh`, `SETUP_SERVER.md` | Không áp dụng | Không áp dụng | Chạy trên server trắng và chạy lại (AC-007) |
 | FR-009, SC-004 / US-003 | P2 | `git revert` và push `main` (DEC-010) | `SETUP_SERVER.md` | Không áp dụng | Không áp dụng | Thực hành quay lui một lần (AC-008) |
@@ -86,7 +89,7 @@
 |---------|------------------|----------------------------|---------------|
 | Database / Migration | Không áp dụng | Không áp dụng | Không áp dụng |
 | API / Contract | Không áp dụng — không đổi contract | Không áp dụng | Không áp dụng |
-| Permission / Security | Bỏ quyền root toàn host của job; thêm tài khoản `flex-ops` và hai quyền sudo cố định | Nếu cấu hình sudoers quá rộng thì mất lợi ích; `docker.sock` của Jenkins vẫn gần tương đương root nên lợi ích chỉ đạt một phần | Test âm tính `sudo -n id`; `sudo -n -l` |
+| Permission / Security | Bỏ quyền root toàn host của job; thêm tài khoản `flex-ops` và ba quyền sudo cố định | Nếu cấu hình sudoers quá rộng thì mất lợi ích; `docker.sock` của Jenkins vẫn gần tương đương root nên lợi ích chỉ đạt một phần | Test âm tính `sudo -n id`; `sudo -n -l` |
 | Logging / Audit | Phiên đăng nhập `flex-ops` và lệnh `sudo` ghi vào `auth.log` của host | Nếu in nhầm biến thì lộ địa chỉ/khoá | Đối chiếu thời điểm với lần chạy Jenkins; `grep` giá trị trong log build |
 | UI / UX | Không áp dụng — không có UI mới | Không áp dụng | Không áp dụng |
 | Job / Worker / Integration | Job `infra/host-bootstrap` phụ thuộc kết nối SSH từ container tới host (timeout, cổng, firewall) | Container có thể không tới được `sshd` do firewall hoặc `AllowUsers` | Thử `ssh` từ container trước khi đổi job |
@@ -100,7 +103,7 @@
 | Vai trò / Scope | Xem | Tạo | Sửa | Xóa | Duyệt/Xử lý | Điều kiện / Ghi chú |
 |-----------------|-----|-----|-----|-----|-------------|---------------------|
 | Quản trị Jenkins (`admin`) | Có | Không áp dụng | Không áp dụng | Không áp dụng | Có (bấm job) | Chỉ `loggedInUsersCanDoAnything` hiện có; khoá SSH không xem được qua UI |
-| Tài khoản `flex-ops` (host) | Có (thông tin hệ thống chỉ đọc) | Không | Không | Không | Có, chỉ `flex-init-swap` và `k3s kubectl get nodes -o wide` qua sudo | Không thuộc nhóm `docker` hay `sudo`; không đăng nhập root |
+| Tài khoản `flex-ops` (host) | Có (thông tin hệ thống chỉ đọc) | Không | Không | Không | Có, chỉ `flex-git-pull`, `flex-init-swap` và `k3s kubectl get nodes -o wide` qua sudo | Không thuộc nhóm `docker` hay `sudo`; không đăng nhập root |
 
 ## Dữ liệu & Migration
 
@@ -113,7 +116,7 @@
 
 - **Unit test**: Không áp dụng — repo `flex-environment` không có test framework; kiểm tra tĩnh thay thế.
 - **Integration / Contract test**: Không áp dụng — không có contract. Kiểm tra tĩnh: `bash -n` các script đổi, `shellcheck` nếu có, `visudo -cf` cho sudoers, validate YAML của `jenkins.yaml`, và `grep -rn "nsenter\|--privileged\|--pid=host" jenkins/ setup/` không còn kết quả.
-- **Permission / Security test**: (1) với `flex-ops`: `sudo -n id` bị từ chối, `sudo -n -l` chỉ liệt kê đúng hai mục (AC-005); (2) `ssh root@...` bằng khoá của job bị từ chối; (3) đổi `host_ops_known_host` thành khoá sai thì kết nối bị từ chối (FR-010); (4) tìm giá trị khoá, host, cổng trong log build và `git diff` (SEC-002); (5) `sudo -n /usr/local/sbin/flex-init-swap --check` bị từ chối và `flex-ops` không ghi được vào script đích cùng các thư mục cha (DEC-004).
+- **Permission / Security test**: (1) với `flex-ops`: `sudo -n id` bị từ chối, `sudo -n -l` chỉ liệt kê đúng ba mục (AC-005); (2) `ssh root@...` bằng khoá của job bị từ chối; (3) đổi `host_ops_known_host` thành khoá sai thì kết nối bị từ chối (FR-010); (4) tìm giá trị khoá, host, cổng trong log build và `git diff` (SEC-002); (5) `sudo -n /usr/local/sbin/flex-init-swap --check` bị từ chối và `flex-ops` không ghi được vào script đích cùng các thư mục cha (DEC-004).
 - **E2E / Manual / Quickstart validation**: Trên server đang dựng, theo thứ tự: chạy `setup/05-init-host-ops.sh --check` rồi không cờ; thử `ssh` từ container Jenkins; chạy job mặc định và so báo cáo với lần trước (AC-001); xem `auth.log` có phiên `flex-ops` (AC-002); chạy `APPLY_SWAP` hai lần, lần hai không đổi gì (AC-004); chạy `PRUNE_DOCKER` (AC-006); thực hành quay lui (AC-008). Đo thời gian job (NFR-001).
 - **Regression test**: Lịch `H 2 * * *` còn nguyên; cảnh báo `UNSTABLE` của `catchError` vẫn hoạt động khi swap hoặc ổ đĩa chưa đạt.
 

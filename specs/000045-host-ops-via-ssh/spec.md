@@ -48,7 +48,8 @@ Chuyển toàn bộ thao tác của job `infra/host-bootstrap` lên Host Ubuntu 
 Trong phiên bản đầu tiên, tính năng PHẢI bao gồm:
 
 - **MVP-001**: Tất cả 6 hành động hiện có của job (`memory`, `swap-check`, `swap-apply`, `disk-check`, `disk-prune`, `health`) chạy được qua SSH và cho kết quả tương đương hiện tại.
-- **MVP-002**: Một tài khoản chuyên dụng trên host, không phải root, chỉ được nâng quyền cho đúng hai việc: thiết lập Swap và đọc trạng thái node k3s (chỉ đọc); không có quyền shell root tự do.
+- **MVP-002**: Một tài khoản chuyên dụng trên host, không phải root, chỉ được nâng quyền cho đúng ba việc: thiết lập Swap, cập nhật mã nguồn bản clone repo trên host (`git pull`) và đọc trạng thái node k3s (chỉ đọc); không có quyền shell root tự do.
+- **MVP-005**: Job có một Stage cập nhật mã nguồn bản clone trên host (`git pull`) ở mỗi lần chạy, để thao tác ghi trên host luôn dùng mã mới nhất của `main`.
 - **MVP-003**: Thông tin đăng nhập SSH của job được lưu ở kho bí mật đã dùng cho Jenkins, không nằm trong repo hay log.
 - **MVP-004**: Hướng dẫn thiết lập tài khoản và khoá SSH một lần cho server mới, cùng cách quay lui về cơ chế cũ nếu chuyển đổi lỗi.
 
@@ -75,20 +76,21 @@ Quản trị viên để job chạy theo lịch hằng ngày. Job đăng nhập 
 **Acceptance Criteria**:
 1. **AC-001**: **Cho trước** tài khoản và khoá SSH chuyên dụng đã được thiết lập trên host, **Khi** chạy job ở chế độ mặc định, **Thì** cả 4 Stage báo cáo thông tin thật của host và kết quả (OK / cảnh báo) giống với kết quả trước chuyển đổi.
 2. **AC-002**: **Cho trước** job chạy xong, **Khi** quản trị viên xem nhật ký đăng nhập trên host, **Thì** thấy phiên đăng nhập của tài khoản chuyên dụng (không phải root) trùng thời điểm với lần chạy job.
-3. **AC-003**: **Cho trước** job ở chế độ mặc định, **Khi** job chạy, **Thì** mọi thao tác trên host chạy với quyền không phải root, trừ lệnh đọc trạng thái node k3s đã khai báo (chỉ phát sinh khi k3s đã cài).
+3. **AC-003**: **Cho trước** job ở chế độ mặc định, **Khi** job chạy, **Thì** mọi thao tác trên host chạy với quyền không phải root, trừ lệnh cập nhật bản clone (`git pull`) và lệnh đọc trạng thái node k3s đã khai báo (lệnh k3s chỉ phát sinh khi k3s đã cài).
 
 ### US-002 — Bật Swap và dọn cache theo yêu cầu với quyền tối thiểu (Ưu tiên: P1)
 
 Quản trị viên bấm `Build with Parameters` với `APPLY_SWAP` hoặc `PRUNE_DOCKER`. Thao tác ghi lên host được thực hiện qua SSH; riêng việc tạo Swap cần nâng quyền thì chỉ được nâng quyền cho đúng thao tác này.
 
 - **Lý do ưu tiên**: Đây là phần duy nhất có ghi lên host; nếu quyền nâng cấp quá rộng thì lợi ích bảo mật bị mất.
-- **Liên quan yêu cầu**: FR-004, FR-005, FR-007
+- **Liên quan yêu cầu**: FR-004, FR-005, FR-007, FR-011
 - **Test độc lập**: Trên host chưa có Swap, bật `APPLY_SWAP`, kiểm tra Swap được tạo; sau đó thử dùng tài khoản chuyên dụng chạy một lệnh root ngoài danh sách và xác nhận bị từ chối.
 
 **Acceptance Criteria**:
 1. **AC-004**: **Cho trước** host chưa có Swap 4 GiB, **Khi** chạy job với `APPLY_SWAP` bật, **Thì** Swap 4 GiB, cấu hình khởi động và mức `swappiness` được thiết lập đúng như trước chuyển đổi, và chạy lại lần nữa không gây thay đổi hay lỗi.
 2. **AC-005**: **Cho trước** tài khoản chuyên dụng, **Khi** nó thử chạy một lệnh root không thuộc danh sách cho phép, **Thì** host từ chối.
 3. **AC-006**: **Cho trước** host còn cache Docker cũ, **Khi** chạy job với `PRUNE_DOCKER` bật, **Thì** chỉ image không dùng quá 7 ngày và build cache dư được dọn, volume không bị đụng tới.
+4. **AC-009**: **Cho trước** bản clone trên host chưa ở commit mới nhất của `main`, **Khi** chạy job (mọi chế độ), **Thì** Stage cập nhật clone đưa bản clone về commit mới nhất theo kiểu fast-forward trước các Stage dùng mã trên host, và chạy lại khi clone đã mới nhất thì không thay đổi gì.
 
 ### US-003 — Thiết lập một lần cho server mới và quay lui khi lỗi (Ưu tiên: P2)
 
@@ -121,11 +123,12 @@ Khi dựng server Ubuntu mới, quản trị viên làm theo hướng dẫn đ�
 - **FR-002** `[P1]`: Job KHÔNG ĐƯỢC dùng cơ chế chui vào không gian tiến trình gốc của host, cũng không chạy container đặc quyền để truy cập host. *(Liên quan: US-001, AC-003)*
 - **FR-003** `[P1]`: Job PHẢI đăng nhập bằng một tài khoản chuyên dụng không phải root, và khoá SSH của job KHÔNG ĐƯỢC cho phép đăng nhập root trên host. *(Liên quan: US-001, AC-002)*
 - **FR-004** `[P1]`: Các thao tác chỉ đọc (`memory`, `swap-check`, `disk-check`, các kiểm tra trong `health`) PHẢI chạy không cần quyền root, ngoại trừ việc đọc trạng thái node k3s: việc này cần quyền root và chỉ được nâng quyền cho đúng một lệnh chỉ đọc đã khai báo. *(Liên quan: US-001, AC-003)*
-- **FR-005** `[P1]`: Thao tác ghi cần quyền root (`swap-apply`) PHẢI chỉ được nâng quyền cho đúng script thiết lập Swap đã khai báo; tài khoản KHÔNG ĐƯỢC có quyền root không giới hạn. *(Liên quan: US-002, AC-004, AC-005)*
-- **FR-006** `[P1]`: Báo cáo, tên Stage, tham số `APPLY_SWAP` / `PRUNE_DOCKER`, ngưỡng cảnh báo ổ đĩa và lịch chạy hằng ngày PHẢI giữ nguyên hành vi hiện tại. *(Liên quan: US-001, AC-001)*
+- **FR-005** `[P1]`: Các thao tác ghi cần quyền cao (`swap-apply` và cập nhật bản clone `git pull`) PHẢI chỉ được nâng quyền cho đúng lệnh đã khai báo của từng thao tác; tài khoản KHÔNG ĐƯỢC có quyền root không giới hạn. *(Liên quan: US-002, AC-004, AC-005, AC-009)*
+- **FR-006** `[P1]`: Báo cáo, tên Stage, tham số `APPLY_SWAP` / `PRUNE_DOCKER`, ngưỡng cảnh báo ổ đĩa và lịch chạy hằng ngày PHẢI giữ nguyên hành vi hiện tại (ngoại lệ đã duyệt: Stage cập nhật clone ở FR-011). *(Liên quan: US-001, AC-001)*
 - **FR-007** `[P1]`: Thao tác dọn cache Docker PHẢI giữ nguyên giới hạn hiện tại (chỉ image không dùng quá 7 ngày, build cache giữ 5 GB, không đụng volume). *(Liên quan: US-002, AC-006)*
 - **FR-008** `[P2]`: Repo PHẢI có hướng dẫn thiết lập tài khoản, khoá SSH và quyền nâng cấp tối thiểu cho server mới, chạy lại nhiều lần an toàn. *(Liên quan: US-003, AC-007)*
 - **FR-009** `[P2]`: Repo PHẢI mô tả cách quay lui về cơ chế cũ khi chuyển đổi gặp lỗi. *(Liên quan: US-003, AC-008)*
+- **FR-011** `[P1]`: Job PHẢI có một Stage cập nhật mã nguồn bản clone trên host (`git pull`, chỉ fast-forward) chạy ở mỗi lần chạy, đặt trước các Stage khác. Khi `APPLY_SWAP` bật thì lỗi cập nhật PHẢI dừng job (không chạy bản mã cũ với quyền cao); khi không bật thì lỗi chỉ đánh dấu cảnh báo và các Stage còn lại vẫn chạy. *(Liên quan: US-002, AC-009)*
 - **FR-010** `[P1]`: Job PHẢI kiểm tra định danh máy chủ khi kết nối (host key) và KHÔNG ĐƯỢC chấp nhận khoá máy chủ lạ một cách im lặng. *(Liên quan: US-001, AC-001)*
 
 ---
@@ -149,7 +152,7 @@ Khi dựng server Ubuntu mới, quản trị viên làm theo hướng dẫn đ�
 
 - **Tài khoản vận hành host**: Danh tính chuyên dụng trên Host Ubuntu dành cho job, gắn với một khoá SSH và một danh sách thao tác được nâng quyền.
 - **Khoá SSH của job**: Cặp khoá xác thực; phần riêng nằm ở kho bí mật Jenkins, phần công khai nằm trên host.
-- **Danh sách thao tác được nâng quyền**: Tập các thao tác root mà tài khoản được phép (hiện gồm thiết lập Swap và đọc trạng thái node k3s).
+- **Danh sách thao tác được nâng quyền**: Tập các thao tác root mà tài khoản được phép (hiện gồm thiết lập Swap, cập nhật bản clone trên host và đọc trạng thái node k3s).
 
 ---
 
@@ -261,5 +264,5 @@ Khi dựng server Ubuntu mới, quản trị viên làm theo hướng dẫn đ�
 <!-- Gate bắt buộc do /speckit-docbiz cập nhật sau lần sửa cuối của spec.md và trước /speckit-plan. -->
 
 - **Trạng thái**: KHÔNG CẦN CẬP NHẬT
-- **Căn cứ**: Feature chỉ đổi cách job hạ tầng truy cập host (§1, §3, §7), không thêm hay đổi luồng, vai trò, quy tắc hay thực thể của nghiệp vụ Flex. Đã quét `docs/` (kể cả `docs/business/` và `business-docs-index.md`): không tài liệu nào đề cập `host-bootstrap` hoặc `nsenter`; `docs/business/` chỉ mô tả nghiệp vụ chứng khoán và AI chat. Hướng dẫn thiết lập SSH (FR-008, FR-009) thuộc tài liệu vận hành của repo `flex-environment` (`SETUP_SERVER.md`), sẽ cập nhật ở bước plan/implement, không phải tài liệu nghiệp vụ. Đánh giá lại ngày 2026-11-29 sau khi làm rõ FR-003, FR-004 và AC-003 (ngoại lệ đọc node k3s, nghĩa của "không đăng nhập root"): vẫn chỉ là ràng buộc truy cập hạ tầng, không đổi luồng, vai trò, quy tắc hay thực thể nghiệp vụ. Lần chỉnh MVP-002 và §9 (đồng bộ danh sách thao tác được nâng quyền với FR-004) cùng ngày không làm đổi kết luận.
+- **Căn cứ**: Feature chỉ đổi cách job hạ tầng truy cập host (§1, §3, §7), không thêm hay đổi luồng, vai trò, quy tắc hay thực thể của nghiệp vụ Flex. Đã quét `docs/` (kể cả `docs/business/` và `business-docs-index.md`): không tài liệu nào đề cập `host-bootstrap` hoặc `nsenter`; `docs/business/` chỉ mô tả nghiệp vụ chứng khoán và AI chat. Hướng dẫn thiết lập SSH (FR-008, FR-009) thuộc tài liệu vận hành của repo `flex-environment` (`SETUP_SERVER.md`), sẽ cập nhật ở bước plan/implement, không phải tài liệu nghiệp vụ. Đánh giá lại ngày 2026-11-29 sau khi làm rõ FR-003, FR-004 và AC-003 (ngoại lệ đọc node k3s, nghĩa của "không đăng nhập root"): vẫn chỉ là ràng buộc truy cập hạ tầng, không đổi luồng, vai trò, quy tắc hay thực thể nghiệp vụ. Lần chỉnh MVP-002 và §9 (đồng bộ danh sách thao tác được nâng quyền với FR-004) cùng ngày không làm đổi kết luận. Lần thêm MVP-005, FR-011, AC-009 (Stage `git pull` bản clone trên host, quyền nâng thứ ba, theo BR-003) cùng ngày cũng chỉ là ràng buộc vận hành hạ tầng nên không đổi kết luận.
 - **Tài liệu đã cập nhật**: Không áp dụng
