@@ -38,7 +38,6 @@ TODO_pnpm build                        # build production
 - Package manager: TODO_pnpm — **không** dùng npm/yarn (lockfile sẽ hỏng).
 - Node TODO_>=22. Runtime target: TODO.
 - TODO_ORM/DB: dùng TODO, migration bằng `TODO_lệnh`. Không sửa file migration đã merge.
-- TODO_Không thêm dependency mới nếu chưa hỏi.
 
 ## Code style
 
@@ -72,7 +71,9 @@ export async function createInvoice(
 
 ## Boundaries — NEVER
 
-<!-- Phần có ROI cao nhất. Viết mệnh lệnh, tuyệt đối, không "nên/hạn chế". -->
+<!-- Phần có ROI cao nhất. Viết mệnh lệnh, tuyệt đối, không "nên/hạn chế".
+     Dòng NEVER nào có hậu quả nghiêm trọng (push main, drop dữ liệu, đọc secret)
+     phải có hook PreToolUse / permissions.deny đi kèm — chữ trong markdown không chặn được. -->
 
 - NEVER commit trực tiếp vào `main`; luôn tạo branch `TODO_feat/<ticket>`.
 - NEVER sửa: `TODO_src/generated/**`, `TODO_*.lock`, `TODO_db/migrations/*` đã merge.

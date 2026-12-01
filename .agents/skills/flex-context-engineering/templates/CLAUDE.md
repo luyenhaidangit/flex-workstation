@@ -25,19 +25,9 @@
 - Dùng subagent (Task tool) cho việc dò tìm rộng trong codebase để tiết kiệm context của session chính.
 - TODO_MCP server `<tên>` dùng để `<mục đích>`; không gọi cho việc khác.
 
-### Nơi đặt tri thức (đọc mục này trước khi định thêm gì vào CLAUDE.md)
-
-| Loại nội dung | Đặt ở đâu |
-|---|---|
-| Quy ước áp dụng cho MỌI session | `AGENTS.md` |
-| Quy ước chỉ áp dụng cho một nhóm file | `.claude/rules/*.md` + frontmatter `paths:` |
-| Quy trình nhiều bước, thỉnh thoảng mới dùng | Skill (`.claude/skills/`) |
-| Ràng buộc phải CHẶN bằng mọi giá | Hook `PreToolUse` / `permissions.deny` |
-| Sở thích cá nhân, không share team | `CLAUDE.local.md` (gitignore) hoặc `~/.claude/CLAUDE.md` |
-
 <!--
   Nhắc maintainer:
+  - Bảng "đặt nội dung ở đâu" nằm ở templates/README.md, không chép vào file này (file này nạp mỗi session).
   - Kiểm tra file đã nạp: chạy /context, xem mục "Memory files".
   - Xem & sửa nhanh: /memory
-  - Nhờ Claude cắt bớt file phình to: /doctor
 -->

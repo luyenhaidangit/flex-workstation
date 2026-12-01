@@ -46,6 +46,7 @@ ln -s AGENTS.md CLAUDE.md   # không dùng được trên Windows nếu thiếu 
 | Quy ước chung nhưng tách file cho gọn | `.claude/rules/*.md` không `paths:` | Mọi session |
 | Sở thích cá nhân, 1 dự án | `CLAUDE.local.md` (gitignore) | Mọi session |
 | Sở thích cá nhân, mọi dự án | `~/.claude/CLAUDE.md` | Mọi session |
+| Ghi chú agent tự lưu giữa các session | `MEMORY.md` (index 1 dòng/mục) + topic file | Index nạp mọi session, topic file khi cần |
 | Chuẩn toàn công ty | Managed policy CLAUDE.md | Mọi session, không tắt được |
 | Quy trình nhiều bước, thỉnh thoảng dùng | Skill | Khi được gọi / khi liên quan |
 | Ràng buộc phải chặn cứng | Hook `PreToolUse`, `permissions.deny` | Luôn, không phụ thuộc model |

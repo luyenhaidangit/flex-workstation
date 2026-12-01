@@ -9,6 +9,8 @@ description: Sets up or repairs an agent's rules files (AGENTS.md, CLAUDE.md, .c
 
 A rules file is the highest-leverage, highest-risk context an agent gets: read on every session, but liable to do more harm than good if it repeats what the agent could already infer. This skill sets up `AGENTS.md`/`CLAUDE.md` as one source of truth, keeps them to the content that actually changes agent behavior, and routes everything else (path-scoped conventions, multi-step workflows, hard constraints) to the mechanism built for it.
 
+Treat startup memory as a signal-to-noise problem over a finite budget, not as documentation for human readers. Every line loaded at session start spends attention and prompt-cache cost on every turn. A model follows only a limited number of simultaneous instructions reliably (the agent's own system prompt already uses part of that), and in long sessions compliance with text rules decays as they sink into the middle of the context. Fewer, higher-signal lines beat complete ones.
+
 ## When to Use
 
 - Repo has no `AGENTS.md`/`CLAUDE.md` yet
@@ -37,18 +39,23 @@ On Linux/macOS a symlink (`ln -s AGENTS.md CLAUDE.md`) works if there's nothing 
 
 ### 2. Write the four high-ROI things, delete the rest
 
-Rules files written by people give a small, real improvement (+4%) only when minimal and accurate; LLM-generated rules files measurably *hurt* completion rate and inflate inference cost by 20%+ on real repos, mostly because the agent follows padding too faithfully and over-explores. (Gloaguen et al., 2026.) The fix is subtractive: if the agent can infer it from the repo — directory tree, dependency list, generic architecture description — delete it. Keep only:
+Rules files written by people give a small, real improvement only when minimal and accurate; LLM-generated rules files measurably *hurt* completion rate and inflate inference cost on real repos, mostly because the agent follows padding too faithfully and over-explores. (Gloaguen et al., 2026; exact figures not re-verified here, so none are quoted.) The fix is subtractive: if the agent can infer it from the repo — directory tree, dependency list, generic architecture description — delete it. Apply the **deletion test** to every line: *if this line were removed, would the agent do something wrong?* If not, delete it. Keep only:
 
 - **Exact, runnable commands, placed early.** Full flags, not just the tool name — the agent re-reads this section constantly during a task.
 - **NEVER boundaries.** Files not to touch, commands not to run, branches not to push.
 - **One real code example** over three paragraphs of prose describing style.
-- **Explicit "ask, don't assume" triggers.** Agents default to non-interactive: they guess silently instead of stopping to ask unless told to. In one benchmark this collapsed resolve rate from 48.8% to 28% (AMBIG-SWE, ICLR 2026). Name the specific situations that should stop the agent (schema/API changes, new dependency, 2+ valid approaches with real tradeoffs).
+- **Explicit "ask, don't assume" triggers.** Agents default to non-interactive: they guess silently instead of stopping to ask unless told to. In one benchmark, silent guessing on ambiguous tasks sharply cut the resolve rate (AMBIG-SWE, ICLR 2026). Name the specific situations that should stop the agent (schema/API changes, new dependency, 2+ valid approaches with real tradeoffs).
 
-Phrase everything so it's checkable: "use 2-space indentation" not "format code properly"; "run `npm test` before committing" not "test your changes."
+Write for the model, not for a reader:
+
+- **Commands and boundaries must be checkable:** "use 2-space indentation" not "format code properly"; "run `npm test` before committing" not "test your changes."
+- **Conventions get a principle plus a short why, not a micro-rule.** "Comment only the why of non-obvious business logic, matching the surrounding density" beats "never write comments", which fights the model's own judgement and wastes tokens.
+- **Say what to do instead of only what to avoid:** "use `httpx` (async) instead of `requests` so the event loop is not blocked."
+- **Imperative and short**, structured with headers, bullets or tables. Use exactly one term per concept across every rules file.
 
 ### 3. Size and layering
 
-Target under ~200 lines for the main rules file. Splitting content into `@import`s organizes it but does **not** reduce context — imported files still load in full at session start. Real context reduction requires a path-scoped rule instead:
+Target 50–150 lines for the main rules file, with ~200 as the ceiling. Splitting content into `@import`s organizes it but does **not** reduce context — imported files still load in full at session start. Real context reduction requires a path-scoped rule instead:
 
 ```markdown
 ---
@@ -67,10 +74,13 @@ A rule with `paths:` only activates when Claude reads a matching file. A rule wi
 | Claude Code-specific behavior | `CLAUDE.md`, below the import |
 | Conventions for one group of files | `.claude/rules/*.md` + `paths:` |
 | Multi-step workflow, used occasionally | Skill |
+| Findings the agent records across sessions (past mistakes, work state) | Agent memory: `MEMORY.md` as a one-line-per-entry index pointing to topic files |
 | Constraint that must be blocked no matter what | `PreToolUse` hook / `permissions.deny` |
 | Personal preference, not shared with the team | `CLAUDE.local.md` (gitignored) |
 
-The last row is the most commonly misunderstood: rules files are context the model tries to follow, not enforced configuration. A line reading "NEVER push to main" is not a safety mechanism — anything that must be blocked regardless of what the model decides (deleting data, pushing to a protected branch, reading a secret file) needs a `PreToolUse` hook or `permissions.deny`, not markdown.
+Keep three ownership streams apart: human-curated rules (`AGENTS.md`, committed), agent-maintained memory (index plus topic files), and personal overrides (gitignored). Mixing them is the usual cause of bloat. Memory must not restate what the rules files or the repo already say, and a memory entry that contradicts a rule is a Context Clash.
+
+The "Constraint that must be blocked" row is the most commonly misunderstood: rules files are context the model tries to follow, not enforced configuration. A line reading "NEVER push to main" is not a safety mechanism — anything that must be blocked regardless of what the model decides (deleting data, pushing to a protected branch, reading a secret file) needs a `PreToolUse` hook or `permissions.deny`, not markdown.
 
 ### 4. Operate on evidence, not speculation
 
@@ -79,9 +89,21 @@ Treat the rules file as the place you record what you'd otherwise have to re-exp
 Three commands to use during setup and review:
 - `/context` — confirms which files actually loaded (see "Memory files")
 - `/memory` — opens the rules file for a quick edit
-- `/doctor` — suggests trims to a committed `CLAUDE.md` (cuts directory trees, dependency lists, generic architecture — keeps gotchas, reasons, and anything that overrides tool defaults)
+- `/doctor` — if your tool version offers a prompt or context audit, use it for trim suggestions; treat them as input to the deletion test, not a verdict
 
 If two rules conflict — root vs. nested `CLAUDE.md`, a `.claude/rules/` file vs. `AGENTS.md` — the agent may pick either arbitrarily. Periodically re-read the full stack (root, nested, `.claude/rules/`) and remove the stale or contradicting one. In a monorepo, use `claudeMdExcludes` in `.claude/settings.local.json` to keep out another team's `CLAUDE.md`.
+
+### 5. Audit and prune periodically
+
+Run this after a sprint, or as soon as the agent starts ignoring instructions:
+
+1. **Inventory.** Measure what actually loads at startup (`/context`).
+2. **Remove rot.** Delete every instruction pointing at a file, command or name that no longer exists.
+3. **Merge and de-conflict.** Fold duplicates together and resolve rules that fight each other across root, subfolders, `.claude/rules/` and memory.
+4. **Compress the index.** Move explanations into a topic file, skill or doc; keep the index to one line per entry.
+5. **Regression check.** Open a fresh session, confirm the startup load went down, and ask one question about knowledge you moved, to confirm the agent still finds it.
+
+Also re-test guardrails written for older models: remove one, run a representative task, and keep it only if the failure comes back. When switching to an unrelated task, clear the session instead of carrying its history into clean rules.
 
 ## Reviewing a Named Project
 
@@ -89,7 +111,7 @@ Triggered by an explicit request to review or improve a specific project's conte
 
 1. **Resolve the target.** If the current repo hosts multiple sub-projects (a monorepo, or nested repos tracked in a manifest — in `flex-workstation` that's `workstation.json`), match the given name against them. Otherwise the target is the current repo's own root `AGENTS.md`/`CLAUDE.md`. If the name is ambiguous or no match exists, list the candidates and ask — don't guess.
 2. **Read every rules file that exists for that target** — `AGENTS.md`, `CLAUDE.md`, and any `.claude/rules/*.md` — in full. Don't review from memory or a partial read. If none exist yet, say so plainly and point to `## Templates` below as the starting point — don't produce a review of something that isn't there.
-3. **Run the Verification checklist below against the content**, plus an evidence check: does every listed command still run as written, does every referenced path/file still exist, is anything duplicated or contradicting between layers (root vs. nested, `.claude/rules/` vs. `AGENTS.md`)? The checklist below catches bloat and staleness, not gaps — also check completeness against Core Process §2's four high-ROI categories (exact runnable commands, `NEVER` boundaries, one real code example, explicit ask-don't-assume triggers) and name which are missing outright. Per point 4 above, flag only what evidence supports — don't invent hypothetical rules.
+3. **Run the Verification checklist below against the content**, plus an evidence check: does every listed command still run as written, does every referenced path/file still exist, is anything duplicated or contradicting between layers (root vs. nested, `.claude/rules/` vs. `AGENTS.md`, memory vs. rules)? Measure the startup load with `/context`. The checklist below catches bloat and staleness, not gaps — also check completeness against Core Process §2's four high-ROI categories (exact runnable commands, `NEVER` boundaries, one real code example, explicit ask-don't-assume triggers) and name which are missing outright. Per point 4 above, flag only what evidence supports — don't invent hypothetical rules.
 4. **Report concrete findings** using the template below — file, line/section, what's wrong, why it matters, and a specific fix, same underlying shape as `flex-skill-creator`'s "Auditing an existing skill" mode for consistency across the workspace.
 
    ```
@@ -105,7 +127,7 @@ Triggered by an explicit request to review or improve a specific project's conte
    - <keep as-is | trim | rewrite section X | no rules file yet — scaffold from templates/>
    ```
 5. **Ask which findings to implement** before editing anything — a review pass often surfaces more than the user wants fixed today.
-6. **On approval, edit the target's own rules files directly** (its `AGENTS.md`/`CLAUDE.md`/`.claude/rules/`) — this is the context file itself, not the project's source code, so it stays in scope even when the request is otherwise workstation-only. Re-run the Verification checklist after editing to confirm the fix lands.
+6. **On approval, edit the target's own rules files directly** (its `AGENTS.md`/`CLAUDE.md`/`.claude/rules/`) — this is the context file itself, not the project's source code, so it stays in scope even when the request is otherwise workstation-only. Re-run the Verification checklist after editing, then do the regression check from Core Process §5 to confirm the fix lands and nothing the agent needs became unreachable.
 
 ## Reviewing a Session
 
@@ -148,6 +170,7 @@ Usage: copy the templates into the target repo, fill in every `TODO_`, then **de
 | "A NEVER line is enough to stop something risky" | Rules files are context, not enforcement. Anything that truly must never happen needs a hook or `permissions.deny`. |
 | "The agent should just ask if it's unsure" | It won't by default — ambiguity triggers silent guessing unless the rules file explicitly names when to stop and ask. |
 | "I'll write the AGENTS.md and CLAUDE.md separately, they're for different tools" | Two hand-maintained copies drift within a few edits. Import one into the other. |
+| "I'll repeat the important rule in AGENTS.md, the skill and the rule file to be safe" | Copies cost tokens and drift out of sync. Give each rule one owner and point to it. |
 
 ## Red Flags
 
@@ -157,11 +180,21 @@ Usage: copy the templates into the target repo, fill in every `TODO_`, then **de
 - A `NEVER` line for something that would actually be catastrophic if it happened (should be a hook)
 - Agent silently picks one of two valid interpretations instead of asking
 - A `.claude/rules/*.md` file with no `paths:` that could obviously be scoped to one area
+- **Context Poisoning:** a stale or wrong fact in rules or memory that later sessions treat as truth
+- **Context Distraction:** history or detail that crowds out the model's own reasoning
+- **Context Confusion:** one area's rules (e.g. frontend) steering edits in another; scope them with `paths:`
+- **Context Clash:** two rules, in different files or layers, that disagree
+- The same rule restated in a rules file, a skill and an MCP tool description
+- Guardrails written for an older model and never re-tested
+- One long session reused for unrelated tasks
 
 ## Verification
 
 - [ ] Exactly one project-wide rules file is hand-maintained; the other tool's file imports it (or is a symlink)
-- [ ] Main rules file is under ~200 lines
+- [ ] Main rules file is under ~200 lines (target 50–150)
+- [ ] Every line passes the deletion test; each rule has exactly one owner file
+- [ ] If agent memory is used, `MEMORY.md` is a one-line-per-entry index and repeats nothing from the rules files
+- [ ] After pruning, a fresh session still finds the moved knowledge (regression check)
 - [ ] Every command listed under Commands actually runs when copy-pasted
 - [ ] Nothing in the file duplicates what linter/CI/type-checker already enforces
 - [ ] No directory tree, dependency list, or generic architecture prose remains
