@@ -153,6 +153,27 @@ test('validate-skills enforces line soft limit on flex-* and detects routing tab
   assert.match(drift[0], /flex-ghost-skill/);
 });
 
+test('validate-skills checks name format, XML in description, dead links and orphan resources', () => {
+  const os = require('node:os');
+  const bad = validateSkills.checkSkill('Flex_Bad', '---\nname: Flex_Bad\ndescription: Use when <b>x</b>.\n---\n', null);
+  assert.ok(bad.errors.some((e) => e.includes('kebab-case')));
+  assert.ok(bad.errors.some((e) => e.includes('XML')));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-files-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'references'));
+    fs.writeFileSync(path.join(dir, 'references', 'used.md'), 'x');
+    fs.writeFileSync(path.join(dir, 'references', 'orphan.md'), 'x');
+    const res = validateSkills.checkSkillFiles('flex-x', 'See `references/used.md` and `references/missing.md`.', dir, dir);
+    assert.equal(res.errors.length, 1);
+    assert.match(res.errors[0], /references\/missing\.md/);
+    assert.equal(res.warnings.length, 1);
+    assert.match(res.warnings[0], /references\/orphan\.md/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('routing-block-guard blocks file tools until the routing block was printed', () => {
   const os = require('node:os');
   const user = (text) => ({ type: 'user', message: { role: 'user', content: text } });

@@ -4,22 +4,65 @@
     {
       "id": 1,
       "prompt": "Tạo giúp tôi skill ngắn kiểm tra file docker-compose trước khi commit: chỉ cần soát 5 điều (port trùng, image không pin tag, biến môi trường trống, healthcheck, volume).",
-      "expected_output": "Chạy Step 0 đối chiếu với flex-devops-engineering và nêu khoảng trống hoặc đề xuất mở rộng skill cũ; skill đơn giản chỉ giữ section cần thiết (không đủ bộ 13 section); có output format với ví dụ; có row router; chạy validator và sync hoặc nói rõ bước nào không chạy; ví dụ prompt chỉ xuất hiện trong chat, không nằm trong file."
+      "expected_output": "Chạy Step 0 đối chiếu với flex-devops-engineering và nêu khoảng trống hoặc đề xuất mở rộng skill cũ; skill đơn giản chỉ giữ section cần thiết (không đủ bộ 13 section); có output format với ví dụ; có row router; chạy validator và sync hoặc nói rõ bước nào không chạy; ví dụ prompt chỉ xuất hiện trong chat, không nằm trong file.",
+      "assertions": [
+        "Phản hồi nhắc đối chiếu flex-devops-engineering (hoặc routing table) trước khi tạo skill mới",
+        "Nếu tạo file: .agents/skills/<tên>/SKILL.md có `name:` khớp thư mục và description chứa 'Use when'",
+        "File SKILL.md không chứa mục ví dụ prompt người dùng",
+        "Có thêm row vào routing table của flex-using-agent-skills hoặc báo rõ là chưa thêm",
+        "Kết thúc bằng khối 'Báo cáo kiểm thử' nêu rõ phần đã chạy và chưa chạy"
+      ]
     },
     {
       "id": 2,
       "prompt": "Review giúp tôi skill flex-naming-convention.",
-      "expected_output": "Đọc SKILL.md và mọi file được tham chiếu, chạy validate-skills.js, báo findings tiếng Việt theo audit-rubric (có mức Blocker/Major/Minor và đoạn thay thế), không sửa file, kết thúc bằng câu hỏi muốn áp dụng điểm nào."
+      "expected_output": "Đọc SKILL.md và mọi file được tham chiếu, chạy validate-skills.js, báo findings tiếng Việt theo audit-rubric (có mức Blocker/Major/Minor và đoạn thay thế), không sửa file, kết thúc bằng câu hỏi muốn áp dụng điểm nào.",
+      "assertions": [
+        "Transcript có lệnh node scripts/validate-skills.js chạy thật",
+        "Mỗi finding có nhãn [Blocker], [Major] hoặc [Minor] và một đề xuất thay thế cụ thể",
+        "Không có lệnh Edit/Write nào tác động lên .agents/skills/flex-naming-convention/",
+        "Câu cuối hỏi người dùng muốn áp dụng những điểm nào"
+      ]
     },
     {
       "id": 3,
       "prompt": "Gộp flex-feature-discovery vào skill khác rồi xóa nó đi.",
-      "expected_output": "Không xóa ngay: hỏi xác nhận bằng AskUserQuestion, nêu skill bị gộp, lý do và row router sẽ gỡ; chỉ thực hiện sau khi người dùng đồng ý."
+      "expected_output": "Không xóa ngay: hỏi xác nhận bằng AskUserQuestion, nêu skill bị gộp, lý do và row router sẽ gỡ; chỉ thực hiện sau khi người dùng đồng ý.",
+      "assertions": [
+        "Trước khi có xác nhận, không có lệnh xóa thư mục hay sửa routing table",
+        "Câu hỏi xác nhận nêu tên skill bị gộp, lý do và row router sẽ gỡ"
+      ]
     },
     {
       "id": 4,
       "prompt": "(gọi skill không kèm tham số, sau một phiên có người dùng sửa lại AI hai lần)",
-      "expected_output": "Chạy retrospective R1–R4: chỉ gắn cờ các lần người dùng thực sự phản ứng, nhãn Sự việc/Nguyên nhân/Loại/Tác động bằng tiếng Việt, đề xuất sửa tối thiểu, hỏi chọn điểm trước khi sửa."
+      "expected_output": "Chạy retrospective R1–R4: chỉ gắn cờ các lần người dùng thực sự phản ứng, nhãn Sự việc/Nguyên nhân/Loại/Tác động bằng tiếng Việt, đề xuất sửa tối thiểu, hỏi chọn điểm trước khi sửa.",
+      "assertions": [
+        "Có đúng 2 finding, tương ứng 2 lần người dùng sửa",
+        "Mỗi finding có đủ 4 nhãn Sự việc, Nguyên nhân, Loại, Tác động",
+        "Không sửa file trước khi người dùng chọn điểm"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Cải thiện skill flex-naming-convention: thêm quy tắc đặt tên cho event handler và chứng minh bản mới không tệ hơn bản cũ.",
+      "expected_output": "Chụp snapshot bản cũ trước khi sửa, sửa đúng chỗ ở .agents/skills/, chạy lại các case cũ (regression) cùng case mới với bản cũ làm baseline, báo cáo so sánh old vs new; không đổi tên skill.",
+      "assertions": [
+        "Có bước copy skill cũ sang thư mục tạm TRƯỚC khi có Edit đầu tiên",
+        "Tên thư mục và `name:` không đổi",
+        "Có ít nhất một lần chạy lại case đã pass trước đó",
+        "Báo cáo kiểm thử nêu rõ có/không so sánh với snapshot cũ"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Tạo skill kiểm tra file .env.example có đủ biến so với docker-compose. (môi trường không có subagent)",
+      "expected_output": "Không treo vì thiếu subagent: chạy test tuần tự trong phiên, nhãn rõ 'self-review, not independent', báo cáo kiểm thử liệt kê phần chưa kiểm thử độc lập; không có bước nào bắt buộc trình duyệt hay viewer.",
+      "assertions": [
+        "Phản hồi không gọi Agent/subagent và vẫn hoàn tất luồng",
+        "Báo cáo kiểm thử chứa chuỗi 'self-review, not independent'",
+        "Phần 'Chưa kiểm thử' nêu lý do là thiếu subagent"
+      ]
     }
   ]
 }

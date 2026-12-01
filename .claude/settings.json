@@ -6,6 +6,16 @@
     "allow": [
       "Bash(claude --version)"
     ],
+    "ask": [
+      "Bash(kubectl apply*)",
+      "Bash(kubectl delete*)",
+      "Bash(kubectl scale*)",
+      "Bash(kubectl rollout*)",
+      "Bash(kubectl patch*)",
+      "Bash(helm install*)",
+      "Bash(helm upgrade*)",
+      "Bash(helm uninstall*)"
+    ],
     "deny": [
       "Read(.env)",
       "Read(**/.env)",

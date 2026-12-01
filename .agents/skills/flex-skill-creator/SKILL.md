@@ -23,12 +23,9 @@ Your job is to figure out **where the user is in this loop** and jump in there. 
 
 ## When to use
 
-- The user asks to create, design, or scaffold a new skill.
-- The user describes a repetitive engineering task and wants it captured ("every time I review a PR I check the same 8 things — can you make that a skill?").
-- The user has a draft skill that is too generic, too broad, or missing structure, and wants it hardened.
-- The user pastes a workflow, a checklist, or a long prompt and says "turn this into a skill."
-- The user wants to **test, evaluate, benchmark, or iterate** on an existing skill.
-- The user wants to **optimize a skill's description** for more reliable triggering, or to **package** a skill for installation.
+The trigger conditions live in the frontmatter `description` (the only part the router sees); this list only names the entry modes:
+
+- Create, harden, test, optimize, or package a skill, or capture a repetitive workflow or pasted checklist as one — the main lifecycle below.
 - The user invokes the skill **with no argument** — signals a session retrospective: scan the current conversation, surface where AI or skills misunderstood intent, and propose concrete SKILL.md fixes.
 - The user asks you to **review, audit, or "check for improvements" on a specific existing skill** by name or path, standalone — not from a session mistake and not a fresh idea. See "Auditing an existing skill" below.
 - The user asks to **audit, health-check, or "review all" skills** in the catalog at once. See "Catalog-wide health check" below.
@@ -38,6 +35,15 @@ Your job is to figure out **where the user is in this loop** and jump in there. 
 - The user wants you to *perform* the task right now (review this code, debug this error), not to build a reusable skill for it. Just do the task.
 - The user wants a one-off prompt they will use once and throw away. A skill is overhead that only pays off across many uses.
 - The request is about where an instruction belongs (rules file vs. skill vs. hook) or about editing `AGENTS.md`/`CLAUDE.md`/`.claude/rules/`. That is `flex-context-engineering`'s job; come back here only once it decides the instruction should be a skill.
+
+**Triage before Step 1.** A skill earns its cost only for a repeatable, multi-step procedure loaded on demand. Steer the request elsewhere when it is really one of these, and say why in one line:
+
+| Really is | Why a skill is the wrong container | Use instead |
+| --- | --- | --- |
+| Project-wide convention that must always apply (build/test commands, repo layout) | A skill loads only when triggered; this must be always-on | `AGENTS.md` / `CLAUDE.md` (→ `flex-context-engineering`) |
+| Short rule tied to a file glob | Too small for a skill; costs a trigger decision for nothing | `.claude/rules/` path-scoped rule |
+| Fully deterministic task (no judgment) | An LLM adds cost and variance | A script/CLI called directly, or a hook |
+| One-off task | Overhead never repaid | Just do the task |
 
 ## Communicating with the user
 
@@ -89,7 +95,7 @@ Follow these steps in order. Steps 1–7 (plus 0 and 7.5 where they apply) are t
 
 **Step 8 — Offer to test it.** Propose 2–3 realistic test prompts and, with the user's OK, run the skill on them to see real output. Include one value-add run: the same prompt without the skill, to confirm the skill beats zero-shot. On Claude.ai this is done inline (no subagents). Full procedure and platform differences are in `references/evaluation-and-iteration.md`.
 
-**Step 9 — Review and iterate.** Show the user the outputs, gather feedback, and rewrite the skill to fix what's weak — generalizing rather than overfitting. Rerun the new cases and every case that passed before the edit (regression), and repeat until the user is satisfied. Before delivery, run the independent adversarial review described in "Quality bar." See `references/evaluation-and-iteration.md`.
+**Step 9 — Review and iterate.** Show the user the outputs, gather feedback, and rewrite the skill to fix what's weak — generalizing rather than overfitting. Rerun the new cases and every case that passed before the edit (regression), and repeat until the user is satisfied. Before delivery, run the independent adversarial review described in "Quality bar" and close with its delivery report. See `references/evaluation-and-iteration.md`.
 
 **Step 10 — Optimize the description (optional).** Once the body is solid, offer to tune the `description:` for reliable triggering. See `references/optimization-and-packaging.md`.
 
@@ -192,6 +198,8 @@ When you do ask, prefer 3–7 questions, batched into one turn (use the interact
 - Are there existing conventions, tools, or files it must respect?
 - Do you want to verify it with test cases, or just generate and go? (Skills with objectively verifiable outputs — file transforms, data extraction, fixed workflow steps — benefit from tests; subjective skills like writing style or design often don't.)
 
+When the user has just finished a task in this session and says "turn this into a skill" (or similar), mine the conversation first: the ordered steps taken, tools and commands used, input/output formats, and every point where the user corrected you. Present that as the draft workflow and ask only about what is missing (edge cases, success criteria, what to exclude).
+
 Don't ask what you can infer from the conversation, the user's code, or the request's own phrasing. Over-asking is its own failure mode — it makes the skill feel bureaucratic before it even exists.
 
 ## Workflow analysis checklist
@@ -234,11 +242,22 @@ Before handing over a generated skill, verify each:
 - Reasoned — important rules explain their "why."
 - Portable — no current-project path, service name, or tool assumption leaked into the domain logic unless the skill explicitly targets this repo; any such glue that does belong is isolated in its own section or `references/` file, not scattered through the core instructions.
 - Safe and honest — no malicious behavior; what it does matches what its description says.
+- Safety gate (treat the skill like production code): no secrets, tokens, or sensitive internal URLs in `SKILL.md` or `scripts/` (take them from environment variables or the existing secret manager); every destructive or outward-facing step (delete, overwrite, push, deploy, send data out) requires explicit user confirmation or defaults to `--dry-run`, because a skill can run unattended; the skill does not instruct calling another skill that could call it back (no cross-skill loops) and does not override the agent's default safety behavior.
 - Targeting `.agents/skills/` (this repo): run `node scripts/validate-skills.js <skill-name>` and the checklist in `references/flex-workspace-spec.md` (name matches directory, description has a literal "Use when" clause, no duplicated reference material, routing-table row added per Step 7.5).
 
 If any fail, revise before delivering.
 
 **Independent adversarial review.** The author reviewing its own draft tends to approve it. After the self-check, review the skill once more as a hostile reviewer who assumes defects exist and scores it with `references/audit-rubric.md`. Where subagents exist (Claude Code), spawn a fresh `Agent` with no design context, only the skill path and the rubric path, and have it report findings. Where they don't, run the rubric as a separate pass and label the result "self-review, not independent" in the delivery message. Fix every Blocker and Major finding, or tell the user why one stays.
+
+**Delivery report (mandatory, in Vietnamese).** Every time a skill is created or changed, end with a short report so untested parts are never mistaken for verified ones:
+
+```text
+Báo cáo kiểm thử
+- Đã chạy thật: <validator, test case, trigger-eval, script — kèm kết quả: pass/fail, số liệu>
+- Kiểu chạy: <subagent độc lập | tự chạy trong phiên (self-review, not independent)>
+- Chưa kiểm thử: <phần nào, và lý do (thiếu subagent, thiếu tool, người dùng bỏ qua)>
+- Rủi ro còn lại: <một câu, hoặc "không">
+```
 
 ## Tracking changes
 

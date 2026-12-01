@@ -16,7 +16,7 @@ problem, and whether that problem is real (measured) or assumed.
 
 It does not own the fix. Once a stage is identified, hand the fix to the
 domain skill that governs that artifact — `flex-dotnet-engineering`
-(`references/performance-resilience.md`) for API/code-level fixes,
+(`flex-dotnet-engineering/references/performance-resilience.md`) for API/code-level fixes,
 `flex-database-engineering` for query/index/schema fixes,
 `flex-frontend-engineering` for Angular rendering/loading fixes, or
 `flex-devops-engineering` for infrastructure, scaling, or observability

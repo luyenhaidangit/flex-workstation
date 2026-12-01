@@ -32,6 +32,12 @@ const REQUIRED_SECTIONS = ['## Overview', '## When to Use', '## Common Rationali
 const USE_WHEN_PATTERN = /\buse (when|during|before|after)\b/i;
 const DESCRIPTION_SOFT_LIMIT = 1024;
 const LINE_SOFT_LIMIT = 400;
+const NAME_MAX_LENGTH = 64;
+const KEBAB_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const XML_TAG_PATTERN = /<\/?[a-zA-Z][^>]*>/;
+// agents/ holds harness metadata (e.g. openai.yaml), so it is link-checked but not orphan-checked.
+const RESOURCE_DIRS = ['references', 'scripts', 'assets'];
+const RESOURCE_PATH_PATTERN = /(?<![\w./-])(references|scripts|assets|agents)\/[A-Za-z0-9_./-]*[A-Za-z0-9_]\.[A-Za-z0-9]+/g;
 
 function parseFrontmatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -79,11 +85,16 @@ function checkSkill(dirName, content, routingTableText) {
     errors.push('Frontmatter is missing a `name:` field.');
   } else if (fm.name !== dirName) {
     errors.push(`\`name:\` frontmatter ("${fm.name}") does not match the directory name ("${dirName}").`);
+  } else if (!KEBAB_NAME_PATTERN.test(fm.name) || fm.name.length > NAME_MAX_LENGTH) {
+    errors.push(`\`name:\` ("${fm.name}") must be lowercase kebab-case (letters, digits, hyphens) and at most ${NAME_MAX_LENGTH} characters.`);
   }
 
   if (!fm.descriptionFull) {
     errors.push('Frontmatter is missing a `description:` field.');
   } else {
+    if (XML_TAG_PATTERN.test(fm.descriptionFull)) {
+      errors.push('`description:` must not contain XML/HTML tags — it is injected into the system prompt.');
+    }
     if (isHouseStyle && !USE_WHEN_PATTERN.test(fm.descriptionFull)) {
       warnings.push('`description:` has no literal "Use when/during/before/after ..." clause (house style for flex-* skills).');
     }
@@ -115,6 +126,55 @@ function checkSkill(dirName, content, routingTableText) {
     }
   }
 
+  return { errors, warnings };
+}
+
+function listFilesRecursive(dir) {
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...listFilesRecursive(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+/**
+ * Filesystem-level checks for one skill: dead links from SKILL.md to bundled
+ * resources and orphan files in references/scripts/assets/agents. A path counts
+ * as dead only if it resolves neither inside the skill directory nor from the
+ * repo root (SKILL.md legitimately mentions root commands like
+ * `scripts/validate-skills.js`).
+ * @param {string} dirName
+ * @param {string} content - SKILL.md text
+ * @param {string} [skillDir] - defaults to the skill's directory under SKILLS_DIR
+ * @param {string} [repoRoot]
+ * @returns {{errors: string[], warnings: string[]}}
+ */
+function checkSkillFiles(dirName, content, skillDir = path.join(SKILLS_DIR, dirName), repoRoot = REPO_ROOT) {
+  const errors = [];
+  const warnings = [];
+  const referenced = new Set();
+
+  for (const m of content.matchAll(RESOURCE_PATH_PATTERN)) {
+    const rel = m[0];
+    referenced.add(rel);
+    if (!fs.existsSync(path.join(skillDir, rel)) && !fs.existsSync(path.join(repoRoot, rel))) {
+      errors.push(`Dead link: SKILL.md references \`${rel}\`, which exists neither in the skill directory nor at the repo root.`);
+    }
+  }
+
+  const bodyText = content;
+  for (const sub of RESOURCE_DIRS) {
+    const subDir = path.join(skillDir, sub);
+    if (!fs.existsSync(subDir)) continue;
+    for (const file of listFilesRecursive(subDir)) {
+      const rel = path.relative(skillDir, file).split(path.sep).join('/');
+      if (!bodyText.includes(rel)) {
+        warnings.push(`Orphan resource: \`${rel}\` is never referenced from SKILL.md (state when to read or run it, or delete it).`);
+      }
+    }
+  }
   return { errors, warnings };
 }
 
@@ -178,6 +238,9 @@ function main() {
     }
     const content = fs.readFileSync(skillFile, 'utf8');
     const { errors, warnings } = checkSkill(dirName, content, routingTableText);
+    const fileChecks = checkSkillFiles(dirName, content);
+    errors.push(...fileChecks.errors);
+    warnings.push(...fileChecks.warnings);
 
     if (errors.length === 0 && warnings.length === 0) {
       console.log(`[${dirName}] OK`);
@@ -211,4 +274,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { checkSkill, checkRoutingTableDrift, parseFrontmatter, listSkillDirs, SECTION_EXEMPT_SKILLS, SKILLS_DIR, ROUTING_TABLE_FILE };
+module.exports = { checkSkill, checkSkillFiles,checkRoutingTableDrift, parseFrontmatter, listSkillDirs, SECTION_EXEMPT_SKILLS, SKILLS_DIR, ROUTING_TABLE_FILE };

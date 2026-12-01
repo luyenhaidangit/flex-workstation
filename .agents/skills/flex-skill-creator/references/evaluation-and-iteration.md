@@ -16,10 +16,17 @@ If you're tracking these in a file, a minimal shape is:
 {
   "skill_name": "example-skill",
   "evals": [
-    { "id": 1, "prompt": "User's task prompt", "expected_output": "What a good result looks like" }
+    {
+      "id": 1,
+      "prompt": "User's task prompt",
+      "expected_output": "What a good result looks like (human-readable)",
+      "assertions": ["A checkable condition, e.g. 'output file contains a Verification section'"]
+    }
   ]
 }
 ```
+
+Write `assertions` only for what can be checked objectively (a file exists, a section is present, a command exits 0, a literal format matches) — prefer a script or a file check over judgment. Leave subjective qualities (tone, clarity) to `expected_output` and human review; forcing a mechanical assertion on them gives false confidence.
 
 **Where to keep them, for a skill targeting `.agents/skills/` (this repo):** if the test/trigger-eval set is worth reusing on the next optimize pass rather than throwing away, commit it to `.agents/skills/<skill-name>/evals/` (e.g. `evals/test-cases.json`, `evals/trigger-eval.json`) alongside the skill it belongs to — not a scratch/tmp path. That gives the next iteration a real baseline instead of re-deriving test cases from scratch. Skip this for a one-off sanity check the user doesn't ask to keep, or for a skill targeting somewhere outside this repo (e.g. the user's personal `~/.claude/skills/`), which has no shared repo to commit into.
 
@@ -69,6 +76,12 @@ Keep going until the user says they're happy, the feedback is all positive/empty
 - **Value-add check.** For each test prompt, also run it once without the skill. If the skill's output is not clearly better, the skill is redundant: say so and recommend not shipping it. This single comparison works inline, no subagents needed.
 - **Regression check.** When editing an existing skill, rerun every case that passed before the edit (the committed `evals/test-cases.json` and `evals/trigger-eval.json`), not only the new ones. An edit that fixes one case and breaks an old one is a failed edit.
 - **Independent review.** The author running its own tests is the weakest form of review. Where subagents exist, have a fresh `Agent` run the cases and the audit rubric (`audit-rubric.md`) without the design context; otherwise label the result "self-review, not independent."
+
+## Grading and model coverage
+
+- **Grader is separate from the author.** The session that designed the skill holds the whole design discussion, so it must not test or grade its own skill when a fresh `Agent` (or fresh session) is available. The grader marks each assertion `PASS` or `FAIL` and **quotes the evidence** from the transcript or output file for every verdict; a verdict without a quote does not count. It then critiques the eval itself: list any assertion that would pass even for a wrong or empty output, because those create false confidence.
+- **Record cost, not only correctness.** When a subagent finishes, note `total_tokens`, `duration_ms`, and tool-call count for the with-skill and baseline runs (`<workspace>/iteration-N/timing.json` or a small table in the chat). A skill that passes but costs 3x the tokens of baseline needs trimming.
+- **Try more than one model tier** when the harness allows (the `model` parameter of `Agent`): a smaller, faster model shows whether the instructions are explicit enough; the strongest model shows whether the skill over-explains what the model already knows. Report a tier you could not run as untested.
 
 ## Platform variations
 
