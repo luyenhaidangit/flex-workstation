@@ -316,6 +316,11 @@ resolving a new incident, append an entry there (symptom, root cause, read-only
 verification, fix, lesson) and prefer a declarative fix in the repository over a manual
 `kubectl` change.
 
+## Provisioning a new server
+
+- Setting up, bootstrapping, rebuilding, or migrating a server: follow `references/server-setup.md` (guide-only runbook, one stage at a time; the repo wins when it disagrees).
+- Reviewing whether a server is ready, or a periodic/pre-launch health check: use `references/server-review-checklist.md` (read-only).
+
 ## Common Rationalizations
 
 | Rationalization | Reality |

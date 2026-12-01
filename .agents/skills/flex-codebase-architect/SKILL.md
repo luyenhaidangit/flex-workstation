@@ -299,48 +299,12 @@ do not silently ship past it.
 
 ## Output Format
 
-ALWAYS structure non-trivial work in this order. Keep each section tight.
+Structure non-trivial work in this order, keeping each section tight, using
+`assets/change_plan_template.md` (Change mode) or `assets/bootstrap_plan_template.md`
+(Bootstrap mode) as the exact skeleton:
 
-**Change mode:**
-
-```
-## Change Plan
-- Goal: <one sentence>
-- Placement: <file path(s)> — beside <existing sibling>, because <reason>
-- Reusing: <existing functions/modules being leveraged>
-- Not abstracting yet: <thing left inline, and the condition that would justify
-  extracting it later>
-- Seams/boundaries touched: <layer(s)>, dependency direction <noted>
-
-## Changes
-<the actual edits / diffs / new files>
-
-## Decision Log
-- <placement decision + why>
-- <reuse-vs-new decision + why>
-- <coupling/seam decision + why>
-- <any literal externalized, and where it now lives>
-
-## Debt & Follow-ups
-- <anything deliberately deferred> — revisit when <trigger>
-- (Write "None." if there genuinely is none.)
-```
-
-**Bootstrap mode** — replace the Change Plan header with:
-
-```
-## Bootstrap Plan
-- Goal: <one sentence>
-- Boundaries: <name> — <single responsibility>, one line each
-- Layer map: <contracts> / <implementations> / <wiring>, dependency direction
-- Conventions fixed: <naming, async/cancellation, test layout, error type>
-- Seams: <clock/network/DB/SDK/credentials> — interface + why
-- Error model: <type crossing the boundary, how retryable vs fatal is told apart>
-- Inherited from repo: <what outer conventions this module obeys> (or "greenfield")
-- Deliberately not built: <named gaps>
-```
-
-then continue with Changes / Decision Log / Debt & Follow-ups as above.
+- **Change mode:** Change Plan (Goal, Placement, Reusing, Not abstracting yet, Seams/boundaries) → Changes → Decision Log → Debt & Follow-ups.
+- **Bootstrap mode:** Bootstrap Plan (Goal, Boundaries, Layer map, Conventions fixed, Seams, Error model, Inherited from repo, Deliberately not built) → then Changes / Decision Log / Debt & Follow-ups as above.
 
 For a truly small change (a few lines, one obvious location), collapse this to a
 one-line plan plus the change — but never skip flagging hardcoded values,
@@ -441,22 +405,10 @@ Even then, never hardcode a secret and never silently duplicate complex logic.
 All scripts are read-only, pure-stdlib Python (no install step) and safe to run
 on any repo. Reach for them at the matching step above.
 
-```
-codebase-architect/
-├── SKILL.md
-├── scripts/
-│   ├── orient.py          # step 2 — map the repo: tree, god-object files, conventions
-│   ├── find_similar.py    # step 3 — rank existing code by intent before writing new
-│   └── scan_smells.py     # step 6 — flag hardcoded literals, secrets, oversized files
-├── references/
-│   ├── language-conventions.md   # where a concern lives per ecosystem (placement help)
-│   ├── seams-and-coupling.md     # dependency direction, interfaces/DI, before→after
-│   └── integration-clients.md    # bootstrap checklist for external API / SDK / LLM clients
-└── assets/
-    ├── change_plan_template.md     # Change mode structured output
-    ├── bootstrap_plan_template.md  # Bootstrap mode structured output
-    └── adr_template.md             # Architecture Decision Record for hard-to-reverse calls
-```
+Scripts (`scripts/orient.py`, `find_similar.py`, `scan_smells.py`), references
+(`language-conventions.md`, `seams-and-coupling.md`, `integration-clients.md`) and
+assets (`change_plan_template.md`, `bootstrap_plan_template.md`, `adr_template.md`)
+live beside this file; each is named at the step that uses it.
 
 **When to load each:**
 - Run a **script** at its step; pipe the output into your reasoning rather than
