@@ -104,7 +104,11 @@ For each proposed change:
    real health check or an init job that retries the actual dependency operation.
 6. Keep environment-specific addresses, credentials, and tunables in approved
    configuration. Never introduce real secrets into source, examples, logs, command
-   output, or documentation.
+   output, or documentation. A new service that needs a credential uses the repo's
+   existing secret provider and its documented procedure (in `flex-environment`:
+   OpenBao, `AGENTS.md` section 2, pattern of `code-server`); never invent a local
+   password file or `openssl rand` step. If the procedure is unclear, ask before
+   writing Compose.
 7. Add only the observability needed to operate the service: health state, useful
    logs, key metrics, and a clear failure signal.
 
@@ -353,6 +357,8 @@ verification, fix, lesson) and prefer a declarative fix in the repository over a
       credible recovery path.
 - [ ] No real secret or sensitive deployment value was added to files or exposed in
       output.
+- [ ] Any new credential is stored through the repo's secret provider (OpenBao in
+      `flex-environment`), following its documented procedure.
 - [ ] Static validation ran successfully for every changed artifact, or the exact
       unavailable check is reported.
 - [ ] Runtime deployment occurred only with authority and an identified target.
