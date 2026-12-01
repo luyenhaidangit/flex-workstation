@@ -292,6 +292,11 @@ Conversion order and rules:
   to make a pipeline green.
 - Serialize deployments or migrations that cannot run concurrently.
 - Record deployed version/digest and retain a known-good rollback artifact.
+- Keep deploy logic with the repo: short commands inline, anything with branching or
+  backup in a committed script. Never treat a script that exists only on the server as
+  the source of truth. CI builds and pushes; deploy is a separate step. Read
+  `references/deploy-patterns.md` before adding or reviewing a deploy script or an SSH
+  deploy step.
 
 ### Observability and operations
 
@@ -321,6 +326,7 @@ verification, fix, lesson) and prefer a declarative fix in the repository over a
 | "The init container runs after the service, so it is safe." | Started is not ready. Retry a real dependency operation or wait for a meaningful health check. |
 | "Deleting the volume will fix the container." | It may irreversibly destroy state and hide the actual cause. Diagnose first and require authorization. |
 | "These are only local credentials." | Defaults get copied into shared environments. Never commit real secrets and label permitted placeholders clearly. |
+| "I'll just hot-fix `deploy.sh` on the server." | The edit is invisible to Git and is lost on rebuild or rollback. Change the script in the repo and redeploy. |
 | "Rollback means redeploying the old image." | Stateful or contract changes may make the old version incompatible. Plan data and config compatibility explicitly. |
 
 ## Red Flags
@@ -338,6 +344,8 @@ verification, fix, lesson) and prefer a declarative fix in the repository over a
   monitoring window, and rollback plan.
 - CI pipeline that rebuilds different artifacts per environment or suppresses failed
   quality gates.
+- A deploy script that lives only on the server, or a CI key with a full root shell on
+  production instead of a restricted launcher.
 - A completion report claiming runtime success without observed runtime evidence.
 - Infrastructure changes mixed with unrelated application refactoring.
 
