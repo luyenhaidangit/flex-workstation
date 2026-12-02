@@ -107,6 +107,12 @@ For each proposed change:
    output, or documentation.
 7. Add only the observability needed to operate the service: health state, useful
    logs, key metrics, and a clear failure signal.
+8. Do not make correctness depend on a person remembering to run a step by hand:
+   a repeated manual step gets skipped or done differently between runs. Automate it
+   first as a CI job or a committed, idempotent script. A manual step is allowed only
+   when it cannot be automated (for example a one-time bootstrap of the very
+   credential the automation needs); mark it explicitly as an exception, say why, and
+   add a check that fails or warns when it was not done.
 
 If repository instructions conflict about credentials, follow higher-priority
 instructions and never commit a real credential. A local placeholder/default may be
@@ -376,6 +382,7 @@ verification, fix, lesson) and prefer a declarative fix in the repository over a
 | "Deleting the volume will fix the container." | It may irreversibly destroy state and hide the actual cause. Diagnose first and require authorization. |
 | "These are only local credentials." | Defaults get copied into shared environments. Never commit real secrets and label permitted placeholders clearly. |
 | "I'll just hot-fix `deploy.sh` on the server." | The edit is invisible to Git and is lost on rebuild or rollback. Change the script in the repo and redeploy. |
+| "It is a one-time manual step, just document it." | One-time steps recur on rebuild, rotation, or a new environment, and a documented step is still missed. Automate it, or flag it as an exception with a check that detects it was skipped. |
 | "Rollback means redeploying the old image." | Stateful or contract changes may make the old version incompatible. Plan data and config compatibility explicitly. |
 
 ## Red Flags
@@ -395,6 +402,8 @@ verification, fix, lesson) and prefer a declarative fix in the repository over a
   quality gates.
 - A deploy script that lives only on the server, or a CI key with a full root shell on
   production instead of a restricted launcher.
+- A runbook or plan whose correctness relies on an operator running commands by hand,
+  with no automation and no check that the step was done.
 - A completion report claiming runtime success without observed runtime evidence.
 - Infrastructure changes mixed with unrelated application refactoring.
 
