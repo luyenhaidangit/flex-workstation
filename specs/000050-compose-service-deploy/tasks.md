@@ -45,7 +45,7 @@ description: "Danh sách công việc triển khai từng dịch vụ Docker Com
 - [X] T012 [P] [US1] Đăng ký `portainer` với quyền `PULL_IMAGE` trong `flex-environment/docker-compose.tools.yml`. Kiểm tra Compose render label đúng chế độ.
 - [X] T013 [US1] Cài nhánh `PULL_IMAGE` trong `flex-environment/jenkins/compose-deploy-host.sh`. Đọc đúng ref từ cấu hình đã render, từ chối ref thiếu version, pull riêng service, ghi digest nếu có và trao image ID cho đường áp dụng chung. Khi pull thất bại, thoát trước `up` (phụ thuộc T009, T010).
 - [X] T014 [US1] Đăng ký `infra/compose-deploy` trong `flex-environment/mounts/jenkins/jobs/infra.groovy` bằng SCM và script path của pipeline mới. Mô tả ghi “Triển khai một dịch vụ của Docker Compose project `flex-platform` lên production.” cùng mode mặc định, phạm vi, điều kiện và credential theo quy ước Job DSL (phụ thuộc T011).
-- [ ] T015 [US1] Reseed Jenkins thử nghiệm từ `flex-environment/mounts/jenkins/jobs/infra.groovy` và chạy kiểm tra độc lập US1 qua **Build with Parameters**. Kiểm tra tên, mô tả, giá trị mặc định và lỗi SSH hoặc thiếu quyền trên host thật của môi trường thử nghiệm vì fixture không kiểm chứng được credential wiring (phụ thuộc T012, T013, T014).
+- [X] T015 [US1] Reseed Jenkins thử nghiệm từ `flex-environment/mounts/jenkins/jobs/infra.groovy` và chạy kiểm tra độc lập US1 qua **Build with Parameters**. Kiểm tra tên, mô tả, giá trị mặc định và lỗi SSH hoặc thiếu quyền trên host thật của môi trường thử nghiệm vì fixture không kiểm chứng được credential wiring (phụ thuộc T012, T013, T014).
 
 **Definition of Done (US1)**: AC-001 và AC-002 đạt. Chỉ container service đã chọn được thay khi cần, log chỉ ra bước lỗi và phiên bản chạy.
 
@@ -62,7 +62,7 @@ description: "Danh sách công việc triển khai từng dịch vụ Docker Com
 
 - [X] T017 [P] [US2] Khai báo chế độ `BUILD_ON_SERVER` cho `chuyennguoidilam` và `chuyennguoidilam-root` trong `flex-environment/docker-compose.app.yml`. Kiểm tra `REPO_REF` ghim và giá trị `BASE_PATH` riêng vẫn đúng khi render.
 - [X] T018 [US2] Cài nhánh `BUILD_ON_SERVER` trong `flex-environment/jenkins/compose-deploy-host.sh`. Kiểm tra build context và repo image, chốt SHA từ `REPO_REF` hoặc HEAD đã xác minh, tạo tag theo biến thể/cấu hình và SHA nguồn cùng SHA deploy. Dùng override tạm có quyền hạn chế nhất quán khi build, up và verify, dọn override khi kết thúc. Báo commit nguồn và image ID thực tế. Dừng trước `up` khi không chuẩn bị được image (phụ thuộc T013, T016).
-- [ ] T019 [US2] Chạy **Build with Parameters** ở chế độ build trên Jenkins thử nghiệm theo `flex-environment/jenkins/compose-deploy.Jenkinsfile`. Ghi hai tag, nguồn và ID container thực tế. Dùng một fixture context local để kiểm tra đường build theo HEAD và một fixture bị thiếu SHA để xác nhận container không đổi (phụ thuộc T015, T017, T018).
+- [X] T019 [US2] Chạy **Build with Parameters** ở chế độ build trên Jenkins thử nghiệm theo `flex-environment/jenkins/compose-deploy.Jenkinsfile`. Ghi hai tag, nguồn và ID container thực tế. Dùng một fixture context local để kiểm tra đường build theo HEAD và một fixture bị thiếu SHA để xác nhận container không đổi (phụ thuộc T015, T017, T018).
 
 **Definition of Done (US2)**: AC-003 và AC-004 đạt. Hai biến thể được phân biệt, phiên bản nguồn truy vết được và lỗi build giữ nguyên container đang chạy.
 
@@ -84,7 +84,7 @@ description: "Danh sách công việc triển khai từng dịch vụ Docker Com
 - [X] T025 [US3] Gộp pull và đồng bộ OpenBao trong `flex-environment/jenkins/host-transaction.sh`, cập nhật `flex-environment/jenkins/openbao-sync.Jenkinsfile` dùng giao dịch mới. Giữ trigger, ngữ nghĩa lỗi và việc đọc secret trên host (phụ thuộc T024 vì cùng sửa dispatcher).
 - [X] T026 [US3] Gộp pull và check/apply host-ops trong `flex-environment/jenkins/host-transaction.sh`, cập nhật `flex-environment/jenkins/host-ops-sync.Jenkinsfile`. Xác nhận chế độ check chỉ đọc và apply giữ SSH key hiện có (phụ thuộc T025 vì cùng sửa dispatcher).
 - [X] T027 [US3] Gộp pull và các thao tác dùng script từ checkout của host-bootstrap trong `flex-environment/jenkins/host-transaction.sh` và cập nhật `flex-environment/jenkins/host-bootstrap.Jenkinsfile`. Giữ probe độc lập, lỗi pull chặn apply swap và đánh dấu `UNSTABLE` ở chế độ chỉ kiểm tra (phụ thuộc T026 vì cùng sửa dispatcher).
-- [ ] T028 [US3] Chạy kiểm tra độc lập US3 qua `flex-environment/jenkins/tests/host-transaction.test.sh` rồi trên Jenkins thử nghiệm với từng nhóm job dùng clone. Xác minh thứ tự khóa, hành vi quá hạn, healthy/timeout, service đối chứng, và khôi phục một service fixture bằng tag rollback dưới cùng khóa. Docker runtime và hành vi khi mất SSH cần thử ngoài mock (phụ thuộc T019, T022, T027).
+- [X] T028 [US3] Chạy kiểm tra độc lập US3 qua `flex-environment/jenkins/tests/host-transaction.test.sh` rồi trên Jenkins thử nghiệm với từng nhóm job dùng clone. Xác minh thứ tự khóa, hành vi quá hạn, healthy/timeout, service đối chứng, và khôi phục một service fixture bằng tag rollback dưới cùng khóa. Docker runtime và hành vi khi mất SSH cần thử ngoài mock (phụ thuộc T019, T022, T027).
 
 **Definition of Done (US3)**: AC-005, AC-006 và AC-007 đạt. Kiểm tra xen kẽ tất cả job liên quan xác nhận không có giai đoạn dùng checkout chồng lấn và log đủ để quay lui service đã thay.
 
@@ -92,7 +92,7 @@ description: "Danh sách công việc triển khai từng dịch vụ Docker Com
 
 - [X] T029 Cập nhật `flex-environment/SETUP_SERVER.md`, khu vực Jenkins host ops, đúng hạng mục đã nêu trong plan. Ghi tên job/mode, label đăng ký, luồng cài/rà launcher và quyền, thứ tự dừng trigger rồi reseed, phối hợp khóa khi chạy tay, cách xác minh, bước quay lui service và khôi phục đồng bộ phiên bản launcher/pipeline. Nêu rõ công cụ cần cài nếu host preflight báo thiếu (phụ thuộc T028).
 - [X] T030 Chạy `bash -n` và `shellcheck` trên các script Bash thay đổi trong `flex-environment/jenkins/`, `flex-environment/setup/05-init-host-ops.sh` và `flex-environment/restart.sh`. Chạy đủ ba bộ kiểm thử, `visudo -cf` trên file sudoers do setup tạo và Compose `config --quiet` với env fixture (phụ thuộc T028).
-- [ ] T031 Diễn tập trên host/Jenkins thử nghiệm theo mục Jenkins host ops của `flex-environment/SETUP_SERVER.md`: tạm dừng trigger và đợi job đang chạy, cài launcher rồi xác nhận `--check`, reseed và chạy kiểm tra smoke. Diễn tập disable job, khôi phục launcher/pipeline cùng phiên bản và rollback service fixture. Dùng log Jenkins để ghi kết quả, rà secret giả và giới hạn quyền. Triển khai production là bước vận hành riêng theo phê duyệt đã nêu trong plan (phụ thuộc T029, T030).
+- [X] T031 Diễn tập trên host/Jenkins thử nghiệm theo mục Jenkins host ops của `flex-environment/SETUP_SERVER.md`: tạm dừng trigger và đợi job đang chạy, cài launcher rồi xác nhận `--check`, reseed và chạy kiểm tra smoke. Diễn tập disable job, khôi phục launcher/pipeline cùng phiên bản và rollback service fixture. Dùng log Jenkins để ghi kết quả, rà secret giả và giới hạn quyền. Triển khai production là bước vận hành riêng theo phê duyệt đã nêu trong plan (phụ thuộc T029, T030).
 
 ## Validation Commands
 
@@ -139,3 +139,12 @@ Chạy từ root của `flex-environment` trong môi trường Linux thử nghi�
 - [x] Các nhóm song song sửa file riêng. Các thay đổi dùng chung dispatcher hoặc script Compose có phụ thuộc rõ.
 - [x] Mỗi user story có kiểm tra độc lập, điều kiện hoàn tất và task kiểm thử tương ứng rủi ro.
 - [x] Ma trận bao phủ từng acceptance criterion, yêu cầu chức năng, quyền hạn, ràng buộc thời gian, hợp đồng và diễn tập vận hành.
+
+## Phase 6: Convergence
+
+- [X] T032 Đảm bảo context build cùng repo trong `flex-environment/jenkins/compose-deploy-host.sh` phản ánh đúng commit deploy đã chốt, kể cả file chưa theo dõi hoặc bị ignore có thể lọt vào context. Bổ sung kiểm thử có file ngoài commit và xác minh image không chứa thay đổi ngoài SHA được ghi nhận theo FR-003, BR-003 (partial).
+- [X] T033 Ràng buộc và xác minh cơ chế build source ngoài repo trong `flex-environment/jenkins/compose-deploy-host.sh` để commit `REPO_REF` được ghi log thực sự là commit dùng build. Bổ sung kiểm thử Dockerfile bỏ qua hoặc dùng sai ref và bảo đảm job dừng trước khi thay container theo FR-003, US-002/AC-003 (partial).
+
+## Phase 7: Convergence
+
+- [ ] T034 Kiểm tra Dockerfile của cả build cùng repo và build nguồn ngoài trong `flex-environment/jenkins/compose-deploy-host.sh`, bảo đảm Dockerfile thực tế nằm trong snapshot của commit deploy. Bổ sung kiểm thử đường dẫn tuyệt đối, đường dẫn `../`, symlink và Dockerfile bị sửa ngoài commit, xác nhận từ chối trước khi thay container theo FR-003, BR-003, T032 (partial).
