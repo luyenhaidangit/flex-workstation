@@ -7,11 +7,13 @@
 # Biến môi trường tùy chọn:
 #   AGY_INSTALL_DIR   Thư mục đặt binary agy (mặc định: ~/.local/bin của user đích)
 #   AGY_INSTALL_URL   URL script cài đặt Antigravity CLI chính thức (mặc định: https://antigravity.google/cli/install.sh)
+#   AGY_LINK_PATH     Symlink để gõ 'agy' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/agy)
 # Chạy lại nhiều lần an toàn (idempotent). Nếu gọi qua sudo từ user thường, công cụ vẫn được cài vào HOME của user đó.
 
 set -euo pipefail
 
 AGY_INSTALL_URL="${AGY_INSTALL_URL:-https://antigravity.google/cli/install.sh}"
+AGY_LINK_PATH="${AGY_LINK_PATH:-/usr/local/bin/agy}"
 SUPPORTED_ARCHS="x86_64 amd64 aarch64 arm64"
 
 CHECK_ONLY=""
@@ -21,7 +23,7 @@ while [ "$#" -gt 0 ]; do
     --check) CHECK_ONLY=1 ;;
     --force) FORCE_REINSTALL=1 ;;
     -h|--help)
-      sed -n '2,10s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+      sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
     *)
@@ -174,9 +176,29 @@ ensure_user_path() {
   fi
 }
 
+# --- 5. Liên kết agy vào /usr/local/bin: phiên shell đang mở gõ 'agy' được ngay, không cần source ---
+# Một script con không đổi được PATH của shell cha, nhưng /usr/local/bin vốn đã nằm trong PATH của mọi phiên.
+ensure_global_link() {
+  local binary_path="$TARGET_DIR/agy"
+  [ -x "$binary_path" ] || return 0
+
+  if [ -L "$AGY_LINK_PATH" ] && [ "$(readlink "$AGY_LINK_PATH")" = "$binary_path" ]; then
+    ok "Đã có liên kết $AGY_LINK_PATH -> $binary_path"
+  elif [ -e "$AGY_LINK_PATH" ] && [ ! -L "$AGY_LINK_PATH" ]; then
+    echo "[CẢNH BÁO] $AGY_LINK_PATH đã tồn tại và không phải symlink; giữ nguyên, không ghi đè." >&2
+  elif [ -n "$CHECK_ONLY" ]; then
+    todo "Chưa có liên kết $AGY_LINK_PATH -> $binary_path"
+  else
+    doing "Tạo liên kết $AGY_LINK_PATH -> $binary_path..."
+    $SUDO ln -sfn "$binary_path" "$AGY_LINK_PATH"
+    ok "Đã tạo liên kết $AGY_LINK_PATH (gõ 'agy' dùng được ngay, không cần source)"
+  fi
+}
+
 check_platform
 ensure_base_packages
 ensure_antigravity_cli
+ensure_global_link
 ensure_user_path
 
 # --- Kết quả & hướng dẫn đăng nhập trên server ----------------------------
@@ -191,8 +213,10 @@ if [ -n "$CHECK_ONLY" ]; then
   exit 0
 fi
 
-echo ">> Hoàn tất. Nếu phiên shell hiện tại chưa nhận lệnh 'agy', chạy:"
-echo "   export PATH=\"$TARGET_DIR:\$PATH\""
+if ! command -v agy >/dev/null 2>&1; then
+  echo ">> Phiên shell đang mở chưa nhận 'agy'. Chạy lệnh sau (hoặc mở phiên SSH mới) rồi mới gõ 'agy':"
+  echo "   source ~/.bashrc"
+fi
 echo
 echo ">> Đăng nhập Antigravity CLI lần đầu trên Ubuntu server (SSH không có trình duyệt):"
 echo "   - Cách 1 (Google OAuth từ xa): chạy 'agy', mở URL in ra trên trình duyệt máy cá nhân rồi dán mã xác thực vào terminal."
