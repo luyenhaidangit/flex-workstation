@@ -18,5 +18,8 @@ jobs:
       - name: Validate skill catalog
         run: node scripts/validate-skills.js
 
+      - name: Check shell script syntax
+        run: git ls-files '*.sh' '.githooks/*' | xargs -r -n1 bash -n
+
       - name: Run harness unit tests
         run: node --test tests/harness.test.js

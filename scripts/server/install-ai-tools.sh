@@ -156,17 +156,14 @@ ensure_user_path() {
     path_line='export PATH="$HOME/.local/bin:$PATH"'
   fi
 
+  # Chỉ tin đúng dòng export do script này ghi; các dòng .local/bin mặc định của Ubuntu không đủ vì chỉ có hiệu lực khi đăng nhập lại.
   local configured=""
-  case ":$PATH:" in
-    *":$TARGET_DIR:"*) configured=1 ;;
-  esac
-  if [ -z "$configured" ] && [ -f "$bashrc" ]; then
-    grep -Fq "$TARGET_DIR" "$bashrc" && configured=1
-    [ "$TARGET_DIR" = "$TARGET_HOME/.local/bin" ] && grep -Fq '.local/bin' "$bashrc" && configured=1
+  if [ -f "$bashrc" ] && grep -Fxq "$path_line" "$bashrc"; then
+    configured=1
   fi
 
   if [ -n "$configured" ]; then
-    ok "PATH đã bao gồm $TARGET_DIR"
+    ok "~/.bashrc đã có cấu hình PATH cho $TARGET_DIR"
   elif [ -n "$CHECK_ONLY" ]; then
     todo "PATH chưa có $TARGET_DIR (cần thêm vào $bashrc)"
   else

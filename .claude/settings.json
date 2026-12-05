@@ -95,6 +95,23 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/shell-script-guard.js\"",
+            "if": "Write(**/*.sh)"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/shell-script-guard.js\"",
+            "if": "Edit(**/*.sh)"
+          }
+        ]
+      }
     ]
   }
 }

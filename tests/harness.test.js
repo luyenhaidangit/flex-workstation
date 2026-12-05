@@ -245,6 +245,7 @@ test('shared JSON configs are valid and all referenced Claude hooks exist on dis
   assert.ok(referencedHookFiles.includes('.claude/hooks/prod-ssh-guard.js'), 'prod-ssh-guard.js must be wired in settings.json');
   assert.ok(referencedHookFiles.includes('.claude/hooks/secret-guard.js'), 'secret-guard.js must be wired in settings.json');
   assert.ok(referencedHookFiles.includes('.claude/hooks/skill-format-guard.js'), 'skill-format-guard.js must be wired in settings.json');
+  assert.ok(referencedHookFiles.includes('.claude/hooks/shell-script-guard.js'), 'shell-script-guard.js must be wired in settings.json');
 
   for (const rel of referencedHookFiles) {
     assert.ok(fs.existsSync(path.join(REPO_ROOT, rel)), `Referenced hook missing: ${rel}`);
@@ -270,6 +271,30 @@ test('tracked shell scripts and git hooks in workstation are executable (100755)
     assert.equal(mode, '100755', `${relFile} must be committed with mode 100755 so Linux can run it directly`);
     const raw = fs.readFileSync(path.join(REPO_ROOT, relFile));
     assert.equal(raw.includes(0x0d), false, `${relFile} must use LF line endings (no CR bytes)`);
+  }
+});
+
+test('shell-script-guard normalizes BOM/CRLF in .sh files and ignores other files', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-guard-'));
+  try {
+    const script = path.join(dir, 'run.sh');
+    fs.writeFileSync(script, Buffer.from('\ufeff#!/bin/sh\r\necho hi\r\n', 'utf8'));
+    const res = runHook('.claude/hooks/shell-script-guard.js', {
+      tool_name: 'Write',
+      tool_input: { file_path: script },
+    });
+    assert.equal(res.status, 0, res.stderr);
+    const out = fs.readFileSync(script);
+    assert.equal(out.includes(0x0d), false, 'CR must be removed');
+    assert.equal(out.toString('utf8'), '#!/bin/sh\necho hi\n');
+
+    const doc = path.join(dir, 'notes.md');
+    fs.writeFileSync(doc, Buffer.from('a\r\nb\r\n'));
+    assert.equal(runHook('.claude/hooks/shell-script-guard.js', { tool_name: 'Write', tool_input: { file_path: doc } }).status, 0);
+    assert.equal(fs.readFileSync(doc).includes(0x0d), true, 'non-.sh files must stay untouched');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

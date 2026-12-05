@@ -38,6 +38,49 @@ function Resolve-WorkspacePath {
     return [System.IO.Path]::GetFullPath((Join-Path $BasePath $Path))
 }
 
+function Set-RepositoryGitHooks {
+    param(
+        [string]$Name,
+        [string]$RepoPath,
+        [string]$WorkstationRoot
+    )
+
+    $ownHooksDir = Join-Path $RepoPath ".githooks"
+    $sharedHooksDir = Join-Path $WorkstationRoot ".githooks"
+
+    $desiredHooksPath = $null
+    if (Test-Path $ownHooksDir) {
+        $desiredHooksPath = ".githooks"
+    }
+    elseif (Test-Path $sharedHooksDir) {
+        $repoParent = [System.IO.Path]::GetFullPath((Split-Path -Parent $RepoPath)).TrimEnd('\', '/')
+        $wsRootNorm = [System.IO.Path]::GetFullPath($WorkstationRoot).TrimEnd('\', '/')
+        if ([string]::Equals($repoParent, $wsRootNorm, [System.StringComparison]::OrdinalIgnoreCase)) {
+            # Relative path works identically in both Windows git.exe and WSL /usr/bin/git
+            $desiredHooksPath = "../.githooks"
+        }
+        else {
+            $desiredHooksPath = $sharedHooksDir.Replace('\', '/')
+        }
+    }
+
+    if (-not $desiredHooksPath) {
+        return
+    }
+
+    $currentHooksPath = (& git -C $RepoPath config --local --get core.hooksPath 2>$null | Select-Object -First 1)
+    if ($currentHooksPath -eq $desiredHooksPath) {
+        return
+    }
+
+    if ([string]::IsNullOrWhiteSpace($currentHooksPath) -or $currentHooksPath -like "*.githooks*") {
+        & git -C $RepoPath config --local core.hooksPath $desiredHooksPath
+        if ($LASTEXITCODE -eq 0) {
+            Write-Ok "$Name Git hooksPath configured to $desiredHooksPath"
+        }
+    }
+}
+
 function Update-Repository {
     param(
         [string]$Name,
@@ -144,6 +187,8 @@ function Sync-DeclaredRepositories {
                 continue
             }
 
+            Set-RepositoryGitHooks -Name $name -RepoPath $targetPath -WorkstationRoot $projectRoot
+
             if ($PullExisting) {
                 Update-Repository -Name $name -TargetPath $targetPath -ExpectedBranch $branch
             }
@@ -169,6 +214,7 @@ function Sync-DeclaredRepositories {
 
         if ($LASTEXITCODE -eq 0) {
             Write-Ok "$name cloned: $targetPath"
+            Set-RepositoryGitHooks -Name $name -RepoPath $targetPath -WorkstationRoot $projectRoot
         }
         else {
             Write-Warn "$name clone failed with exit code $LASTEXITCODE"

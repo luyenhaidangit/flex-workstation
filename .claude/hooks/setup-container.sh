@@ -2,6 +2,9 @@
 # Tạo .claude/skills -> ../.agents/skills (junction trên Windows không nằm trong git)
 set -e
 ROOT="${CLAUDE_PROJECT_DIR:-/home/user/flex-workstation}"
+if [ -d "$ROOT/.githooks" ] && [ -d "$ROOT/.git" ]; then
+  git -C "$ROOT" config --local core.hooksPath .githooks || true
+fi
 if [ -d "$ROOT/.agents/skills" ]; then
   mkdir -p "$ROOT/.claude"
   ln -sfn ../.agents/skills "$ROOT/.claude/skills"
@@ -15,6 +18,9 @@ if command -v node >/dev/null 2>&1 && [ -f "$ROOT/workstation.json" ]; then
   PARENT="$(dirname "$ROOT")"
   for name in $(node -e 'for (const i of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).repositories.items || []) console.log(i.name)' "$ROOT/workstation.json"); do
     [ -e "$ROOT/$name" ] || { [ -d "$PARENT/$name/.git" ] && ln -sfn "$PARENT/$name" "$ROOT/$name"; }
+    if [ -d "$ROOT/$name/.git" ] && [ ! -d "$ROOT/$name/.githooks" ] && [ -d "$ROOT/.githooks" ]; then
+      git -C "$ROOT/$name" config --local core.hooksPath "$ROOT/.githooks" || true
+    fi
     grep -qxF "/$name" "$ROOT/.git/info/exclude" 2>/dev/null || echo "/$name" >> "$ROOT/.git/info/exclude"
   done
 
