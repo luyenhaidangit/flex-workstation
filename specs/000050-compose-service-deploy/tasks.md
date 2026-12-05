@@ -147,4 +147,4 @@ Chạy từ root của `flex-environment` trong môi trường Linux thử nghi�
 
 ## Phase 7: Convergence
 
-- [ ] T034 Kiểm tra Dockerfile của cả build cùng repo và build nguồn ngoài trong `flex-environment/jenkins/compose-deploy-host.sh`, bảo đảm Dockerfile thực tế nằm trong snapshot của commit deploy. Bổ sung kiểm thử đường dẫn tuyệt đối, đường dẫn `../`, symlink và Dockerfile bị sửa ngoài commit, xác nhận từ chối trước khi thay container theo FR-003, BR-003, T032 (partial).
+- [X] T034 Kiểm tra Dockerfile của cả build cùng repo và build nguồn ngoài trong `flex-environment/jenkins/compose-deploy-host.sh`, bảo đảm Dockerfile thực tế nằm trong snapshot của commit deploy. Bổ sung kiểm thử đường dẫn tuyệt đối, đường dẫn `../`, symlink và Dockerfile bị sửa ngoài commit, xác nhận từ chối trước khi thay container theo FR-003, BR-003, T032 (partial).

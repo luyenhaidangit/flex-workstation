@@ -3,8 +3,8 @@
 **Branch**: `000050-compose-service-deploy`  
 **Ngày tạo**: 2026-12-05  
 **Chế độ Spec**: Compact  
-**Trạng thái**: Đang triển khai  
-**Ngày reconcile cuối**: Chưa reconcile  
+**Trạng thái**: Hoàn thành  
+**Ngày reconcile cuối**: 2026-12-05 — không đổi  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Người vận hành cần triển khai một dịch vụ Compose vào môi trường đã cấu hình bằng image có sẵn hoặc image được build trên máy chủ. Mỗi lượt phải kiểm tra kết quả và cung cấp thông tin để quay lui khi cần.
