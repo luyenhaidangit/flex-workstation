@@ -250,3 +250,64 @@ test('shared JSON configs are valid and all referenced Claude hooks exist on dis
     assert.ok(fs.existsSync(path.join(REPO_ROOT, rel)), `Referenced hook missing: ${rel}`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 6. Shell scripts & Git hooks executable mode (100755) + LF enforcement
+// ---------------------------------------------------------------------------
+test('tracked shell scripts and git hooks in workstation are executable (100755) and LF-only', () => {
+  const lsRes = spawnSync('git', ['ls-files', '-s', '*.sh', '.githooks/*'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  });
+  assert.equal(lsRes.status, 0, lsRes.stderr);
+  const lines = lsRes.stdout.split(/\r?\n/).filter(Boolean);
+  assert.ok(lines.length > 0, 'Expected at least one tracked shell script or git hook');
+
+  for (const line of lines) {
+    const match = line.match(/^(\d+)\s+[0-9a-f]+\s+\d+\t(.+)$/);
+    assert.ok(match, `Unexpected git ls-files output: ${line}`);
+    const [, mode, relFile] = match;
+    assert.equal(mode, '100755', `${relFile} must be committed with mode 100755 so Linux can run it directly`);
+    const raw = fs.readFileSync(path.join(REPO_ROOT, relFile));
+    assert.equal(raw.includes(0x0d), false, `${relFile} must use LF line endings (no CR bytes)`);
+  }
+});
+
+test('pre-commit hook auto-marks new .sh files 100755 on core.fileMode=false and blocks CRLF', () => {
+  const os = require('node:os');
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'pre-commit-sh-'));
+  const hooksDir = path.join(REPO_ROOT, '.githooks');
+
+  try {
+    assert.equal(spawnSync('git', ['init'], { cwd: tmpRepo }).status, 0);
+    assert.equal(spawnSync('git', ['config', 'user.email', 'test@flex.local'], { cwd: tmpRepo }).status, 0);
+    assert.equal(spawnSync('git', ['config', 'user.name', 'Flex Test'], { cwd: tmpRepo }).status, 0);
+    assert.equal(spawnSync('git', ['config', 'core.fileMode', 'false'], { cwd: tmpRepo }).status, 0);
+    assert.equal(spawnSync('git', ['config', 'core.autocrlf', 'false'], { cwd: tmpRepo }).status, 0);
+    assert.equal(spawnSync('git', ['config', 'core.hooksPath', hooksDir], { cwd: tmpRepo }).status, 0);
+
+    // 1. Plain `git add` (simulating VS Code GUI stage on Windows) starts at 100644 -> commit upgrades to 100755
+    fs.writeFileSync(path.join(tmpRepo, 'deploy.sh'), '#!/usr/bin/env bash\necho ok\n', 'utf8');
+    assert.equal(spawnSync('git', ['add', 'deploy.sh'], { cwd: tmpRepo }).status, 0);
+
+    const before = spawnSync('git', ['ls-files', '-s', 'deploy.sh'], { cwd: tmpRepo, encoding: 'utf8' });
+    assert.match(before.stdout, /^100644\s+/);
+
+    const commitOk = spawnSync('git', ['commit', '-m', 'add deploy.sh'], { cwd: tmpRepo, encoding: 'utf8' });
+    assert.equal(commitOk.status, 0, commitOk.stderr);
+    assert.match(commitOk.stderr, /Auto-marked executable \(100755\): deploy\.sh/);
+
+    const committedTree = spawnSync('git', ['ls-tree', 'HEAD', 'deploy.sh'], { cwd: tmpRepo, encoding: 'utf8' });
+    assert.match(committedTree.stdout, /^100755\s+blob\s+/);
+
+    // 2. Staged CRLF shell script must block `git commit`
+    fs.writeFileSync(path.join(tmpRepo, 'bad.sh'), Buffer.from('#!/bin/sh\r\necho crlf\r\n'));
+    assert.equal(spawnSync('git', ['add', 'bad.sh'], { cwd: tmpRepo }).status, 0);
+
+    const commitBlocked = spawnSync('git', ['commit', '-m', 'add crlf script'], { cwd: tmpRepo, encoding: 'utf8' });
+    assert.notEqual(commitBlocked.status, 0);
+    assert.match(commitBlocked.stderr, /CRLF line endings detected.*bad\.sh/);
+  } finally {
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
+  }
+});
