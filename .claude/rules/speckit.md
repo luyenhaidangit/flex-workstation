@@ -8,15 +8,6 @@ paths:
 
 Quy tắc chi tiết khi thao tác trực tiếp trên các artifact Speckit (`specs/`, `.specify/`).
 
-## Cú pháp theo runtime
-
-| Runtime | Cú pháp gọi skill Speckit |
-| --- | --- |
-| Codex | `$speckit-<command>` |
-| Antigravity IDE/CLI và Claude Code | `/speckit-<command>` |
-
-`speckit-specify` bật model-invocation cho câu mô tả feature tự nhiên; 10 skill `speckit-*` còn lại đặt `disable-model-invocation: true` tại `.agents/skills/` để bảo vệ gate người dùng chủ động gọi. Không tạo workflow `/speckit` tự chạy toàn bộ vòng đời.
-
 ## Setup (chạy một lần cho project)
 
 Thiết lập nguyên tắc: `$speckit-constitution` hoặc `/speckit-constitution`

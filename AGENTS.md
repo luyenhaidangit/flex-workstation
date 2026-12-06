@@ -52,7 +52,7 @@ Trước mọi task liên quan đến file trong workspace, Agent phải:
 
 Các quy tắc bổ sung:
 - Không chọn trực tiếp domain skill, bỏ qua router — trừ khi `flex-using-agent-skills` chính nó hướng dẫn khác.
-- Tool đọc đầu tiên (`Read`/`Grep`/`Glob`) trong workspace cũng phải đi sau bước route, kể cả khi định hỏi lại người dùng.
+- Được đọc router để định tuyến; sau đó in khối định tuyến trước khi đọc các file phục vụ task, kể cả khi định hỏi lại người dùng.
 - Nếu không có skill phù hợp, thông báo cho người dùng rồi tiếp tục theo instruction chung.
 - Không gọi router đệ quy khi task chính là `flex-using-agent-skills`.
 - Trong cùng một workflow, tái sử dụng skill đã chọn nếu phạm vi task không thay đổi.
@@ -104,7 +104,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 
 ## Quy tắc làm việc
 
-- Không đưa token, mật khẩu, khóa API, connection string hoặc thông tin nhạy cảm vào repo (chặn tự động qua `.claude/hooks/secret-guard.js` trên Write/Edit/commit và `.githooks/pre-commit` cho mọi runtime).
+- Không đưa token, mật khẩu, khóa API, connection string hoặc thông tin nhạy cảm vào repo. Claude hook kiểm tra các mẫu secret trên Write/Edit và lệnh commit; `.githooks/pre-commit` kiểm tra staged diff khi hook được cài và có Node. Các kiểm tra theo mẫu không bảo đảm phát hiện mọi secret.
 - Không tạo submodule/subtree hoặc liên kết version giữa repo nếu người dùng chưa yêu cầu rõ.
 - Không sửa mã nguồn project con khi yêu cầu chỉ thuộc workstation.
 - Không xóa hoặc revert thay đổi hiện có nếu không chắc đó là thay đổi do mình tạo.
