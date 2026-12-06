@@ -1,12 +1,12 @@
 # Agent-facing prose audit
 
-Use this for an explicit audit of agent-facing prose or `/no-prose`. Respect the caller's requested scope and whether they requested review or edits. A review reports findings and asks which to apply; it does not edit files or create enforcement. Follow workspace approval and routing rules for any later implementation, including changes to shared skills, hooks, or permissions.
+Use this for every project or workspace context review, an explicit audit of agent-facing prose, or `/no-prose`. Respect the caller's requested scope and whether they requested review or edits. A review reports findings and asks which to apply; it does not edit files or create enforcement. Follow workspace approval and routing rules for any later implementation, including changes to shared skills, hooks, or permissions.
 
 ## Inventory and classify
 
-Default to the current repository root. Treat nested independent repositories as separate scope: do not scan or change them without authorization and the applicable repo-scope workflow. Inventory agent-facing rules, skills, and other files in scope, including applicable `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, and `.cursor/skills/`. Include architecture and spec documents only where they actually instruct agents; preserve their separate value to human readers. Record file sizes and totals before and after edits for multi-file changes.
+Honor a requested file, directory, or topic. For an unqualified workspace context review, inventory the current repository's agent context files, including applicable `AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, and `.cursor/rules/`; do not automatically audit every skill or general document. Include skills or other documents when explicitly in scope, and architecture or spec documents only where they actually instruct agents; preserve their separate value to human readers. Treat nested independent repositories as separate scope: do not scan or change them without authorization and the applicable repo-scope workflow. Record file sizes and totals before and after edits for multi-file changes.
 
-Classify each relevant claim as code or type restatement, mechanically enforceable, or requiring judgment. Cite the source and inspect the actual code, configuration, and checks before asserting that a claim is redundant or enforced. Propose concise root instructions and task-specific guidance in on-demand skills or scoped rules, respecting existing instruction precedence.
+Classify each relevant claim as code or type restatement, mechanically enforceable, or requiring judgment. Cite the source and inspect the actual code, configuration, and checks before asserting that a claim is redundant or enforced. If evidence or a claim cannot be checked, identify it as unverified and explain the limitation; do not claim complete coverage. Propose concise root instructions and task-specific guidance in on-demand skills or scoped rules, respecting existing instruction precedence.
 
 ## Enforcement and pruning
 

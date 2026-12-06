@@ -1,6 +1,6 @@
 ---
 name: flex-context-engineering
-description: Sets up or repairs an agent's rules files (AGENTS.md, CLAUDE.md, .claude/rules/) so agents get the right context without bloat. Use when a repo has no rules file, when CLAUDE.md/AGENTS.md have drifted apart or grown past ~200 lines, when an agent keeps missing project conventions, when deciding where a new instruction belongs (rules file vs. skill vs. hook), when auditing agent-facing prose or invoking /no-prose, when a request asks to review or improve a specific named project's context, or when invoked with a session id (`session_...`) to find why an agent misread context in that session.
+description: Sets up or repairs an agent's rules files (AGENTS.md, CLAUDE.md, .claude/rules/) so agents get the right context without bloat. Use when a repo has no rules file, when CLAUDE.md/AGENTS.md have drifted apart or grown past ~200 lines, when an agent keeps missing project conventions, when deciding where a new instruction belongs (rules file vs. skill vs. hook), when reviewing project or workspace context or auditing agent-facing instructions, or when invoked with a session id (`session_...`) to find why an agent misread context in that session.
 ---
 
 # Context Engineering
@@ -18,6 +18,7 @@ Treat startup memory as a signal-to-noise problem over a finite budget, not as d
 - The rules file is past ~200 lines or has drifted from what the codebase actually does
 - An agent keeps missing a convention that IS written down (loading/placement problem, not a missing-fact problem)
 - Deciding where a new instruction should live before adding it anywhere
+- Reviewing project or workspace context and its agent-facing instructions
 - Invoked with a session id (`session_...`) to review what went wrong in that session
 
 **Not for:** writing a one-off spec or plan (that's session context, not a persistent rules file), or documenting something an agent can already read from `package.json`, `tsconfig`, linter config, or the directory tree — that content does not belong in a rules file at all, see below.
@@ -107,16 +108,16 @@ Also re-test guardrails written for older models: remove one, run a representati
 
 ### Agent-facing prose audit
 
-For an explicit agent-facing prose audit or `/no-prose`, read `references/prose-audit.md`. Inventory the requested scope and classify individual claims, checking actual enforcement before proposing deletion. A review is read-only: report findings and ask which to apply; implement only authorized changes. Run blinded ablation only when requested and the required isolation and grading are available; otherwise report the limitation, not an implied result.
+For any review of a project's or workspace's agent context, and for an explicit agent-facing prose audit or `/no-prose`, **read and apply `references/prose-audit.md` before reviewing**. Combine its claim-by-claim audit with the context review below in one report. Respect a narrower file, directory, or topic requested by the user. For a workspace review with no narrower scope, review the current repository's context files; do not expand to all skills, general documentation, or independent child repos without a request. A session diagnosis or a question about where one instruction belongs does not itself trigger a full context review. A review is read-only: report findings and ask which to apply; implement only authorized changes. Run blinded ablation only when requested and the required isolation and grading are available; otherwise report the limitation, not an implied result.
 
 ## Reviewing a Named Project
 
 Triggered by an explicit request to review or improve a specific project's context (e.g. "review context của flex-database", or this skill invoked with a project name as argument) — distinct from the generic guidance above, this mode runs an active audit against one target and reports findings before touching any file.
 
-1. **Resolve the target.** If the current repo hosts multiple sub-projects (a monorepo, or nested repos tracked in a manifest — in `flex-workstation` that's `workstation.json`), match the given name against them. Otherwise the target is the current repo's own root `AGENTS.md`/`CLAUDE.md`. If the name is ambiguous or no match exists, list the candidates and ask — don't guess.
-2. **Read every rules file that exists for that target** — `AGENTS.md`, `CLAUDE.md`, and any `.claude/rules/*.md` — in full. Don't review from memory or a partial read. If none exist yet, say so plainly and point to `## Templates` below as the starting point — don't produce a review of something that isn't there.
-3. **Run the Verification checklist below against the content**, plus an evidence check: does every listed command still run as written, does every referenced path/file still exist, is anything duplicated or contradicting between layers (root vs. nested, `.claude/rules/` vs. `AGENTS.md`, memory vs. rules)? Measure the startup load with `/context`. The checklist below catches bloat and staleness, not gaps — also check completeness against Core Process §2's four high-ROI categories (exact runnable commands, `NEVER` boundaries, one real code example, explicit ask-don't-assume triggers) and name which are missing outright. Per point 4 above, flag only what evidence supports — don't invent hypothetical rules.
-4. **Report concrete findings** using the template below — file, line/section, what's wrong, why it matters, and a specific fix, same underlying shape as `flex-skill-creator`'s "Auditing an existing skill" mode for consistency across the workspace.
+1. **Resolve the target and scope.** Honor a named file, directory, or topic. For a workspace review without narrower scope, use the current repository's agent context files, not every child repo or general document. If a child project is named, resolve it against the manifest and follow the applicable repo-scope workflow. If the target is ambiguous or no match exists, list the candidates and ask — don't guess.
+2. **Read the rules files in scope** — ordinarily the target's `AGENTS.md`, `CLAUDE.md`, and `.claude/rules/*.md` — in full. For a narrower file or topic, limit the review accordingly and read related material only as needed for evidence. Don't review from memory or a partial read. If no relevant rules exist, say so plainly and point to `## Templates` below as the starting point.
+3. **Run the applicable Verification checks against the content**, plus an evidence check: do listed commands run as written, do referenced paths exist, and are there duplicates or contradictions between layers? For a full context review, measure startup load with `/context` when available and check Core Process §2's four high-ROI categories. For a narrower review, do not report project-wide completeness from partial evidence; state unavailable tools and unverified checks. Flag only what evidence supports — don't invent hypothetical rules.
+4. **Report concrete findings** in one report using the template below, translating headings and labels into Vietnamese for the user — file, line/section, what's wrong, why it matters, and a specific fix, same underlying shape as `flex-skill-creator`'s "Auditing an existing skill" mode for consistency across the workspace.
 
    ```
    ## Context Review — <project>
@@ -126,6 +127,12 @@ Triggered by an explicit request to review or improve a specific project's conte
 
    ### Excess / Stale
    - <file:section> — <what's wrong> — fix: <what to cut or correct>
+
+   ### Instruction audit
+   - <file:claim> — <classification> — <evidence and proposed disposition>
+
+   ### Scope and limitations
+   - <files reviewed, checks run, and any claims or evidence not checked>
 
    ### Verdict
    - <keep as-is | trim | rewrite section X | no rules file yet — scaffold from templates/>
