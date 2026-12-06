@@ -1,6 +1,6 @@
 ---
 name: flex-context-engineering
-description: Sets up or repairs an agent's rules files (AGENTS.md, CLAUDE.md, .claude/rules/) so agents get the right context without bloat. Use when a repo has no rules file, when CLAUDE.md/AGENTS.md have drifted apart or grown past ~200 lines, when an agent keeps missing project conventions, when deciding where a new instruction belongs (rules file vs. skill vs. hook), when a request asks to review or improve a specific named project's context, or when invoked with a session id (`session_...`) to find why an agent misread context in that session.
+description: Sets up or repairs an agent's rules files (AGENTS.md, CLAUDE.md, .claude/rules/) so agents get the right context without bloat. Use when a repo has no rules file, when CLAUDE.md/AGENTS.md have drifted apart or grown past ~200 lines, when an agent keeps missing project conventions, when deciding where a new instruction belongs (rules file vs. skill vs. hook), when auditing agent-facing prose or invoking /no-prose, when a request asks to review or improve a specific named project's context, or when invoked with a session id (`session_...`) to find why an agent misread context in that session.
 ---
 
 # Context Engineering
@@ -104,6 +104,10 @@ Run this after a sprint, or as soon as the agent starts ignoring instructions:
 5. **Regression check.** Open a fresh session, confirm the startup load went down, and ask one question about knowledge you moved, to confirm the agent still finds it.
 
 Also re-test guardrails written for older models: remove one, run a representative task, and keep it only if the failure comes back. When switching to an unrelated task, clear the session instead of carrying its history into clean rules.
+
+### Agent-facing prose audit
+
+For an explicit agent-facing prose audit or `/no-prose`, read `references/prose-audit.md`. Inventory the requested scope and classify individual claims, checking actual enforcement before proposing deletion. A review is read-only: report findings and ask which to apply; implement only authorized changes. Run blinded ablation only when requested and the required isolation and grading are available; otherwise report the limitation, not an implied result.
 
 ## Reviewing a Named Project
 
