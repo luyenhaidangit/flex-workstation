@@ -81,7 +81,7 @@ Follow these steps in order. Steps 1–7 (plus 0 and 7.5 where they apply) are t
 
 **Step 2 — Run the clarification gate.** Decide whether you have enough to design a *specific* skill. If not, ask 3–7 high-value questions (see "The clarification gate" below). If yes, say so briefly and proceed — don't ask questions for their own sake.
 
-**Step 3 — Analyze the workflow.** Before proposing structure, work through the workflow analysis checklist (below). This is where a good skill is actually designed: the procedure and anti-patterns fall out of understanding the pain points and failure modes, not out of a template.
+**Step 3 — Analyze the workflow.** Before proposing structure, work through the workflow analysis checklist (below). When extending a skill, compare the proposed workflow with its existing modes: if they serve the same intent, prefer integrating the new behavior into the existing default; add a separate mode only when its distinct scope, cost, or outcome is useful. Design triggers around user intent and scope; example phrases illustrate intent, not exact-match requirements.
 
 **Step 4 — Propose the skill name.** Short, lowercase, hyphenated, verb-or-domain-led, and specific enough that its purpose is obvious from the name alone (`pr-review-guard`, not `code-helper`). Offer one strong recommendation, not a menu. Targeting `.agents/skills/` (this repo): prefix with `flex-` unless it's a ported lifecycle tool with its own prefix convention (see `references/flex-workspace-spec.md`), and the name must exactly match the directory you create.
 
@@ -102,6 +102,8 @@ Follow these steps in order. Steps 1–7 (plus 0 and 7.5 where they apply) are t
 **Step 11 — Package and deliver (optional).** Bundle the skill into an installable `.skill` file and hand it back. See `references/optimization-and-packaging.md`.
 
 You may compress steps when the request is already detailed (e.g., the user pasted a precise workflow): restate, confirm you have enough, and move to generation. Don't pad a clear request with ceremony.
+
+When changing a trigger, routing decision, or condition for loading a reference, check the behavior before delivery using a proportionate real run when available: include a differently worded request with the same intent and a near-miss that should not activate that behavior. Inspect actual tool calls to verify any required reference was opened, rather than trusting the final answer. The validator checks structure, not agent behavior; if a real run or its tool-call evidence is unavailable, report the behavior as unverified. These focused checks do not require the optional full evaluation loop.
 
 ## No-argument mode: Session retrospective
 
@@ -242,6 +244,7 @@ Before handing over a generated skill, verify each:
 - Reasoned — important rules explain their "why."
 - Portable — no current-project path, service name, or tool assumption leaked into the domain logic unless the skill explicitly targets this repo; any such glue that does belong is isolated in its own section or `references/` file, not scattered through the core instructions.
 - Safe and honest — no malicious behavior; what it does matches what its description says.
+- Usage guidance matches the implemented trigger and behavior; clearly mark examples of proposed changes as not yet implemented.
 - Safety gate (treat the skill like production code): no secrets, tokens, or sensitive internal URLs in `SKILL.md` or `scripts/` (take them from environment variables or the existing secret manager); every destructive or outward-facing step (delete, overwrite, push, deploy, send data out) requires explicit user confirmation or defaults to `--dry-run`, because a skill can run unattended; the skill does not instruct calling another skill that could call it back (no cross-skill loops) and does not override the agent's default safety behavior.
 - Targeting `.agents/skills/` (this repo): run `node scripts/validate-skills.js <skill-name>` and the checklist in `references/flex-workspace-spec.md` (name matches directory, description has a literal "Use when" clause, no duplicated reference material, routing-table row added per Step 7.5).
 
