@@ -143,7 +143,7 @@ Khi có mâu thuẫn giữa các artifact, thứ tự ưu tiên PHẢI là:
 
 **Lý do**: Bootstrap tái lập giảm sai lệch môi trường và giúp agent/dev mới vào workspace không cần kiến thức ngầm.
 
-**Áp dụng cho**: `SYNC_WORKSPACE.cmd`, `scripts/bootstrap.ps1`, `workstation.json`, `docs/setup/onboarding.md`.
+**Áp dụng cho**: `core/setup/sync-workspace/SYNC_WORKSPACE.cmd`, `scripts/bootstrap.ps1`, `workstation.json`, `docs/setup/onboarding.md`.
 
 **Cách kiểm tra**:
 - Tool dependency như Claude Code, `uv`, `specify-cli`, `rtk`, `ccusage` được kiểm tra/cài tự động khi phù hợp.

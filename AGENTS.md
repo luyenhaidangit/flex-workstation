@@ -98,7 +98,8 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 | `codex` | Codex CLI — chạy tại workstation root qua `OPEN_CODEX.cmd` |
 | `rtk` | Proxy CLI giảm 60–90% token output; chi tiết và native-tool-priority xem `tooling/RTK.md` |
 | `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`) và kiểm tra tĩnh gate/artifact Speckit |
-| `SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
+| `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
+| `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: chỉ clone/pull repos trong manifest và bật `.githooks` (`--pull` để cập nhật) |
 
 `rtk` chỉ dùng cho `git` và shell ops không có native tool thay thế; cấm bọc trong `powershell -Command` hoặc gọi PowerShell cmdlet — chi tiết đầy đủ nằm ở `tooling/RTK.md`, không lặp lại ở đây.
 

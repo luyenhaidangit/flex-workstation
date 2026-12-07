@@ -153,7 +153,7 @@ flowchart TB
 ## 8. Luồng bootstrap
 
 ```text
-SYNC_WORKSPACE.cmd
+core\setup\sync-workspace\SYNC_WORKSPACE.cmd
   → scripts\bootstrap.ps1
     → kiểm tra git, VS Code CLI code và winget
     → cấu hình mã hóa UTF-8 cho PowerShell profile

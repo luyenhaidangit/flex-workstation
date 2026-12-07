@@ -20,7 +20,7 @@ flex-workstation\
 Double-click:
 
 ```text
-SYNC_WORKSPACE.cmd
+core\setup\sync-workspace\SYNC_WORKSPACE.cmd
 ```
 
 Hoặc chạy thủ công từ thư mục `flex-workstation`:
@@ -29,6 +29,15 @@ Hoặc chạy thủ công từ thư mục `flex-workstation`:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\bootstrap.ps1
 ```
+
+Trên Ubuntu/Linux, chạy script chỉ clone repo và bật git hooks (không cài tool, không cấu hình WSL):
+
+```bash
+bash core/setup/sync-workspace/sync-workspace.sh          # clone repo còn thiếu
+bash core/setup/sync-workspace/sync-workspace.sh --pull   # clone và pull repo đã có
+```
+
+Cần `git` và `python3`. Repo private cần đăng nhập GitHub trước (token hoặc SSH key).
 
 Bootstrap kiểm tra `git`, VS Code CLI `code` và `winget`; tự động cấu hình UTF-8 cho PowerShell profile và tệp toàn cục `%USERPROFILE%\.wslconfig` (`localhostForwarding=false`) trên Windows; sau đó clone sub-repos và cài tool:
 
