@@ -17,6 +17,17 @@ command -v git >/dev/null     || { echo "Thiếu git: sudo apt install -y git" >
 command -v python3 >/dev/null || { echo "Thiếu python3: sudo apt install -y python3" >&2; exit 1; }
 [[ -f "$CONFIG" ]] || { echo "Không thấy $CONFIG" >&2; exit 1; }
 
+# Manifest dùng URL HTTPS (chung với Windows). Nếu SSH tới GitHub chạy được, tự đổi HTTPS -> SSH trên máy này.
+ssh_out="$(ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -T git@github.com 2>&1 || true)"
+if [[ "$ssh_out" == *"successfully authenticated"* ]]; then
+  if [[ "$(git config --global --get url."git@github.com:".insteadOf || true)" != "https://github.com/" ]]; then
+    git config --global url."git@github.com:".insteadOf "https://github.com/"
+    ok "git config --global url.git@github.com:.insteadOf = https://github.com/"
+  fi
+else
+  warn "SSH tới GitHub chưa xác thực - repo private sẽ cần đăng nhập HTTPS (gh auth login hoặc token)."
+fi
+
 echo "==> Syncing declared Git repositories"
 
 DEST_ROOT="$(python3 - "$CONFIG" "$ROOT" <<'PY'
@@ -33,7 +44,7 @@ while IFS=$'\t' read -r name url branch; do
   target="$DEST_ROOT/$name"
 
   if [[ -d "$target/.git" ]]; then
-    origin="$(git -C "$target" remote get-url origin 2>/dev/null || true)"
+    origin="$(git -C "$target" config --get remote.origin.url 2>/dev/null || true)"
     if [[ -n "$origin" && "$origin" != "$url" ]]; then
       warn "$name đã tồn tại nhưng origin khác. Config: $url; local: $origin"
       continue

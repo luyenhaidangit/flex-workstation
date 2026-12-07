@@ -37,7 +37,7 @@ bash core/setup/sync-workspace/sync-workspace.sh          # clone repo còn thi�
 bash core/setup/sync-workspace/sync-workspace.sh --pull   # clone và pull repo đã có
 ```
 
-Cần `git` và `python3`. Repo private cần đăng nhập GitHub trước (token hoặc SSH key).
+Cần `git` và `python3`. Repo private cần SSH key đã thêm vào GitHub: nếu `ssh -T git@github.com` xác thực được, script tự đặt `git config --global url."git@github.com:".insteadOf "https://github.com/"` để clone/pull qua SSH mà không phải đổi URL HTTPS trong `workstation.json` (dùng chung với Windows). Nếu chưa có SSH key, đăng nhập HTTPS bằng `gh auth login` hoặc token.
 
 Bootstrap kiểm tra `git`, VS Code CLI `code` và `winget`; tự động cấu hình UTF-8 cho PowerShell profile và tệp toàn cục `%USERPROFILE%\.wslconfig` (`localhostForwarding=false`) trên Windows; sau đó clone sub-repos và cài tool:
 
