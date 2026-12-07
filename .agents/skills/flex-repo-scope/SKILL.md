@@ -14,7 +14,7 @@ description: Decides which Flex child repos a request actually needs to read or 
 | Local | `CLAUDE_CODE_REMOTE` is not `true` | 1-3 only: choose repos and print the plan, then read or search only those folders. No `add_repo`, no clone, no wait for confirmation. |
 | Cloud | `CLAUDE_CODE_REMOTE=true` | All steps, including attach and clone. |
 
-The `scope` field in each `workstation.json` entry is the single source for what a repo owns. This skill reads it; it does not duplicate it.
+The `scope` field in each `workstation.json` entry is the single source for what a repo owns. This skill reads it; it does not duplicate it, and `system-map.md` does not repeat it.
 
 ## When to Use
 
@@ -29,7 +29,7 @@ Do not use it for work entirely inside the workstation (docs, skills, `.claude/`
 
 ### 1. Read the scope map
 
-Read `repositories.items` in `workstation.json`: `name`, `url`, `scope`. List the folders already present under the workstation root; in cloud mode skip repos already cloned, in local mode a missing folder is reported as "not cloned, run `SYNC_WORKSPACE.cmd`" instead of being cloned. If an entry has no `scope`, fall back to the Projects table in `docs/architecture/system-map.md` and say the entry lacks one. In cloud mode, an entry with `"cloudEnabled": false` is off for cloud sessions: put it in Skip with the reason "cloudEnabled=false", do not attach or clone it, and if the request truly needs it, tell the user instead of enabling it yourself. A missing `cloudEnabled` means `true`; local mode ignores the field.
+Read `repositories.items` in `workstation.json`: `name`, `url`, `scope`. List the folders already present under the workstation root; in cloud mode skip repos already cloned, in local mode a missing folder is reported as "not cloned, run `SYNC_WORKSPACE.cmd`" instead of being cloned. If an entry has no `scope`, say so and ask or infer from the repo's own README, not from the repo name alone. In cloud mode, an entry with `"cloudEnabled": false` is off for cloud sessions: put it in Skip with the reason "cloudEnabled=false", do not attach or clone it, and if the request truly needs it, tell the user instead of enabling it yourself. A missing `cloudEnabled` means `true`; local mode ignores the field.
 
 ### 2. Classify each repo for this request
 

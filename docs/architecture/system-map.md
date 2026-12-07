@@ -58,16 +58,18 @@ Các repo con được clone vào trong root này nhưng là Git repo độc l�
 Nếu thêm repo mới, thêm entry vào `repositories.items`. Trường `branch` là tùy chọn; nếu không có, script clone theo default branch của remote và pull theo branch hiện tại của repo local.
 ## 4. Projects
 
-| Project | Vai trò | Công nghệ | Trạng thái |
-| --- | --- | --- | --- |
-| `flex-auth-service` | Service xác thực/ủy quyền | .NET / ASP.NET Core | `Inferred` — xem `flex-auth-service/Flex.Auth.sln`, `SPEC.md` |
-| `flex-api-gateway` | API Gateway | .NET, Dockerfile, Jenkinsfile | `Inferred` — xem `flex-api-gateway/Flex.ApiGateway.sln` |
-| `flex-microfrontend` | Frontend client | Angular, Node.js | `Confirmed` — xem `flex-microfrontend/README.md`, `package.json` |
-| `flex-environment` | Local/dev infrastructure stack — chỉ dịch vụ dùng chung toàn công ty; app triển khai trong k8s (`flex-k8s`) | Docker Compose | `Confirmed` — xem `flex-environment/docker-compose*.yml` |
-| `flex-agent-service` | Nền tảng AI Agent đa tenant (control plane + runtime) | .NET 9, SignalR | `Confirmed` — xem `specs/000008-agent-platform-mvp/plan.md` |
-| `flex-database` | Migration/schema script dùng chung cho các database (MySQL tenant, PostgreSQL shared); đang thay thế dần Oracle | SQL migration scripts; PostgreSQL/pgvector theo [Liquibase SQL-first](liquibase-sql-first.md) | `Confirmed` |
-| `flex-exchange-service` | Lõi khớp lệnh limit in-memory cho một mã chứng khoán, demo qua REST API và Swagger | .NET, ASP.NET Core | `Confirmed` — xem `flex-exchange-service/README.md`, `Flex.Exchange.sln` |
-| `flex-k8s` | Manifest Kubernetes cho môi trường Flex — nơi triển khai các dự án app (mới khởi tạo, chưa triển khai workload) | YAML thuần, `kubectl` | `Confirmed` — xem `flex-k8s/README.md` |
+Vai trò/phạm vi từng repo nằm ở trường `scope` trong `workstation.json` (nguồn duy nhất); bảng này chỉ ghi công nghệ và trạng thái xác minh.
+
+| Project | Công nghệ | Trạng thái |
+| --- | --- | --- |
+| `flex-auth-service` | .NET / ASP.NET Core | `Inferred` — xem `flex-auth-service/Flex.Auth.sln`, `SPEC.md` |
+| `flex-api-gateway` | .NET, Dockerfile, Jenkinsfile | `Inferred` — xem `flex-api-gateway/Flex.ApiGateway.sln` |
+| `flex-microfrontend` | Angular, Node.js | `Confirmed` — xem `flex-microfrontend/README.md`, `package.json` |
+| `flex-environment` | Docker Compose | `Confirmed` — xem `flex-environment/docker-compose*.yml` |
+| `flex-agent-service` | .NET 9, SignalR | `Confirmed` — xem `specs/000008-agent-platform-mvp/plan.md` |
+| `flex-database` | SQL migration scripts; PostgreSQL/pgvector theo [Liquibase SQL-first](liquibase-sql-first.md) | `Confirmed` |
+| `flex-exchange-service` | .NET, ASP.NET Core | `Confirmed` — xem `flex-exchange-service/README.md`, `Flex.Exchange.sln` |
+| `flex-k8s` | YAML thuần, `kubectl` | `Confirmed` — xem `flex-k8s/README.md` |
 
 ## 5. Data Architecture
 
