@@ -16,6 +16,8 @@ Mỗi tài liệu mô tả tổng quan một MVP: vai trò thực tế, luồng 
 | [02-trading-session-bots.md](02-trading-session-bots.md) | MVP 04 | Phiên giao dịch, realtime và market-maker bot |
 | [03-cash-securities-ledger.md](03-cash-securities-ledger.md) | MVP 07 | Ledger tiền và chứng khoán |
 | [04-database-clearing-settlement.md](04-database-clearing-settlement.md) | MVP 08 | Database, clearing, settlement và đối chiếu |
+| [15-systemdb-configuration-departments-branches.md](15-systemdb-configuration-departments-branches.md) | Nền tảng hệ thống | Cấu hình, phòng ban, chi nhánh và yêu cầu thay đổi |
+| [16-user-login-and-roles.md](16-user-login-and-roles.md) | Nền tảng hệ thống | Tài khoản đăng nhập, trạng thái bảo mật và vai trò người dùng |
 
 ## 3. Tài liệu chi tiết cross-cutting (đọc khi cần đào sâu)
 
