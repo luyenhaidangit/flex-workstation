@@ -309,14 +309,14 @@ Conversion order and rules:
 For operator-facing infrastructure jobs, make the description scannable before
 **Build with Parameters**. Verify parameter names and defaults, validation, side
 effects, and dependencies against the Job DSL and pipeline or called scripts.
-Write four blocks in this order, using short, action-led bullets:
+Write a short summary followed by these sections, using short, action-led bullets:
 
 1. **Summary** — name the source and target in one sentence.
-2. **Execution modes** — state the actual default and its effects, then name the
+2. **CÁCH CHẠY** — state the trigger, actual default and its effects, then name the
    exact parameter or value that enables writes. Describe a dry-run only if supported.
-3. **Guardrails and scope** — state what blocks execution or writes and which
+3. **KẾT QUẢ** — state the effects, what blocks execution or writes, and which
    follow-up actions operators handle separately.
-4. **Prerequisites** — list upstream jobs, required roles or policies, and Jenkins
+4. **YÊU CẦU** — list upstream jobs, required roles or policies, and Jenkins
    Credential IDs. Keep credential values out of descriptions.
 
 Use Safe HTML when the configured Markup Formatter supports it. Use `<p>`, `<b>`,
@@ -331,17 +331,17 @@ against the source before applying the example.
 ```html
 <p>Đồng bộ <b>4 mật khẩu PostgreSQL</b> từ OpenBao (<code>flex/postgres</code>) sang Secret <code>postgres-secret</code> trên <b>k3s</b>.</p>
 <hr>
-<p><b>Chế độ chạy</b></p>
+<p><b>Cách chạy</b></p>
 <ul>
   <li><b>Mặc định (Dry-run)</b> — Kiểm tra từng key và báo <code>chưa có</code>, <code>khớp</code> hoặc <code>lệch</code>. Không ghi dữ liệu.</li>
   <li><b>Bật <code>APPLY</code></b> — Tạo hoặc cập nhật Secret trên k3s.</li>
 </ul>
-<p><b>Ràng buộc và phạm vi</b></p>
+<p><b>Kết quả</b></p>
 <ul>
   <li><b>Chặn ghi</b> nếu giá trị rỗng hoặc chứa <code>CHANGE_ME</code>.</li>
   <li><b>Thực hiện riêng</b> việc khởi động lại Pod hoặc đổi mật khẩu PostgreSQL qua <code>postgres-bootstrap</code> khi cần.</li>
 </ul>
-<p><b>Điều kiện tiên quyết</b></p>
+<p><b>Yêu cầu</b></p>
 <ul>
   <li>Chạy <code>infra/openbao-sync</code> trước để khởi tạo OpenBao Reader <code>k8s-sync</code>.</li>
   <li>Kiểm tra Jenkins Credential <code>k3s-secret-sync-kubeconfig</code>.</li>
