@@ -100,6 +100,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 | `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`) và kiểm tra tĩnh gate/artifact Speckit |
 | `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
 | `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: chỉ clone/pull repos trong manifest và bật `.githooks` (`--pull` để cập nhật) |
+| `core/setup/sync-workspace/pull-all.sh` | Ubuntu/Linux: pull code mới nhất của workstation và mọi repo con đã clone. Khi người dùng nói "pull" (không nêu repo cụ thể) nghĩa là chạy script này |
 
 `rtk` chỉ dùng cho `git` và shell ops không có native tool thay thế; cấm bọc trong `powershell -Command` hoặc gọi PowerShell cmdlet — chi tiết đầy đủ nằm ở `tooling/RTK.md`, không lặp lại ở đây.
 

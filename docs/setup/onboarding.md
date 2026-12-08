@@ -35,7 +35,10 @@ Trên Ubuntu/Linux, chạy script chỉ clone repo và bật git hooks (không c
 ```bash
 bash core/setup/sync-workspace/sync-workspace.sh          # clone repo còn thiếu
 bash core/setup/sync-workspace/sync-workspace.sh --pull   # clone và pull repo đã có
+bash core/setup/sync-workspace/pull-all.sh                # pull workstation + mọi repo con đã clone
 ```
+
+Quy ước: khi nói "pull" mà không nêu repo cụ thể, nghĩa là pull toàn bộ code mới nhất của workstation và mọi repo con (chạy `pull-all.sh`). Script dùng `git fetch --prune` + `git pull --ff-only`, bỏ qua repo có thay đổi local hoặc chưa clone, và trả exit code khác 0 nếu có repo pull lỗi.
 
 Cần `git` và `python3`. Repo private cần SSH key đã thêm vào GitHub: nếu `ssh -T git@github.com` xác thực được, script tự đặt `git config --global url."git@github.com:".insteadOf "https://github.com/"` để clone/pull qua SSH mà không phải đổi URL HTTPS trong `workstation.json` (dùng chung với Windows). Nếu chưa có SSH key, đăng nhập HTTPS bằng `gh auth login` hoặc token.
 
