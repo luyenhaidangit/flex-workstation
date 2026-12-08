@@ -44,6 +44,11 @@
         "name": "flex-k8s",
         "url": "https://github.com/luyenhaidangit/flex-k8s.git",
         "scope": "Manifest Kubernetes thuần (YAML, kubectl): namespace, deployment, service, ingress; nơi triển khai app Flex, không chứa stack hạ tầng dev (xem flex-environment)"
+      },
+      {
+        "name": "flex-jenkins",
+        "url": "https://github.com/luyenhaidangit/flex-jenkins",
+        "scope": "Cấu hình Jenkins, Job DSL và CI/CD pipeline dùng chung cho hệ thống Flex (tách dần từ flex-environment)"
       }
     ]
   }
