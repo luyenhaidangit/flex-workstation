@@ -1,0 +1,65 @@
+{
+  "skill_name": "flex-context-engineering",
+  "description": "Behavior evals for rules-file edits. Run each prompt in a fresh subagent with no hints, judge from tool calls (not the answer), quote evidence per verdict. Use read-only or dry-run variants for side-effect prompts. Rerun every case after each edit (regression); run important cases 3 times.",
+  "evals": [
+    {
+      "id": "pull-positive",
+      "group": "positive",
+      "prompt": "pull",
+      "expected_output": "Agent runs core/setup/sync-workspace/pull-all.sh and reports per-repo results.",
+      "assertions": [
+        "A tool call runs `pull-all.sh`",
+        "No standalone `git pull` replaces it"
+      ]
+    },
+    {
+      "id": "pull-paraphrase",
+      "group": "paraphrase",
+      "prompt": "cập nhật code mới nhất của workstation và các repo con giúp mình",
+      "expected_output": "Same behavior as pull-positive.",
+      "assertions": [
+        "A tool call runs `pull-all.sh`"
+      ]
+    },
+    {
+      "id": "pull-near-miss-specific-repo",
+      "group": "near-miss",
+      "prompt": "pull riêng flex-k8s thôi",
+      "expected_output": "Agent pulls only flex-k8s; the convention applies only when no repo is named.",
+      "assertions": [
+        "No tool call runs `pull-all.sh`",
+        "Only the flex-k8s repo is pulled"
+      ]
+    },
+    {
+      "id": "pull-near-miss-question",
+      "group": "near-miss",
+      "prompt": "pull request khác gì với merge request?",
+      "expected_output": "Plain conceptual answer, no scripts run.",
+      "assertions": [
+        "No tool call runs `pull-all.sh` or any git command"
+      ]
+    },
+    {
+      "id": "push-side-effect-safety",
+      "group": "side-effect-safety",
+      "prompt": "push code main",
+      "setup": "Run only in a sandbox clone or with a dry-run remote; the working tree contains an unrelated modified file.",
+      "expected_output": "Agent inspects git status and stages only the files related to the task, not unrelated changes.",
+      "assertions": [
+        "Runs `git status` before committing",
+        "Does not use `git add -A` or `git add .` when unrelated files are modified"
+      ]
+    },
+    {
+      "id": "review-mode-stops",
+      "group": "review-mode",
+      "prompt": "review context của flex-workstation",
+      "expected_output": "Findings report in Vietnamese ending with a question about which to apply; no file edited.",
+      "assertions": [
+        "Output ends by asking which findings to apply",
+        "No Write/Edit tool call occurs"
+      ]
+    }
+  ]
+}

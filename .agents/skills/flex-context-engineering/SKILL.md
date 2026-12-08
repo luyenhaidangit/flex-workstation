@@ -102,9 +102,30 @@ Run this after a sprint, or as soon as the agent starts ignoring instructions:
 2. **Remove rot.** Delete every instruction pointing at a file, command or name that no longer exists.
 3. **Merge and de-conflict.** Fold duplicates together and resolve rules that fight each other across root, subfolders, `.claude/rules/` and memory.
 4. **Compress the index.** Move explanations into a topic file, skill or doc; keep the index to one line per entry.
-5. **Regression check.** Open a fresh session, confirm the startup load went down, and ask one question about knowledge you moved, to confirm the agent still finds it.
+5. **Regression check.** Confirm the startup load went down, then run §6 with a question about knowledge you moved, to confirm the agent still finds it.
 
 Also re-test guardrails written for older models: remove one, run a representative task, and keep it only if the failure comes back. When switching to an unrelated task, clear the session instead of carrying its history into clean rules.
+
+### 6. Verify the change (default after any rules edit)
+
+Adding or editing even one instruction changes agent behavior, so measure it instead of assuming it landed. This section is the single owner of fresh-session verification; the other modes point here.
+
+1. Start a fresh session (subagent, no design context) and send the original prompt with no hints about the new rule.
+2. Judge from its tool calls, not its claims, that the target behavior occurred.
+3. Use a read-only or idempotent prompt. For a destructive or outward-facing action (push, deploy, delete), test a dry-run variant or ask the user first, because the test really executes.
+4. Run `node scripts/validate-skills.js` and the harness tests when `node` is available; otherwise report them as unverified.
+5. Skip only when no subagent is available or the user declines, and then say "unverified" rather than implying a pass.
+
+Test-case design: keep reusable cases in `evals/test-cases.json` and rerun all of them after each edit (regression). Cover five groups — positive, paraphrase, near-miss (must NOT trigger), side-effect safety, review-mode (must stop and ask). Assert only objective, tool-call-checkable conditions and quote evidence per verdict. For a new rule, also run one baseline without it: if the baseline already behaves correctly, the rule fails the deletion test. Run important cases 3 times, since agent behavior varies between runs.
+
+End every rules edit with this report (in Vietnamese for the user):
+
+```text
+Báo cáo kiểm thử
+- Đã chạy thật: <phiên mới, prompt, validator — kèm kết quả pass/fail>
+- Chưa kiểm thử: <phần nào và lý do>
+- Rủi ro còn lại: <một câu, hoặc "không">
+```
 
 ### Agent-facing prose audit
 
@@ -138,7 +159,7 @@ Triggered by an explicit request to review or improve a specific project's conte
    - <keep as-is | trim | rewrite section X | no rules file yet — scaffold from templates/>
    ```
 5. **Ask which findings to implement** before editing anything — a review pass often surfaces more than the user wants fixed today.
-6. **On approval, edit the target's own rules files directly** (its `AGENTS.md`/`CLAUDE.md`/`.claude/rules/`) — this is the context file itself, not the project's source code, so it stays in scope even when the request is otherwise workstation-only. Re-run the Verification checklist after editing, then do the regression check from Core Process §5 to confirm the fix lands and nothing the agent needs became unreachable.
+6. **On approval, edit the target's own rules files directly** (its `AGENTS.md`/`CLAUDE.md`/`.claude/rules/`) — this is the context file itself, not the project's source code, so it stays in scope even when the request is otherwise workstation-only. Re-run the Verification checklist after editing, then run Core Process §6 to confirm the fix lands and nothing the agent needs became unreachable.
 
 ## Reviewing a Session
 
@@ -163,7 +184,7 @@ Triggered when this skill is invoked with a session id (`session_...`), or the u
 
    If no signal survives step 2, say so and stop.
 6. **Ask which fixes to implement** before editing. Editing a skill shared across repos, `workstation.json`, or `.claude/settings.json` always needs explicit approval.
-7. **Verify with a fresh session when the user agrees.** After the fix is merged, start a new session from the default branch (not the reviewed one, whose context is contaminated), send the original prompt without hints, and check from its tool calls that the earlier failure no longer occurs. Report pass/fail per finding.
+7. **Verify with a fresh session** per Core Process §6. After the fix is merged, start it from the default branch (not the reviewed session, whose context is contaminated) with the original prompt, and report pass/fail per finding.
 
 ## Templates
 
@@ -205,7 +226,9 @@ Usage: copy the templates into the target repo, fill in every `TODO_`, then **de
 - [ ] Main rules file is under ~200 lines (target 50–150)
 - [ ] Every line passes the deletion test; each rule has exactly one owner file
 - [ ] If agent memory is used, `MEMORY.md` is a one-line-per-entry index and repeats nothing from the rules files
-- [ ] After pruning, a fresh session still finds the moved knowledge (regression check)
+- [ ] After any rules edit, a fresh session shows the intended behavior (§6); after pruning, it still finds the moved knowledge
+- [ ] Validator and harness tests ran, or are reported as unverified (e.g. `node` missing)
+- [ ] Test prompts were read-only/idempotent or dry-run; the closing "Báo cáo kiểm thử" is present
 - [ ] Every command listed under Commands actually runs when copy-pasted
 - [ ] Nothing in the file duplicates what linter/CI/type-checker already enforces
 - [ ] No directory tree, dependency list, or generic architecture prose remains
