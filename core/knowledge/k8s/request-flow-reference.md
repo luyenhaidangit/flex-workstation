@@ -79,7 +79,7 @@ Cùng khái niệm, thu nhỏ; dùng `ingress-nginx` với Ingress thường tha
 
 | Bước | Việc | Kiểm tra |
 | --- | --- | --- |
-| 1 | Tạo cluster k3s (`flex-environment/setup/04-init-k3s.sh`) | `kubectl get nodes` |
+| 1 | Tạo cluster k3s (`flex-environment/setup/init-k3s.sh`) | `kubectl get nodes` |
 | 2 | Cài Ingress Controller (script tắt Traefik của k3s nên cluster chưa có), ví dụ `ingress-nginx` | Pod controller Running |
 | 3 | Tạo namespace `app-common`, `app-g1`, `app-g2` | `kubectl get ns` |
 | 4 | Deploy app giả (nginx hoặc `flex-api-gateway`), `replicas: 2`, kèm Service ClusterIP mỗi namespace | `kubectl get endpoints -n app-g1` |

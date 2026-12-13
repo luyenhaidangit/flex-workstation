@@ -70,7 +70,7 @@ systemd=true
 
 ```bash
 cd ~/flex-environment
-bash setup/04-init-k3s.sh
+bash setup/init-k3s.sh
 ```
 
 Script cài k3s 1 node, cấp kubeconfig cho user đang chạy và chờ node Ready. Chạy lại an toàn, `--check` chỉ kiểm tra.

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Walks a person through standing up a Flex server in a fixed order, one stage at a time. The source of truth for what the stack needs is `flex-environment` (`SETUP_SERVER.md`, `setup/0*-init-*.sh`, `docker-compose*.yml`, `AGENTS.md`) and `flex-k8s`. This reference carries the commands and the safety gates so the person can follow without opening every file, but the repo wins whenever the two disagree (see Step 1).
+Walks a person through standing up a Flex server in a fixed order, one stage at a time. The source of truth for what the stack needs is `flex-environment` (`SETUP_SERVER.md`, `setup/init-*.sh`, `docker-compose*.yml`, `AGENTS.md`) and `flex-k8s`. This reference carries the commands and the safety gates so the person can follow without opening every file, but the repo wins whenever the two disagree (see Step 1).
 
 **Mode: guide-only.** The agent does not SSH into any server and does not run mutating commands on one. It reads the repos, explains, and hands over commands for the person to run, then interprets the output the person pastes back. Reason: a fresh server receives private keys, secrets, certificates and an admin signup page; a wrong or unreviewed command there is hard to undo and may leak a credential into a transcript.
 
@@ -23,7 +23,7 @@ Do not use it to change an existing production service, deploy a new app version
 Read the current files first; do not rely on this reference's text for current state. Use `flex-repo-scope` (Read mode) to get `flex-environment` and `flex-k8s`, then open:
 
 - `flex-environment/SETUP_SERVER.md` and `AGENTS.md` (section "Runtime Targets" says which compose files are populated and which are empty placeholders; `temp/` holds old configs awaiting migration).
-- `flex-environment/setup/01..04-init-*.sh` header comments (flags such as `--check`, `--env`, `--staging`).
+- `flex-environment/setup/init-*.sh` header comments (flags such as `--check`, `--env`, `--staging`).
 - `flex-k8s/README.md` when k3s/Argo CD is in scope.
 
 If a command or step below differs from the repo, give the repo's version and say which one you used. If a file cannot be read, say "chưa xác minh" and do not guess.
@@ -96,11 +96,11 @@ Gate: `ssh -T` greets the account and `~/flex-environment` exists. Never paste `
 #### Stage 2: Docker Engine and Compose
 
 ```bash
-cd ~/flex-environment && bash setup/01-init-setup.sh --check
+cd ~/flex-environment && bash setup/init-setup.sh --check
 ```
 
 ```bash
-bash setup/01-init-setup.sh
+bash setup/init-setup.sh
 ```
 
 `--check` changes nothing. The script is idempotent and installs Docker Engine, Compose v2, Buildx and adds the user to group `docker`. Then log out and back in (or `newgrp docker`) and verify:
@@ -154,11 +154,11 @@ nslookup luyenhaidangit.pro
 ```
 
 ```bash
-bash setup/02-init-nginx.sh --check
+bash setup/init-nginx.sh --check
 ```
 
 ```bash
-sudo bash setup/02-init-nginx.sh --env prod
+sudo bash setup/init-nginx.sh --env prod
 ```
 
 Try `--staging` first to save rate-limit quota (staging certs are not browser-trusted; delete with `certbot delete --cert-name luyenhaidangit.pro` and remove `.env.nginx` before the real issue). The script issues via webroot, writes `NGINX_ENV` into the git-ignored `.env.nginx` and recreates nginx. Every manual compose command afterwards needs `--env-file .env --env-file .env.nginx` (`restart.sh` adds it). Verify:
@@ -193,16 +193,16 @@ sudo docker compose -f docker-compose.secrets.yml up -d
 ssh -L 8080:127.0.0.1:8080 ubuntu@<IP-server>
 ```
 
-Open `http://localhost:8080/admin/signup`, enable 2FA, keep invite-only signup. Only then publish via Nginx: DNS A for `infisical.`, `bash pull.sh`, `sudo bash setup/02-init-nginx.sh --env prod`, set `SITE_URL` in `/etc/flex/infisical.env`, recreate the container, and check `curl -I https://infisical.luyenhaidangit.pro/api/status`. Remaining before calling it done: a `pg_dump` backup with one tested restore, and an IP restriction decision for the route. Marked "chưa chạy thử trên server thật".
+Open `http://localhost:8080/admin/signup`, enable 2FA, keep invite-only signup. Only then publish via Nginx: DNS A for `infisical.`, `bash pull.sh`, `sudo bash setup/init-nginx.sh --env prod`, set `SITE_URL` in `/etc/flex/infisical.env`, recreate the container, and check `curl -I https://infisical.luyenhaidangit.pro/api/status`. Remaining before calling it done: a `pg_dump` backup with one tested restore, and an IP restriction decision for the route. Marked "chưa chạy thử trên server thật".
 
 #### Stage 7: Kubernetes on the same host (only if `flex.`/`api.`/`/fss/` routes are needed)
 
 ```bash
-bash setup/04-init-k3s.sh --check
+bash setup/init-k3s.sh --check
 ```
 
 ```bash
-bash setup/04-init-k3s.sh
+bash setup/init-k3s.sh
 ```
 
 Single-node k3s with Traefik and servicelb disabled (Docker Nginx owns 80/443 and reaches the cluster through NodePort `30080`). Skip entirely for Compose-only services. Manifests, Argo CD and gateway secrets belong to `flex-k8s` (`restart.sh`, `set-secret.sh`, `install-argocd.sh`); follow its README, and create the gateway Secret before applying the gateway manifest.
@@ -353,7 +353,7 @@ Báo cáo sẵn sàng server
 - Kết luận: Sẵn sàng | Chưa sẵn sàng (blocker: <mã mục>)
 ```
 
-Example: `- Không đạt: E4 — notAfter còn 12 ngày, www.luyenhaidangit.pro không có trong SAN — chạy lại setup/02-init-nginx.sh --env prod sau khi có DNS www`.
+Example: `- Không đạt: E4 — notAfter còn 12 ngày, www.luyenhaidangit.pro không có trong SAN — chạy lại setup/init-nginx.sh --env prod sau khi có DNS www`.
 
 ## Common Rationalizations
 

@@ -118,7 +118,7 @@ kubectl rollout undo deployment/nginx
 - Namespace `flex-dev`.
 - Thêm `flex-auth-service` (Deployment + Service), gateway gọi auth bằng tên Service.
 - Thêm `flex-microfrontend`: build Angular thành static, phục vụ bằng nginx image.
-- Cài Ingress Controller (script `04-init-k3s.sh` tắt Traefik của k3s nên cluster chưa có), đối chiếu route trong `flex-environment/mounts/nginx/conf.d/` và viết Ingress tương ứng: `/` → microfrontend, `/api` → gateway.
+- Cài Ingress Controller (script `init-k3s.sh` tắt Traefik của k3s nên cluster chưa có), đối chiếu route trong `flex-environment/mounts/nginx/conf.d/` và viết Ingress tương ứng: `/` → microfrontend, `/api` → gateway.
 - Thêm vào hosts: `flex.local` → IP của node k3s.
 
 **Thử phá:**
@@ -191,7 +191,7 @@ flex-k8s/
 
 | Lựa chọn | Phù hợp khi |
 | --- | --- |
-| **k3s** (`flex-environment/setup/04-init-k3s.sh`) | Muốn có cluster chạy nhanh, tài nguyên ít, gần với cách vận hành thật cho team nhỏ |
+| **k3s** (`flex-environment/setup/init-k3s.sh`) | Muốn có cluster chạy nhanh, tài nguyên ít, gần với cách vận hành thật cho team nhỏ |
 | **kubeadm** | Muốn hiểu từng thành phần control plane, chứng chỉ, containerd, CNI (phục vụ thi CKA) |
 
 Gợi ý: dựng kubeadm một lần để hiểu, sau đó dùng k3s cho môi trường Flex lâu dài.
