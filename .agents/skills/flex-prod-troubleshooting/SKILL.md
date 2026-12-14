@@ -37,6 +37,7 @@ Do not use for local or development environments; use the local tooling directly
 1. Identify symptom, first-seen time, affected service and user impact.
 2. Pick the alias from `grep '^Host ' ~/.ssh/config`.
    If no `flex-prod-*` alias exists, stop and point the user to
+   `references/server-access-setup.md` (script plus server-side steps) and
    `references/ssh-config.example`; never ask for or write credentials. If the user pastes a password, key or token into the chat anyway, do not use or repeat it, and tell them to rotate it now.
 3. Check whether the cause is visible without the server first: recent commits,
    deployment history, repo logs, and the MCP database tools when connected.
