@@ -12,13 +12,27 @@ An Ingress or an HTTP reverse proxy routes HTTP/HTTPS only. A database speaks ra
 
 | Pattern | How it works | Use for |
 | --- | --- | --- |
-| `kubectl port-forward svc/<name> 5432:5432 -n <ns>` | Dev holds a kubeconfig; RBAC limits namespaces and verbs. Nothing is opened on the network. | Early dev/staging, small team, ad-hoc debugging |
-| VPN + internal TCP Service | Dev joins a VPN (WireGuard, Tailscale, OpenVPN); the Service is reachable only from the VPN range, enforced by firewall/bind address. | Standard enterprise choice for dev and staging |
+| Local database per developer | Each dev runs the same engine locally (Compose) and builds schema and seed from the migration repo. No network path needed. | Default for daily coding |
+| Stable endpoint (internal `LoadBalancer` or fixed `NodePort`) + VPN or firewall allowlist | The shared dev/staging database has one fixed address and DNS name; only the VPN or office range can reach it. Clients (app, DataGrip) keep one connection string. | Shared dev/staging data; see "NodePort or LoadBalancer" |
+| `kubectl port-forward svc/<name> 5432:5432 -n <ns>` | Dev holds a kubeconfig; RBAC limits namespaces and verbs. Nothing is opened on the network, but the session dies on pod restart and must be started by hand. | Ad-hoc debugging, or a stopgap before a stable endpoint exists. Not a daily workflow |
 | Bastion / jump host | `ssh -L 5432:<db-host>:5432 <bastion>`; the bastion is the only audited entry point. | Production when the team is small |
 | Access broker with SSO (Teleport, Boundary, Cloudflare Access) | Per-person, time-boxed grants with session recording. | Production at scale or when compliance requires audit |
 | Public `LoadBalancer`/`NodePort` | Port reachable from the Internet, protected only by allowlist and TLS. | Avoid. Temporary last resort with explicit owner and expiry |
 
-Default: dev/staging use `port-forward` first, then VPN; production uses bastion or a broker with a read-only role. Developers do not use production day to day; give each environment its own database.
+Default: daily coding uses a local database; shared dev/staging use a stable endpoint behind VPN or allowlist; `port-forward` is for ad-hoc debugging; production uses bastion or a broker with a read-only role. Developers do not use production day to day; give each environment its own database. A workflow that needs a person to start a tunnel before every coding session is a sign the stable endpoint is missing.
+
+## NodePort or LoadBalancer for the stable endpoint
+
+Prefer `LoadBalancer` when the cluster has a controller that provides it (cloud, MetalLB, or ServiceLB): the address is independent of any node, health-checked, and survives node replacement. Use a fixed `NodePort` when no controller exists (for example single-node k3s with ServiceLB disabled): pin `nodePort` to a chosen value in the NodePort range, reach it by a DNS name, and restrict it by firewall. Because clients use the DNS name, moving later from `NodePort` to `LoadBalancer` changes only the DNS record.
+
+| | `LoadBalancer` | Fixed `NodePort` |
+| --- | --- | --- |
+| Needs | A load-balancer controller | Nothing extra |
+| Address | Stable IP, independent of nodes | A node IP plus a high port; changes if the node does |
+| Fit | Cloud, multi-node, or MetalLB present | Single-node or bare metal without a controller |
+| Always required | Firewall allowlist and TLS | Firewall allowlist and TLS (a NodePort is open on every node interface by default) |
+
+Either way the service stays unreachable from outside the allowed range; confirm it with the outside port check below. Opening a new `NodePort` or external port needs the owner's approval in repositories that gate it.
 
 ## Pitfall: "internal" LoadBalancer is not automatically internal
 
