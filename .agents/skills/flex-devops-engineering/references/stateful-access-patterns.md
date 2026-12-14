@@ -4,6 +4,17 @@ Read when a task decides how people (developers, DBAs, support) reach a database
 
 This covers human access. Service-to-service traffic stays on internal discovery (ClusterIP, Compose network); do not route it through any pattern below.
 
+## Service type by role
+
+| Role | Service type | Why |
+| --- | --- | --- |
+| Database, cache, message broker (PostgreSQL, Redis, Qdrant, RabbitMQ) | `ClusterIP` | Only apps inside the cluster connect; nothing needs to be reachable from outside. |
+| Internal microservice called only by other services | `ClusterIP` | End users never talk to it directly; reach it by Service DNS name. |
+| HTTP/Web UI or public API | `ClusterIP` behind Ingress or the existing reverse proxy | One controlled entry point for HTTP. |
+| A person or external client must reach a stateful service | Keep the `ClusterIP` Service for apps and add a second Service (`NodePort` or `LoadBalancer`) for people | Apps keep the internal DNS name; removing outside access later means deleting one resource. |
+
+Choose the type for the role first; add outside exposure only for a named human use case, with the controls below.
+
 ## Why HTTP ingress is not the answer
 
 An Ingress or an HTTP reverse proxy routes HTTP/HTTPS only. A database speaks raw TCP (PostgreSQL 5432), so it needs a TCP path: `port-forward`, a TCP Service (`LoadBalancer`/`NodePort`), a proxy `stream` block, or a tunnel. Pick one deliberately; do not publish the port just to make a client connect.

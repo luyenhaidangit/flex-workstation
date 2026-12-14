@@ -238,7 +238,9 @@ Never say "deployed" when only configuration was written or rendered.
   such as nginx does not need one.
 - Set `resources.requests` so the scheduler can place the pod; add `limits` only with
   evidence, since a memory limit that is too low causes `OOMKilled`.
-- Use `ClusterIP` plus Ingress or `port-forward` by default; `NodePort` is for local
+- Use `ClusterIP` plus Ingress or `port-forward` by default; it is the right type for
+  databases, caches, brokers (PostgreSQL, Redis, RabbitMQ, Qdrant) and internal
+  microservices that only in-cluster clients call. `NodePort` is for local
   learning only. For a stateful service, `NodePort`/`LoadBalancer` is allowed only
   behind a firewall allowlist whose closed state was checked from outside.
 - `kubectl apply --dry-run=client` needs a reachable API server for discovery, and it
