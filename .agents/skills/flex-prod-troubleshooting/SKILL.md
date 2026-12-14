@@ -12,7 +12,7 @@ diagnostic commands on the server over SSH (`ssh ...`).
 Evidence comes first, mutation comes last, and every mutation needs explicit user
 confirmation.
 
-Target setup: Windows host with an SSH key and `~/.ssh/config` aliases named
+Target setup: Windows host with `~/.ssh/config` aliases named
 `flex-prod-<role>` (`C:\Users\<user>\.ssh\config`). Real hosts, IPs, users and keys
 live only in that file, never in the repo, docs or command output. See
 `references/ssh-config.example`.
@@ -43,12 +43,20 @@ Do not use for local or development environments; use the local tooling directly
 
 ### 2. Gather read-only evidence
 
-Use the exact form below so the `prod-ssh-guard.js` hook can classify it:
+Use one of the forms below so the `prod-ssh-guard.js` hook can classify it:
 
 ```bash
 ssh -o BatchMode=yes flex-prod-<role> '<one command>'
 ```
 
+- For password authentication, use `ssh -o BatchMode=no flex-prod-<role> '<one command>'`
+  in an interactive terminal and let the user enter the password directly. Never
+  put the password in the command, environment, config, repo, or agent transcript.
+  If the tool cannot provide private interactive input, stop and explain that this
+  environment cannot perform password authentication; do not bypass the guard or
+  claim that a context change enables unattended access.
+- Keep `BatchMode=yes` for non-interactive key authentication. Verify the server's
+  host key through a trusted channel before the first connection.
 - One simple command per call: no `;`, `&&`, pipes, redirects or `$(...)`. Bound
   output (`--tail 200`, `--since 30m`, `-n 200`).
 - Preferred order: `docker ps` → `docker logs --tail 200 <name>` → `systemctl status

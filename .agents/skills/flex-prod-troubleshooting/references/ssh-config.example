@@ -2,18 +2,22 @@
 # Create a dedicated, least-privilege account on the server for the agent:
 #   - no sudo; member of `docker` only if restart/logs through docker is required
 #     (note: docker group is root-equivalent, prefer a restricted wrapper if possible)
-#   - dedicated key: ssh-keygen -t ed25519 -f ~/.ssh/flex_prod_agent -C "agent-readonly"
-#   - chmod 600 ~/.ssh/config ~/.ssh/flex_prod_agent
+#   - verify the server host key through a trusted channel before connecting
+#   - enter the password privately in an interactive terminal; never store it here
 
 Host flex-prod-app
     HostName <server-ip-or-dns>
+    Port <ssh-port>
     User <readonly-user>
-    IdentityFile ~/.ssh/flex_prod_agent
-    IdentitiesOnly yes
-    BatchMode yes
+    PreferredAuthentications password,keyboard-interactive
+    PubkeyAuthentication no
+    BatchMode no
     ConnectTimeout 10
     ServerAliveInterval 30
     StrictHostKeyChecking yes
+
+# For non-interactive key authentication instead, configure IdentityFile,
+# IdentitiesOnly yes, and BatchMode yes; remove the password-specific options.
 
 # Add one Host block per role, always named flex-prod-<role>:
 # Host flex-prod-db
