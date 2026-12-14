@@ -17,4 +17,4 @@ Nguồn: `flex-repo-scope` (đối chiếu `scope` trong `workstation.json` và 
 
 - Mọi thay đổi code và tài liệu vận hành nằm trong `flex-environment`; workstation chỉ giữ artifact Speckit của feature.
 - Quyền ghi và nhánh của `flex-environment` sẽ được xác nhận ở bước `/speckit-implement`; bước plan chỉ cần đọc.
-- Rollout chỉ nhắm server Ubuntu đang dựng; server production `213.35.100.75` làm sau và phải được xác nhận riêng.
+- Rollout chỉ nhắm server Ubuntu đang dựng; server cũ (đã ngừng dùng) làm sau và phải được xác nhận riêng.

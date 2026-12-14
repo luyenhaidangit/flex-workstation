@@ -16,7 +16,7 @@ description: "Danh sách task đồng bộ secret OpenBao vào k3s bằng Jenkin
 
 **Phạm vi**: Sửa `flex-environment` và `flex-k8s` (mỗi repo một branch riêng hoặc `main`, xem T001). Không sửa `flex-database`, các repo service và workstation (chỉ có spec/plan). Không đụng Secret nào khác `postgres-secret`, không restart Pod, không chạy `postgres-bootstrap`.
 
-**Quy tắc an toàn xuyên suốt**: Task ghi `(cần cho phép)` thay đổi hoặc chạm server thật: chỉ chạy khi người dùng cho phép và đã xác định đúng server mới, không bao giờ nhắm vào server production cũ `213.35.100.75`. Truy cập server qua alias SSH trong `~/.ssh/config` của WSL (không ghi địa chỉ vào repo). Không in, ghi log hay đặt mật khẩu, token, kubeconfig trong tham số lệnh; mình không đọc giá trị trong OpenBao. Không xóa volume `jenkins_data`, PVC `postgres-data` hay Secret khi chưa xác nhận. Tạo lại Jenkins (T020) và đẩy image lên Docker Hub cần xác nhận rõ của người vận hành.
+**Quy tắc an toàn xuyên suốt**: Task ghi `(cần cho phép)` thay đổi hoặc chạm server thật: chỉ chạy khi người dùng cho phép và đã xác định đúng server mới, không bao giờ nhắm vào server cũ (đã ngừng dùng). Truy cập server qua alias SSH trong `~/.ssh/config` của WSL (không ghi địa chỉ vào repo). Không in, ghi log hay đặt mật khẩu, token, kubeconfig trong tham số lệnh; mình không đọc giá trị trong OpenBao. Không xóa volume `jenkins_data`, PVC `postgres-data` hay Secret khi chưa xác nhận. Tạo lại Jenkins (T020) và đẩy image lên Docker Hub cần xác nhận rõ của người vận hành.
 
 ---
 

@@ -16,7 +16,7 @@ description: "Danh sách task triển khai PostgreSQL trên K8s"
 
 **Phạm vi**: Sửa `flex-k8s` và `flex-environment` (mỗi repo một branch riêng, xem T001) và `docs/architecture/system-map.md` của workstation. Không áp schema, dữ liệu, sao lưu hay đổi connection string của service.
 
-**Quy tắc an toàn xuyên suốt**: Task nào ghi `(cần cho phép)` thay đổi cụm hoặc server thật: chỉ chạy khi người dùng cho phép và đã xác định đúng cụm của server mới, không bao giờ nhắm vào server production cũ `213.35.100.75`. Không xóa PVC `postgres-data` hay dữ liệu khi chưa xác nhận. Không in, ghi log hay đặt mật khẩu trong tham số lệnh. Cách truy cập cụm được chốt ở T002 và áp dụng cho mọi lệnh `kubectl` bên dưới.
+**Quy tắc an toàn xuyên suốt**: Task nào ghi `(cần cho phép)` thay đổi cụm hoặc server thật: chỉ chạy khi người dùng cho phép và đã xác định đúng cụm của server mới, không bao giờ nhắm vào server cũ (đã ngừng dùng). Không xóa PVC `postgres-data` hay dữ liệu khi chưa xác nhận. Không in, ghi log hay đặt mật khẩu trong tham số lệnh. Cách truy cập cụm được chốt ở T002 và áp dụng cho mọi lệnh `kubectl` bên dưới.
 
 ---
 

@@ -199,7 +199,7 @@ Khi dựng server Ubuntu mới, quản trị viên làm theo hướng dẫn đ�
   - Host Ubuntu có dịch vụ SSH sẵn (đã dùng để quản trị), truy cập được từ container Jenkins qua mạng.
   - Khoá SSH của job được lưu bằng cơ chế credential của Jenkins đã có, theo quy ước tên `<hệ-thống>-<loại>`.
   - Giữ nguyên toàn bộ 6 hành động; không thêm hành động mới.
-  - Server production `213.35.100.75` đã dùng tài khoản `ubuntu`; việc có thay bằng tài khoản chuyên dụng riêng hay không được quyết định ở bước plan, nhưng không dùng root.
+  - Server cũ (đã ngừng dùng) đã dùng tài khoản `ubuntu`; việc có thay bằng tài khoản chuyên dụng riêng hay không được quyết định ở bước plan, nhưng không dùng root.
 - **Ràng buộc**:
   - Chỉ một quản trị viên; hướng dẫn phải đủ ngắn để tự làm một mình.
   - Không chạy `restart.sh`, `docker compose down` hay `publish-jenkins.sh` trên server production khi chưa xác nhận.

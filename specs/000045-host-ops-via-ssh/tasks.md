@@ -26,7 +26,7 @@ description: "Danh sách task triển khai feature Vận hành Host Ubuntu qua S
 
 **Mục đích**: Chốt đích triển khai trước khi sửa repo con.
 
-- [X] T001 Xác nhận với người dùng tên nhánh làm việc của repo `flex-environment` và server đích (server Ubuntu đang dựng, không phải `213.35.100.75`); đầu ra là tên nhánh hiện hành khớp `git -C flex-environment branch --show-current`.
+- [X] T001 Xác nhận với người dùng tên nhánh làm việc của repo `flex-environment` và server đích (server Ubuntu đang dựng, không phải server cũ); đầu ra là tên nhánh hiện hành khớp `git -C flex-environment branch --show-current`.
 
 ---
 

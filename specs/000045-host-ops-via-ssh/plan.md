@@ -14,7 +14,7 @@
 ## Phạm vi kỹ thuật
 
 - **Trong phạm vi**: Repo `flex-environment`: `jenkins/host-bootstrap.sh`, `jenkins/host-bootstrap.Jenkinsfile`, `setup/03-init-swap.sh` (một dòng), `setup/05-init-host-ops.sh` (mới), `mounts/jenkins/jenkins.yaml` (bốn credential), `mounts/openbao/secrets.list` (bốn khoá), `SETUP_SERVER.md` và `AGENTS.md` (tài liệu vận hành).
-- **Ngoài phạm vi kỹ thuật**: Gỡ `docker.sock` khỏi Jenkins và các lệnh `docker ps` / `docker system df` / `docker image prune` của job (vẫn chạy trong container Jenkins như hiện tại); đổi cấu hình `sshd` toàn host (`PermitRootLogin` và tương tự); các job Jenkins khác; rollout lên server production `213.35.100.75`.
+- **Ngoài phạm vi kỹ thuật**: Gỡ `docker.sock` khỏi Jenkins và các lệnh `docker ps` / `docker system df` / `docker image prune` của job (vẫn chạy trong container Jenkins như hiện tại); đổi cấu hình `sshd` toàn host (`PermitRootLogin` và tương tự); các job Jenkins khác; rollout lên server cũ (đã ngừng dùng).
 
 ## Bối cảnh kỹ thuật
 
@@ -153,7 +153,7 @@ flex-environment/
 
 ## Rollout & Rollback
 
-- **Kế hoạch rollout & Feature flag/config**: Thứ tự an toàn vì job luôn checkout `main` (nếu Jenkinsfile mới lên trước credential thì job hằng ngày lỗi): (1) commit thứ nhất (không đụng job): `secrets.list`, `jenkins.yaml`, `setup/05-init-host-ops.sh`; (2) trên server đang dựng `git pull`, tạo cặp khoá ở máy quản trị rồi chạy `setup/05-init-host-ops.sh --pubkey-file <file>` (đã xác nhận trước khi chạy); (3) chạy job `infra/openbao-sync`, điền bốn value ở UI OpenBao (không recreate Jenkins từ lúc `git pull` đến khi điền xong, vì lúc khởi động secret chưa có value sẽ thành chuỗi rỗng), nạp lại cấu hình JCasC (nếu phải recreate Jenkins thì sao lưu `jenkins_data` trước, theo `AGENTS.md`); (4) thử kết nối TCP từ container Jenkins tới `sshd` của host; (5) commit thứ hai (phần chỉ đọc: `host-bootstrap.sh`, Jenkinsfile, `03-init-swap.sh`) rồi commit thứ ba (nhánh `swap-apply`), đẩy liên tiếp và không chạy `APPLY_SWAP` giữa hai commit; (6) chạy job và các kiểm tra ở mục kiểm thử. Server production `213.35.100.75` làm sau, riêng và có xác nhận.
+- **Kế hoạch rollout & Feature flag/config**: Thứ tự an toàn vì job luôn checkout `main` (nếu Jenkinsfile mới lên trước credential thì job hằng ngày lỗi): (1) commit thứ nhất (không đụng job): `secrets.list`, `jenkins.yaml`, `setup/05-init-host-ops.sh`; (2) trên server đang dựng `git pull`, tạo cặp khoá ở máy quản trị rồi chạy `setup/05-init-host-ops.sh --pubkey-file <file>` (đã xác nhận trước khi chạy); (3) chạy job `infra/openbao-sync`, điền bốn value ở UI OpenBao (không recreate Jenkins từ lúc `git pull` đến khi điền xong, vì lúc khởi động secret chưa có value sẽ thành chuỗi rỗng), nạp lại cấu hình JCasC (nếu phải recreate Jenkins thì sao lưu `jenkins_data` trước, theo `AGENTS.md`); (4) thử kết nối TCP từ container Jenkins tới `sshd` của host; (5) commit thứ hai (phần chỉ đọc: `host-bootstrap.sh`, Jenkinsfile, `03-init-swap.sh`) rồi commit thứ ba (nhánh `swap-apply`), đẩy liên tiếp và không chạy `APPLY_SWAP` giữa hai commit; (6) chạy job và các kiểm tra ở mục kiểm thử. Server cũ (đã ngừng dùng) làm sau, riêng và có xác nhận.
 - **Rollback code/config**: `git revert` commit thứ hai và push `main`; job lập tức dùng lại bản `nsenter`. Bốn credential và tài khoản `flex-ops` để nguyên.
 - **Rollback dữ liệu/migration & Điều kiện kích hoạt**: Không áp dụng — không có dữ liệu. Kích hoạt quay lui khi job mặc định không qua được ở (5) và không sửa được trong 15 phút, hoặc báo cáo khác trước chuyển đổi.
 

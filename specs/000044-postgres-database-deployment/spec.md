@@ -184,7 +184,7 @@ Người vận hành xem được trạng thái sức khỏe của PostgreSQL v�
 
 ## 14. Giả định & Ràng buộc
 
-- **Giả định**: Phạm vi v1 là server Ubuntu mới đang dựng (không phải server production cũ `213.35.100.75`), chạy cụm Kubernetes một node; manifest nằm trong repo `flex-k8s`.
+- **Giả định**: Phạm vi v1 là server Ubuntu mới đang dựng (không phải server cũ đã ngừng dùng), chạy cụm Kubernetes một node; manifest nằm trong repo `flex-k8s`.
 - **Giả định**: Danh sách database ban đầu là ba database có trong cấu hình hiện hữu (sàn HNX, identity, agent); service khác bổ sung sau trên cùng máy chủ.
 - **Giả định**: Một bản chạy duy nhất, không replica, không failover tự động; chấp nhận gián đoạn ngắn khi bảo trì hoặc khi tiến trình khởi động lại.
 - **Giả định**: v1 chỉ dựng PostgreSQL và các database trống; không áp schema, không có dữ liệu, không chuyển dữ liệu hay chuyển đổi (convert) từ Oracle hay hệ thống cũ.
