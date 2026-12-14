@@ -10,7 +10,9 @@
 
 const fs = require('fs');
 
-const ALIAS = /\bflex-prod-[\w-]+/;
+// Matches `ssh [options] flex-prod-<alias>` only, so commands that merely mention both
+// words (grep, git, editing this repo) are not mistaken for a prod connection.
+const TARGET = /\bssh(?:\.exe)?\s+(?:-\w+(?:\s+[^\s-]\S*)?\s+)*flex-prod-[\w-]+/;
 const LOCAL = /^\s*ssh(?:\.exe)?\s+(?:-o\s+\S+\s+)*(flex-prod-[\w-]+)\s+(.+?)\s*$/s;
 const CHAINING = /[;&|`<>\n\r]|\$\(/;
 const SENSITIVE = /\.env\b|\.pem\b|id_(?:rsa|ed25519)|\/etc\/(?:shadow|passwd)|secret|password|token/i;
@@ -31,6 +33,12 @@ const ALLOW = [
   /^(?:tail|head)\s+(?:-n\s*\d+\s+|-\d+\s+)?\/var\/log\/[\w./-]+$/,
   /^grep\s+(?:-[ivcE]+\s+)*(?:'[^']*'|"[^"]*"|\S+)\s+\/var\/log\/[\w./-]+$/,
   /^(?:df(?:\s+-h)?|free(?:\s+-m|\s+-h)?|uptime|hostname|date|uname(?:\s+-a)?|nproc|ss\s+-[tlnp]+|ps\s+aux|top\s+-bn1)$/,
+  // k3s: list/inspect only. Secrets are caught earlier by SENSITIVE; `get -o yaml` is not allowed.
+  /^kubectl\s+get\s+[\w./,-]+(?:\s+[\w.-]+)?(?:\s+(?:-A|--all-namespaces|-n\s+\S+|-o\s+(?:wide|name)))*$/,
+  /^kubectl\s+describe\s+(?:pods?|nodes?|svc|services?|deploy(?:ments?)?)\s+[\w.-]+(?:\s+-n\s+\S+)?$/,
+  /^kubectl\s+logs\s+(?=.*--tail[= ]\d+)[\w.-]+(?:\s+(?:--tail[= ]\d+|--since[= ]\S+|-n\s+\S+|-c\s+\S+|--previous))*$/,
+  // Local reachability probe only (e.g. NodePort from the server itself), bounded by -m.
+  /^curl\s+(?=.*(?:-m\s*\d+|--max-time[= ]\d+))(?:-m\s*\d+\s+|--max-time[= ]\d+\s+|-sS?\s+|-I\s+|-o\s+\/dev\/null\s+|-w\s+(?:'[^']*'|"[^"]*")\s+|-H\s+(?:'[^']*'|"[^"]*")\s+)*https?:\/\/(?:127\.0\.0\.1|localhost):\d+\S*$/,
 ];
 
 const RESTART = [
@@ -59,7 +67,7 @@ function main() {
   }
 
   const command = (payload.tool_input && payload.tool_input.command) || '';
-  if (!/\bssh\b/.test(command) || !ALIAS.test(command)) process.exit(0);
+  if (!TARGET.test(command)) process.exit(0);
 
   const match = LOCAL.exec(command);
   if (!match) {

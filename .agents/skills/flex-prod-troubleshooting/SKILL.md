@@ -1,6 +1,6 @@
 ---
 name: flex-prod-troubleshooting
-description: Diagnoses production incidents on Flex servers by SSH-ing in with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a production error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a prod server.
+description: Diagnoses production incidents on Flex servers by SSH-ing in with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a production error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a prod server. Not for local or dev environments; infrastructure fixes after diagnosis go to flex-devops-engineering.
 ---
 
 # Flex Production Troubleshooting
@@ -50,22 +50,25 @@ Use one of the forms below so the `prod-ssh-guard.js` hook can classify it:
 ssh -o BatchMode=yes flex-prod-<role> '<one command>'
 ```
 
-- For password authentication, use `ssh -o BatchMode=no flex-prod-<role> '<one command>'`
-  in an interactive terminal and let the user enter the password directly. Never
-  put the password in the command, environment, config, repo, or agent transcript.
-  If the tool cannot provide private interactive input, stop and explain that this
-  environment cannot perform password authentication; do not bypass the guard or
-  claim that a context change enables unattended access.
-- Keep `BatchMode=yes` for non-interactive key authentication. Verify the server's
-  host key through a trusted channel before the first connection.
+- Agent access is key-only (`BatchMode=yes`). Password authentication is not supported
+  for the agent: never accept a password, put one in a command, environment, config
+  or file, or bypass the guard. If a connection fails, set up the key with
+  `references/server-access-setup.md`. Verify the server's host key through a trusted
+  channel before the first connection.
 - One simple command per call: no `;`, `&&`, pipes, redirects or `$(...)`. Bound
   output (`--tail 200`, `--since 30m`, `-n 200`).
 - Preferred order: `docker ps` → `docker logs --tail 200 <name>` → `systemctl status
   <svc> --no-pager` → `journalctl -u <svc> -n 200 --no-pager` → `df -h`, `free -m`,
   `uptime` → `tail -n 200 /var/log/<file>`.
+- For k3s workloads: `kubectl get pods -A` → `kubectl get endpoints` (a Service with no
+  endpoints explains a 504) → `kubectl logs <pod> --tail=50` → `kubectl describe pod <pod>`
+  (prints container env: mask any secret). Probe reachability from the server with
+  `curl -m 8 -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:<port>/`.
 - Never stream (`-f`, `--follow`). Never read `.env`, key files or secret stores; do
   not `docker inspect` without need, because it prints environment variables.
-- On Git Bash, set `MSYS_NO_PATHCONV=1` when the remote command contains `/var/log/...`.
+- Do not prefix env vars or pipe the ssh command: the hook rejects it. Keep the remote
+  command as one quoted argument (e.g. `'tail -n 200 /var/log/syslog'`); Git Bash does
+  not rewrite paths inside it.
 - If a secret appears in output, do not repeat it in the report; mask it.
 
 ### 3. Form a hypothesis from evidence
@@ -85,9 +88,17 @@ proposing a fix. Do not guess from a single log line.
 
 ### 5. Report
 
-Separate: symptom, evidence (commands and key lines, secrets masked), root cause
-(confirmed or suspected), actions taken on prod (state "none" if none), recommended
-follow-up and remaining risk.
+Write the report in Vietnamese with diacritics, in this exact shape (state "không" if
+nothing was done on prod):
+
+```text
+Báo cáo sự cố
+- Triệu chứng: <mô tả, thời điểm>
+- Bằng chứng: <lệnh và dòng log chính, đã che secret>
+- Nguyên nhân: <đã xác nhận | nghi ngờ>
+- Hành động đã làm trên prod: <không | liệt kê>
+- Đề xuất tiếp theo và rủi ro còn lại: <...>
+```
 
 ## Common Rationalizations
 
@@ -106,6 +117,8 @@ follow-up and remaining risk.
 - Streaming or unbounded log output.
 - Root cause stated as fact with a single log line as evidence.
 - Report claiming "fixed" without post-action health and log verification.
+- The alias uses `root`: the hook is then the only guard. Treat it as temporary and move
+  to a least-privilege user (`references/server-access-setup.md`).
 
 ## Verification
 

@@ -99,12 +99,29 @@ test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and dest
   assert.equal(nonProd.status, 0);
   assert.equal(nonProd.stdout.trim(), '');
 
+  // Mentioning both words without connecting must not trigger the guard.
+  const mention = runHook('.claude/hooks/prod-ssh-guard.js', {
+    tool_name: 'Bash',
+    tool_input: { command: "grep -rn 'ssh' .agents/skills/flex-prod-troubleshooting" },
+  });
+  assert.equal(mention.status, 0);
+  assert.equal(mention.stdout.trim(), '');
+
   const cases = [
     ["ssh -o BatchMode=yes flex-prod-api 'docker ps'", 'allow'],
     ["ssh flex-prod-api 'docker restart gateway'", 'ask'],
     ["ssh flex-prod-api 'docker ps && uptime'", 'ask'],
     ["ssh flex-prod-api 'rm -rf /tmp/foo'", 'deny'],
     ["wsl -d Ubuntu -- ssh flex-prod-api 'docker ps'", 'deny'],
+    ["MSYS_NO_PATHCONV=1 ssh flex-prod-api 'docker ps'", 'deny'],
+    ["ssh -o BatchMode=yes flex-prod-app 'kubectl get pods -A'", 'allow'],
+    ["ssh flex-prod-app 'kubectl get endpoints'", 'allow'],
+    ["ssh flex-prod-app 'kubectl logs nginx-abc --tail=50'", 'allow'],
+    ["ssh flex-prod-app 'kubectl logs nginx-abc'", 'ask'],
+    ["ssh flex-prod-app 'kubectl get secret -o yaml'", 'ask'],
+    ["ssh flex-prod-app 'kubectl delete pod nginx-abc'", 'ask'],
+    ["ssh flex-prod-app 'curl -m 8 -sS -o /dev/null http://127.0.0.1:30080/'", 'allow'],
+    ["ssh flex-prod-app 'curl -m 8 http://evil.example.com/'", 'ask'],
   ];
 
   for (const [command, expectedDecision] of cases) {

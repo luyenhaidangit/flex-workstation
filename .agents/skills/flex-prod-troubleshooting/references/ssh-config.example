@@ -1,23 +1,19 @@
-# Copy into ~/.ssh/config on the Windows host, C:\Users\<user>\.ssh\config (NOT into the repo), and replace placeholders.
-# Create a dedicated, least-privilege account on the server for the agent:
-#   - no sudo; member of `docker` only if restart/logs through docker is required
-#     (note: docker group is root-equivalent, prefer a restricted wrapper if possible)
-#   - verify the server host key through a trusted channel before connecting
-#   - enter the password privately in an interactive terminal; never store it here
+# Reference only. Do NOT copy by hand: run scripts\windows\SETUP_PROD_ACCESS.cmd, which writes this
+# block into C:\Users\<user>\.ssh\config from .local\prod-access.env and keeps it from drifting.
+# Real hosts, IPs, users and keys live only in that file, never in the repo.
+# Key authentication only: the agent cannot enter passwords, and none is ever stored here.
+# Prefer a least-privilege user (no sudo); see server-access-setup.md.
 
 Host flex-prod-app
     HostName <server-ip-or-dns>
     Port <ssh-port>
-    User <readonly-user>
-    PreferredAuthentications password,keyboard-interactive
-    PubkeyAuthentication no
-    BatchMode no
+    User <user>
+    IdentityFile ~/.ssh/flex_prod_agent
+    IdentitiesOnly yes
+    BatchMode yes
     ConnectTimeout 10
     ServerAliveInterval 30
     StrictHostKeyChecking yes
-
-# For non-interactive key authentication instead, configure IdentityFile,
-# IdentitiesOnly yes, and BatchMode yes; remove the password-specific options.
 
 # Add one Host block per role, always named flex-prod-<role>:
 # Host flex-prod-db
