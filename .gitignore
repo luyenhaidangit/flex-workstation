@@ -10,6 +10,9 @@ CLAUDE.local.md
 .claude/settings.local.json
 .specify/feature.local.json
 
+# Per-machine, non-secret connection info (see scripts/windows/prod-access.env.example)
+.local/
+
 # OS and editor noise
 .DS_Store
 Thumbs.db
