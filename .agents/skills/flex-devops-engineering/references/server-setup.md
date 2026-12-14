@@ -93,6 +93,36 @@ cd ~ && git clone git@github.com:luyenhaidangit/flex-environment.git
 
 Gate: `ssh -T` greets the account and `~/flex-environment` exists. Never paste `id_ed25519` (no `.pub`) anywhere.
 
+#### Stage 1b: SSH hardening (after the deploy user can log in with a key)
+
+Commands marked † are standard OpenSSH/Ubuntu commands, not taken from the repo and not yet run on this server; say so when handing them over. Order matters: turning off root or password login before a key login works locks the person out. Keep the current session open until the last gate passes, and make sure the provider console is available as a fallback.
+
+Preconditions: a second terminal logs in as `ubuntu` with the key; the CI and Jenkins accounts (`SERVER_USER`, `flex-ops`) are not `root`, because `PermitRootLogin no` would break them.
+
+```bash
+sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|kbdinteractiveauthentication'
+```
+
+Record the current values. Write the setting as a drop-in named `00-` so it is read first: sshd keeps the first value it finds, and a provider file such as `50-cloud-init.conf` that sets `PasswordAuthentication yes` would otherwise win. †
+
+```bash
+printf '%s\n' 'PermitRootLogin no' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' | sudo tee /etc/ssh/sshd_config.d/00-flex-hardening.conf
+```
+
+```bash
+sudo sshd -t && sudo systemctl reload ssh
+```
+
+Gate, from a new terminal (not the open one): the key login as `ubuntu` still works, and a password attempt is refused.
+
+```bash
+ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no ubuntu@<IP-server>
+```
+
+Expect `Permission denied (publickey)`. Then repeat `sshd -T` and confirm `permitrootlogin no` and `passwordauthentication no`. Rollback, from the still-open session: delete `/etc/ssh/sshd_config.d/00-flex-hardening.conf` and `sudo systemctl reload ssh`.
+
+Optional brute-force protection †: `sudo apt-get install -y fail2ban`; on a non-default SSH port, set that port in a `jail.d` override for the `sshd` jail, then check `sudo fail2ban-client status sshd`.
+
 #### Stage 2: Docker Engine and Compose
 
 ```bash
@@ -261,7 +291,7 @@ Self-contained and read-only: use it right after stage 9, or alone when someone 
 | B1 | Deploy user, not root | `id` | User `ubuntu`, in groups `sudo` and `docker` |
 | B2 | GitHub access | `ssh -T git@github.com` | Greets the account, no `Permission denied` |
 | B3 | Repo location | `ls -d ~/flex-environment` | Exists (CI runs `cd ~/flex-environment`) |
-| B4 | SSH hardening † (recommended, not in repo) | `sudo sshd -T \| grep -E 'permitrootlogin\|passwordauthentication'` | Password login off; root login off or key-only |
+| B4 | SSH hardening † (stage 1b; not in repo) | `sudo sshd -T \| grep -E 'permitrootlogin\|passwordauthentication'` | Password login off; root login off or key-only |
 
 **C. Docker and stack**
 
