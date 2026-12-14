@@ -1,6 +1,6 @@
 ---
 name: flex-prod-troubleshooting
-description: Diagnoses production incidents on Flex servers by SSH-ing through WSL with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a production error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a prod server.
+description: Diagnoses production incidents on Flex servers by SSH-ing in with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a production error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a prod server.
 ---
 
 # Flex Production Troubleshooting
@@ -8,13 +8,13 @@ description: Diagnoses production incidents on Flex servers by SSH-ing through W
 ## Overview
 
 Investigate a live production issue from the Windows workstation by running
-diagnostic commands on the server through WSL (`wsl -d <distro> -- ssh ...`).
+diagnostic commands on the server over SSH (`ssh ...`).
 Evidence comes first, mutation comes last, and every mutation needs explicit user
 confirmation.
 
-Target setup: Windows host + WSL distro with an SSH key and `~/.ssh/config` aliases
-named `flex-prod-<role>`. Real hosts, IPs, users and keys live only in WSL
-`~/.ssh/config`, never in the repo, docs or command output. See
+Target setup: Windows host with an SSH key and `~/.ssh/config` aliases named
+`flex-prod-<role>` (`C:\Users\<user>\.ssh\config`). Real hosts, IPs, users and keys
+live only in that file, never in the repo, docs or command output. See
 `references/ssh-config.example`.
 
 This skill owns the incident diagnosis procedure. Infrastructure changes that follow
@@ -35,7 +35,7 @@ Do not use for local or development environments; use the local tooling directly
 ### 1. Establish scope before touching the server
 
 1. Identify symptom, first-seen time, affected service and user impact.
-2. Pick the alias from `wsl -d <distro> -- bash -c "grep '^Host ' ~/.ssh/config"`.
+2. Pick the alias from `grep '^Host ' ~/.ssh/config`.
    If no `flex-prod-*` alias exists, stop and point the user to
    `references/ssh-config.example`; never ask for or write credentials.
 3. Check whether the cause is visible without the server first: recent commits,
@@ -46,7 +46,7 @@ Do not use for local or development environments; use the local tooling directly
 Use the exact form below so the `prod-ssh-guard.js` hook can classify it:
 
 ```bash
-wsl -d Ubuntu -- ssh -o BatchMode=yes flex-prod-<role> '<one command>'
+ssh -o BatchMode=yes flex-prod-<role> '<one command>'
 ```
 
 - One simple command per call: no `;`, `&&`, pipes, redirects or `$(...)`. Bound
@@ -101,7 +101,7 @@ follow-up and remaining risk.
 ## Verification
 
 - [ ] Symptom, time window and target service were stated before the first ssh call.
-- [ ] Every ssh call used the standard `wsl ... -- ssh flex-prod-<role> '<cmd>'` form.
+- [ ] Every ssh call used the standard `ssh flex-prod-<role> '<cmd>'` form.
 - [ ] Only read-only commands ran, apart from confirmed restarts.
 - [ ] No secret was read, repeated or written to a file.
 - [ ] Root cause is backed by evidence and a competing hypothesis was considered.

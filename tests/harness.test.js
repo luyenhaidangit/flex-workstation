@@ -100,11 +100,11 @@ test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and dest
   assert.equal(nonProd.stdout.trim(), '');
 
   const cases = [
-    ["wsl -d Ubuntu -- ssh -o BatchMode=yes flex-prod-api 'docker ps'", 'allow'],
-    ["wsl -d Ubuntu -- ssh flex-prod-api 'docker restart gateway'", 'ask'],
-    ["wsl -d Ubuntu -- ssh flex-prod-api 'docker ps && uptime'", 'ask'],
-    ["wsl -d Ubuntu -- ssh flex-prod-api 'rm -rf /tmp/foo'", 'deny'],
-    ["ssh flex-prod-api 'docker ps'", 'deny'],
+    ["ssh -o BatchMode=yes flex-prod-api 'docker ps'", 'allow'],
+    ["ssh flex-prod-api 'docker restart gateway'", 'ask'],
+    ["ssh flex-prod-api 'docker ps && uptime'", 'ask'],
+    ["ssh flex-prod-api 'rm -rf /tmp/foo'", 'deny'],
+    ["wsl -d Ubuntu -- ssh flex-prod-api 'docker ps'", 'deny'],
   ];
 
   for (const [command, expectedDecision] of cases) {

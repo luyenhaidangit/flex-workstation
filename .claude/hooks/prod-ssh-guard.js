@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // prod-ssh-guard.js
 // PreToolUse hook for Bash|PowerShell. Classifies commands that ssh into a
-// `flex-prod-*` alias through WSL (see .agents/skills/flex-prod-troubleshooting).
+// `flex-prod-*` alias directly from the Windows host (see .agents/skills/flex-prod-troubleshooting).
 //   read-only diagnostics -> allow, restart -> ask, destructive -> deny, anything else -> ask.
 // Commands that do not target a flex-prod-* alias are left untouched (exit 0, no output).
 // Defense in depth only: the real boundary must be a least-privilege user on the server.
@@ -11,7 +11,7 @@
 const fs = require('fs');
 
 const ALIAS = /\bflex-prod-[\w-]+/;
-const LOCAL = /^\s*wsl(?:\.exe)?\s+(?:-d\s+\S+\s+)?--\s+ssh\s+(?:-o\s+\S+\s+)*(flex-prod-[\w-]+)\s+(.+?)\s*$/s;
+const LOCAL = /^\s*ssh(?:\.exe)?\s+(?:-o\s+\S+\s+)*(flex-prod-[\w-]+)\s+(.+?)\s*$/s;
 const CHAINING = /[;&|`<>\n\r]|\$\(/;
 const SENSITIVE = /\.env\b|\.pem\b|id_(?:rsa|ed25519)|\/etc\/(?:shadow|passwd)|secret|password|token/i;
 
@@ -63,7 +63,7 @@ function main() {
 
   const match = LOCAL.exec(command);
   if (!match) {
-    respond('deny', 'dùng đúng dạng `wsl -d <distro> -- ssh [-o opt] flex-prod-<alias> \'<lệnh>\'`.');
+    respond('deny', 'dùng đúng dạng `ssh [-o opt] flex-prod-<alias> \'<lệnh>\'`.');
   }
 
   let remote = match[2];

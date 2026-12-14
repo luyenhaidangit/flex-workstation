@@ -1,4 +1,4 @@
-# Copy into the WSL distro's ~/.ssh/config (NOT into the repo) and replace placeholders.
+# Copy into ~/.ssh/config on the Windows host, C:\Users\<user>\.ssh\config (NOT into the repo), and replace placeholders.
 # Create a dedicated, least-privilege account on the server for the agent:
 #   - no sudo; member of `docker` only if restart/logs through docker is required
 #     (note: docker group is root-equivalent, prefer a restricted wrapper if possible)
