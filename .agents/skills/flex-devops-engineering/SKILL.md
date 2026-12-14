@@ -239,7 +239,8 @@ Never say "deployed" when only configuration was written or rendered.
 - Set `resources.requests` so the scheduler can place the pod; add `limits` only with
   evidence, since a memory limit that is too low causes `OOMKilled`.
 - Use `ClusterIP` plus Ingress or `port-forward` by default; `NodePort` is for local
-  learning only.
+  learning only. For a stateful service, `NodePort`/`LoadBalancer` is allowed only
+  behind a firewall allowlist whose closed state was checked from outside.
 - `kubectl apply --dry-run=client` needs a reachable API server for discovery, and it
   proves syntax only. Never report "deployed" until `kubectl rollout status` and a
   real request succeed. Rollback with `kubectl rollout undo deployment/<name>`.
@@ -288,6 +289,10 @@ Conversion order and rules:
   public route after reload.
 - Do not expose admin consoles publicly without explicit authentication and network
   restrictions.
+- Human access to a database or other stateful service (developers, DBAs): HTTP
+  ingress cannot route its TCP port. Read `references/stateful-access-patterns.md`
+  before choosing `port-forward`, VPN, bastion, or an exposed Service. On k3s/bare
+  metal, a `LoadBalancer` is not internal by default; confirm it from outside.
 
 ### CI/CD and Jenkins
 
@@ -389,6 +394,8 @@ verification, fix, lesson) and prefer a declarative fix in the repository over a
 
 - `latest`, an omitted image tag, or an unreviewed mutable tag.
 - A new host port or public admin console that bypasses the established ingress.
+- A database or broker port open to a wide range or the Internet, or developers
+  sharing the application account to reach production.
 - Real passwords, tokens, private keys, certificates, or production endpoints in
   source, rendered output, logs, or documentation.
 - `service_started` treated as readiness without a retry or health mechanism.
