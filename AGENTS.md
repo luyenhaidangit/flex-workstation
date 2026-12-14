@@ -41,6 +41,7 @@
 - Với task nhiều bước, nêu plan ngắn trước khi làm: `1. [Bước] → kiểm tra: [cách]`
 - Định nghĩa tiêu chí thành công rõ ràng trước khi bắt đầu thực hiện.
 - Biến yêu cầu mơ hồ thành goal có thể verify: "thêm validation" → "test case X phải pass". Tiêu chí yếu ("làm cho nó chạy") cần hỏi lại trước khi bắt đầu.
+- Sau mỗi yêu cầu đã hoàn thành, rà soát nhanh diễn biến để tìm điểm context gây sai lệch hoặc thiếu sót; chỉ đề xuất cải tiến cụ thể khi có bằng chứng, không tự sửa context ngoài phạm vi được yêu cầu.
 
 ## Skill routing bắt buộc
 
