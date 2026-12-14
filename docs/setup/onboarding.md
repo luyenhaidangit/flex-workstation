@@ -64,9 +64,9 @@ Sau migration, kiểm tra tĩnh runtime và skill source:
 .\scripts\test-antigravity-runtime.ps1 -RequireCli
 ```
 
-## Truy cập SSH của AI tới server prod
+## Truy cập SSH của AI tới server dev
 
-Để AI chẩn đoán prod (skill `flex-prod-troubleshooting`), mỗi máy cần một key riêng và alias `flex-prod-app` trong `~/.ssh/config`. Script làm phần phía máy local và có thể chạy lại bất cứ lúc nào để chuẩn hóa nếu cấu hình bị lệch:
+Để AI chẩn đoán server dev (skill `flex-prod-troubleshooting`), mỗi máy cần một key riêng và alias `flex-prod-app` trong `~/.ssh/config`. Script làm phần phía máy local và có thể chạy lại bất cứ lúc nào để chuẩn hóa nếu cấu hình bị lệch:
 
 1. Copy `scripts\windows\prod-access.env.example` thành `.local\prod-access.env` (thư mục `.local` đã gitignore) rồi điền `PROD_HOST`, `PROD_PORT`, `PROD_USER`. Không ghi mật khẩu vào file này.
 2. Chạy `scripts\windows\SETUP_PROD_ACCESS.cmd`: tạo key `flex_prod_agent`, ghi block alias do script quản lý và in lệnh nạp public key.

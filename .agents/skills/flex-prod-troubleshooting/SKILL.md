@@ -1,19 +1,21 @@
 ---
 name: flex-prod-troubleshooting
-description: Diagnoses production incidents on Flex servers by SSH-ing in with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a production error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a prod server. Not for local or dev environments; infrastructure fixes after diagnosis go to flex-devops-engineering.
+description: Diagnoses incidents on remote Flex servers (the shared dev VPS today, production once it exists) by SSH-ing in with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a server error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a Flex server. Not for local workstation environments; infrastructure fixes after diagnosis go to flex-devops-engineering.
 ---
 
-# Flex Production Troubleshooting
+# Flex Server Troubleshooting
 
 ## Overview
 
-Investigate a live production issue from the Windows workstation by running
-diagnostic commands on the server over SSH (`ssh ...`).
+Investigate a live server issue from the Windows workstation by running
+diagnostic commands on the server over SSH (`ssh ...`). Treat every remote server
+as live and shared, whatever its environment label.
 Evidence comes first, mutation comes last, and every mutation needs explicit user
 confirmation.
 
 Target setup: Windows host with `~/.ssh/config` aliases named
-`flex-prod-<role>` (`C:\Users\<user>\.ssh\config`). Real hosts, IPs, users and keys
+`flex-prod-<role>` (`C:\Users\<user>\.ssh\config`); the `prod` prefix is a legacy
+identifier, not a statement about the server's environment. Real hosts, IPs, users and keys
 live only in that file, never in the repo, docs or command output. See
 `references/ssh-config.example`.
 
@@ -23,12 +25,12 @@ from the diagnosis (Compose, Nginx, Jenkins, rollout) belong to
 
 ## When to Use
 
-- A user reports a production error, outage, 5xx, timeout, slow flow, or crashed or
+- A user reports a server error, outage, 5xx, timeout, slow flow, or crashed or
   unhealthy container.
 - A deployment just finished and behaves differently from staging.
-- The user asks to check logs, disk, memory, service state, or container state on prod.
+- The user asks to check logs, disk, memory, service state, or container state on a Flex server.
 
-Do not use for local or development environments; use the local tooling directly.
+Do not use for environments on the user's own workstation; use the local tooling directly.
 
 ## Core Process
 
@@ -89,14 +91,14 @@ proposing a fix. Do not guess from a single log line.
 ### 5. Report
 
 Write the report in Vietnamese with diacritics, in this exact shape (state "không" if
-nothing was done on prod):
+nothing was done on the server):
 
 ```text
 Báo cáo sự cố
 - Triệu chứng: <mô tả, thời điểm>
 - Bằng chứng: <lệnh và dòng log chính, đã che secret>
 - Nguyên nhân: <đã xác nhận | nghi ngờ>
-- Hành động đã làm trên prod: <không | liệt kê>
+- Hành động đã làm trên server: <không | liệt kê>
 - Đề xuất tiếp theo và rủi ro còn lại: <...>
 ```
 
@@ -112,7 +114,7 @@ Báo cáo sự cố
 
 ## Red Flags
 
-- Running a mutating command on prod without explicit user confirmation.
+- Running a mutating command on a server without explicit user confirmation.
 - Real hostname, IP, user or key path written to a repo file or printed in the report.
 - Streaming or unbounded log output.
 - Root cause stated as fact with a single log line as evidence.
@@ -127,4 +129,4 @@ Báo cáo sự cố
 - [ ] Only read-only commands ran, apart from confirmed restarts.
 - [ ] No secret was read, repeated or written to a file.
 - [ ] Root cause is backed by evidence and a competing hypothesis was considered.
-- [ ] Any prod mutation is listed in the report with before and after health.
+- [ ] Any server mutation is listed in the report with before and after health.

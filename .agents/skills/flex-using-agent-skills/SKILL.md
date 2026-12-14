@@ -74,7 +74,7 @@ Select only skills that directly govern the task.
 | C#/.NET, ASP.NET Core, EF Core, dependency injection, tests, architecture, or service implementation | `flex-dotnet-engineering` |
 | Angular UI in `flex-microfrontend`, including components, templates, forms, modals, and tables | `flex-frontend-engineering` |
 | Dockerfile, Docker Compose, Nginx, Jenkins, CI/CD, deployment scripts, environment configuration, container networking, health checks, observability, rollout, rollback, or setting up/provisioning/rebuilding/migrating a new Flex server | `flex-devops-engineering` |
-| Production error, outage, 5xx, unhealthy container, or a request to check logs/state on a prod server (SSH) | `flex-prod-troubleshooting` |
+| Server error, outage, 5xx, unhealthy container, or a request to check logs/state on a remote Flex server (dev or prod, SSH) | `flex-prod-troubleshooting` |
 | Backend/domain/public-contract naming | `flex-naming-convention` |
 | Draw or document system architecture as C4 Mermaid diagrams (context, container, component, deployment, dynamic) written to `core/architecture/` | `flex-c4-architecture` |
 | Cross-service system performance audit, SLI/SLO definition, error budget, or tracing a slow/unreliable user journey end-to-end | `flex-slo-engineering` |
@@ -109,7 +109,7 @@ Select only skills that directly govern the task.
 - A question, review, or design about how Flex infrastructure currently works uses
   `flex-repo-scope` to choose which repos to read, plus `flex-devops-engineering` to
   analyze what it finds.
-- A production incident uses `flex-prod-troubleshooting` to diagnose; once the cause
+- A server incident uses `flex-prod-troubleshooting` to diagnose; once the cause
   needs an infrastructure, code, or schema change, add the skill that owns that
   artifact (e.g. `flex-devops-engineering`) rather than fixing under diagnosis rules.
 - A task that creates, renames, or exposes a backend/domain/public-contract symbol
