@@ -80,9 +80,9 @@ function main() {
   remote = remote.trim();
 
   if (CHAINING.test(remote)) respond('ask', 'lệnh remote chứa ký tự nối/redirect, cần người dùng xác nhận.');
-  if (DENY.some((re) => re.test(remote))) respond('deny', `lệnh bị chặn trên prod: ${remote}`);
+  if (DENY.some((re) => re.test(remote))) respond('deny', `lệnh bị chặn trên server: ${remote}`);
   if (SENSITIVE.test(remote)) respond('ask', 'lệnh có thể đọc secret, cần người dùng xác nhận.');
-  if (RESTART.some((re) => re.test(remote))) respond('ask', `restart service trên prod: ${remote}`);
+  if (RESTART.some((re) => re.test(remote))) respond('ask', `restart service trên server: ${remote}`);
   if (ALLOW.some((re) => re.test(remote))) respond('allow', `lệnh chẩn đoán read-only: ${remote}`);
   respond('ask', `lệnh chưa nằm trong allowlist read-only: ${remote}`);
 }
