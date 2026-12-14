@@ -1,6 +1,6 @@
 ---
 name: flex-codebase-architect
-description: Enforce senior-engineer architectural discipline on code you write, in an existing codebase or from scratch. Use when adding a feature, fixing a bug, refactoring, creating a new file/module/class, modifying existing code in a non-trivial project, starting a new project or service, scaffolding a new module or bounded context, or building a client/wrapper for an external API or SDK (payment, messaging, social, LLM/AI providers) — even without an explicit ask for clean code or good architecture. Prevents hardcoding, god services, duplicate logic, premature abstraction, and tight coupling; keeps placement correct and the codebase easier to extend after the change than before it. Skip only for throwaway scripts, prototypes explicitly marked disposable, or single-line trivial edits.
+description: Apply architectural discipline when changing or reviewing a codebase. Use when reviewing existing code for unnecessary complexity, maintainability, duplication, coupling, or simpler alternatives; adding a feature, fixing a bug, refactoring, creating a module or service, or building an external API client. Use the review mode for analysis-only requests and combine it with the relevant domain skill. Skip throwaway work explicitly marked disposable and trivial single-line edits.
 version: "1.0.0"
 metadata:
   author: flex-workstation
@@ -33,11 +33,16 @@ bounded context, or building a client/wrapper for an external API or SDK
 production code; see "When NOT to Use This Skill" below for the narrow
 exceptions.
 
+Also use it to review existing code for unnecessary complexity or maintainability
+improvements. Follow Review mode below; do not treat a review as authorization to
+edit. Combine it with the relevant domain skill and `flex-repo-scope` for child repos.
+
 ---
 
-## Two modes — pick one before doing anything else
+## Modes — pick one before doing anything else
 
-The skill's central discipline depends on whether prior art exists.
+For an analysis-only request, use Review mode below and stop before the change or
+bootstrap workflow. For implementation, pick the mode based on prior art.
 
 | | **Change mode** | **Bootstrap mode** |
 |---|---|---|
@@ -61,7 +66,8 @@ for things the repo already decided.
 
 ## Core Principles
 
-These hold in both modes.
+These guide change and bootstrap work. In review, treat them as prompts for
+investigation, not automatic verdicts; follow the evidence and existing constraints.
 
 1. **Locate, don't invent.** Before creating anything, find where similar things
    already live and match that. New top-level directories, new architectural
@@ -96,6 +102,36 @@ These hold in both modes.
 8. **Leave a trail.** Every non-obvious placement, reuse, or coupling decision
    gets one line of rationale, and every shortcut gets flagged as debt with a
    condition for when to repay it.
+
+---
+
+## Review mode — existing code
+
+1. Establish the requested scope and success criteria. If the target or purpose
+   has materially different interpretations, ask instead of assuming. For child
+   repos, select repos using `flex-repo-scope`; do not scan unrelated repos.
+2. Read the relevant code, callers, tests and configuration needed to understand
+   actual behavior and constraints. Use scripts and size thresholds only to locate
+   candidates, never as proof of a defect.
+3. Investigate unnecessary indirection or configurability, speculative features,
+   costly duplication, coupling, and missing tests for important behavior. Check
+   real uses and reasons before suggesting removal; one implementation, a line
+   count, or repeated syntax alone does not establish a problem.
+4. Compare the smallest useful alternative against existing behavior and tradeoffs.
+   Do not propose extra layers or broad refactors merely to satisfy a pattern.
+   Separate confirmed defects from maintainability suggestions and unverified risks.
+5. Report findings in priority order using the format below. Include reviewed scope,
+   checks actually performed, and limits; if none are supported, say so. Review is
+   read-only: do not edit, and finish by asking which proposals the user wants applied.
+
+### Review output
+
+```text
+- Ưu tiên: <mức độ và lý do>
+  Vị trí: <file và dòng>
+  Bằng chứng và tác động: <đường chạy, ví dụ hoặc kết quả kiểm tra>
+  Đề xuất: <thay đổi nhỏ nhất, đánh đổi và cách kiểm chứng>
+```
 
 ---
 
@@ -257,6 +293,10 @@ the correct move instead.
 
 ## Verification
 
+For Review mode, verify the reported scope, evidence, impact, smallest useful
+proposal and validation method for each finding; state unverified risks separately.
+Do not run the implementation gates below or change files for an analysis-only task.
+
 Before writing code, confirm the **pre-change gate**:
 - [ ] I read the surrounding code and the project's conventions for this kind of
       change (naming, layering, error handling, testing). *(Bootstrap: I have
@@ -299,6 +339,8 @@ do not silently ship past it.
 
 ## Output Format
 
+For Review mode, use the Review output above instead of the implementation plans.
+
 Structure non-trivial work in this order, keeping each section tight, using
 `assets/change_plan_template.md` (Change mode) or `assets/bootstrap_plan_template.md`
 (Bootstrap mode) as the exact skeleton:
@@ -314,7 +356,9 @@ duplication, or misplacement.
 
 ## How to Apply This Skill
 
-1. **Pick the mode** (see "Two modes"). Everything downstream depends on it.
+For Review mode, follow its own procedure and stop before the steps below.
+
+1. **Pick the mode** (see "Modes"). Everything downstream depends on it.
 2. **Orient first.** Inspect the relevant directory tree and 2–3 sibling files.
    Infer the conventions. Do not start editing until you know where things go.
    When the project is unfamiliar or large, run `scripts/orient.py <repo>` — it
