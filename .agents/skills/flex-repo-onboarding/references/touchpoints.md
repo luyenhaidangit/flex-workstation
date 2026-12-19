@@ -15,7 +15,7 @@ Source of truth for the steps is `docs/checklists/new-service-checklist.md` (sec
 The files and sections to update are listed in `docs/checklists/new-service-checklist.md` section 4; follow that. What it does not say:
 
 - `system-map.md` section 4 ("Projects") ends each row with an evidence tag in the status column: `Confirmed` (cite the file that proves it, e.g. ``Confirmed — xem `<repo>/README.md` ``) or `Inferred`. Copy the style of a neighboring row and take role and technology from the new repo's own README; use `Inferred` when only guessing.
-- `docs/setup/onboarding.md` needs no row per repo — its tree ends with `+-- ...` by design.
+- `core/setup/onboarding.md` needs no row per repo — its tree ends with `+-- ...` by design.
 
 ## Not touchpoints
 

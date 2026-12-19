@@ -65,13 +65,13 @@ Khai báo repo cần có trong workspace tại `workstation.json`:
 - `repositories.items[].cloudEnabled`: `false` để tắt repo trong cloud session, tùy chọn (mặc định `true`).
 - `repositories.items[].preload`: `true` để nạp sẵn repo lõi ở cloud session, tùy chọn (mặc định `false`).
 
-Chi tiết từng trường xem [docs/setup/workstation-manifest.md](docs/setup/workstation-manifest.md).
+Chi tiết từng trường xem [core/setup/workstation-manifest.md](core/setup/workstation-manifest.md).
 
 ## Tài liệu
 
 - [CLAUDE.md](CLAUDE.md): quy ước khi làm việc trong `flex-workstation`.
 - [TASKS.md](TASKS.md): theo dõi spec Speckit đang chạy song song.
-- [docs/setup/onboarding.md](docs/setup/onboarding.md): bootstrap máy mới và cách mở workspace.
+- [core/setup/onboarding.md](core/setup/onboarding.md): bootstrap máy mới và cách mở workspace.
 - [docs/architecture/system-map.md](docs/architecture/system-map.md): bản đồ workspace, runtime AI tooling và tổng quan kiến trúc hệ thống.
 - [docs/architecture/liquibase-sql-first.md](docs/architecture/liquibase-sql-first.md): quy ước triển khai PostgreSQL/pgvector bằng Liquibase SQL-first trong `flex-database`.
 - [core/speckit/workflow.md](core/speckit/workflow.md): luồng sử dụng Speckit.

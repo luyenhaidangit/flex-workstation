@@ -21,6 +21,7 @@ flex-workstation/
 ├── .codex/               # Cấu hình Codex CLI
 ├── .specify/             # Spec Kit runtime, templates, scripts và workflows
 ├── .vscode/              # VS Code workspace tasks
+├── core/setup/           # Tài liệu onboarding, manifest và script đồng bộ workspace
 ├── docs/                 # Tài liệu workstation
 ├── scripts/              # Bootstrap và tooling scripts
 ├── specs/                # Spec Kit feature specs
@@ -194,7 +195,7 @@ Script bỏ qua repo có local changes, origin khác cấu hình hoặc đang �
 
 ## 10. Source-of-truth
 
-- Tài liệu workstation: `README.md`, `docs/`. Tài liệu Speckit: `core/speckit/`.
+- Tài liệu workstation: `README.md`, `docs/`. Tài liệu setup: `core/setup/`. Tài liệu Speckit: `core/speckit/`.
 - Manifest repo con: `workstation.json`.
 - Runtime config: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `.codex/`.
 - Spec Kit: `.specify/`, `specs/`.
