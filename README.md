@@ -72,7 +72,7 @@ Chi tiết từng trường xem [core/setup/workstation-manifest.md](core/setup/
 - [CLAUDE.md](CLAUDE.md): quy ước khi làm việc trong `flex-workstation`.
 - [TASKS.md](TASKS.md): theo dõi spec Speckit đang chạy song song.
 - [core/setup/onboarding.md](core/setup/onboarding.md): bootstrap máy mới và cách mở workspace.
-- [docs/architecture/system-map.md](docs/architecture/system-map.md): bản đồ workspace, runtime AI tooling và tổng quan kiến trúc hệ thống.
+- [core/architecture/system-map.md](core/architecture/system-map.md): bản đồ workspace, runtime AI tooling và tổng quan kiến trúc hệ thống.
 - [docs/architecture/liquibase-sql-first.md](docs/architecture/liquibase-sql-first.md): quy ước triển khai PostgreSQL/pgvector bằng Liquibase SQL-first trong `flex-database`.
 - [core/speckit/workflow.md](core/speckit/workflow.md): luồng sử dụng Speckit.
 - [core/speckit/template-guidelines.md](core/speckit/template-guidelines.md): quy ước thiết kế và bảo trì template Speckit.

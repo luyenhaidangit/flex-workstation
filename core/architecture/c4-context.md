@@ -1,6 +1,6 @@
 # C4 Context - Flex Platform
 
-Nguồn: `workstation.json` và `docs/architecture/system-map.md` (mục 4, 5). Chưa đối chiếu với code từng repo.
+Nguồn: `workstation.json` và `core/architecture/system-map.md` (mục 4, 5). Chưa đối chiếu với code từng repo.
 
 ```mermaid
 C4Context

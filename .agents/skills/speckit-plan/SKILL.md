@@ -35,7 +35,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 2. **Load context & Repo Scope**: Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, plus the `IMPL_PLAN` template (already copied if new).
    - **Repo Scope Gate**: If `REPOS_EXISTS` is `true`, read `REPOS_FILE` (`specs/<id>/repos.md`) as the repo scope (`Edit`/`Read`/`Skip`). If `REPOS_EXISTS` is `false` and the feature touches any child repo in `workstation.json` (or if the plan needs an unlisted child repo), **run `flex-repo-scope` now and write/update `FEATURE_DIR/repos.md`** before filling `plan.md`.
-   - If the feature touches database/schema/migration, also read `docs/architecture/system-map.md` (Projects, Data Architecture sections) before filling "Dữ liệu & Migration" — per Constitution VI, the target database and the repo that owns its migration script must be analyzed and cited, never assumed by habit.
+   - If the feature touches database/schema/migration, also read `core/architecture/system-map.md` (Projects, Data Architecture sections) before filling "Dữ liệu & Migration" — per Constitution VI, the target database and the repo that owns its migration script must be analyzed and cited, never assumed by habit.
 
 3. **Route specialist skills**: Use `flex-using-agent-skills` once with the technical
    context and planned artifacts. Keep `speckit-plan` as the active lifecycle skill;

@@ -948,4 +948,4 @@ Trước khi một realtime capability được đưa vào production, cần xá
 - [Realtime specification](../../specs/000031-agent-realtime/spec.md)
 - [Realtime contract](../../specs/000031-agent-realtime/contracts/realtime-demo.md)
 - [Realtime quickstart](../../specs/000031-agent-realtime/quickstart.md)
-- [System map](./system-map.md)
+- [System map](../../core/architecture/system-map.md)

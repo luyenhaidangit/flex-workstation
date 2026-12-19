@@ -169,18 +169,18 @@ Khi có mâu thuẫn giữa các artifact, thứ tự ưu tiên PHẢI là:
 - Không tự ý xóa dead code từ trước khi chưa được yêu cầu.
 - Không sửa source code project con khi yêu cầu chỉ thuộc workstation.
 - Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `core/speckit/`.
-- Khi thay đổi onboarding hoặc cấu trúc workspace, cập nhật `core/setup/onboarding.md` hoặc `docs/architecture/system-map.md`.
+- Khi thay đổi onboarding hoặc cấu trúc workspace, cập nhật `core/setup/onboarding.md` hoặc `core/architecture/system-map.md`.
 
 **Ngoại lệ**:
 - Refactor nhỏ được phép nếu là điều kiện trực tiếp để thay đổi hiện tại chạy đúng và được nêu rõ trong task/PR.
 
 ### VI. Xác định vị trí cross-repo/database trước khi code
 
-**Quy định**: Trước khi tạo migration, schema hoặc bất kỳ thay đổi database nào, PHẢI phân tích và ghi rõ trong `plan.md`: (a) dữ liệu thuộc database/instance nào (database dùng chung hiện có, database riêng của service, hoặc cần tạo database mới), (b) repo chứa migration/schema tương ứng. Quyết định PHẢI đối chiếu `docs/architecture/system-map.md` (mục Projects, Data Architecture) và tiền lệ trong spec trước đó. Nếu không có tiền lệ rõ ràng hoặc `system-map.md` mâu thuẫn với thực tế, PHẢI ghi thành câu hỏi cần làm rõ (`TQ`) và xử lý trong Phase 0 research trước khi sinh tasks — KHÔNG ĐƯỢC tự chọn vị trí theo thói quen (ví dụ mặc định gộp migration dùng chung vào repo service đang implement).
+**Quy định**: Trước khi tạo migration, schema hoặc bất kỳ thay đổi database nào, PHẢI phân tích và ghi rõ trong `plan.md`: (a) dữ liệu thuộc database/instance nào (database dùng chung hiện có, database riêng của service, hoặc cần tạo database mới), (b) repo chứa migration/schema tương ứng. Quyết định PHẢI đối chiếu `core/architecture/system-map.md` (mục Projects, Data Architecture) và tiền lệ trong spec trước đó. Nếu không có tiền lệ rõ ràng hoặc `system-map.md` mâu thuẫn với thực tế, PHẢI ghi thành câu hỏi cần làm rõ (`TQ`) và xử lý trong Phase 0 research trước khi sinh tasks — KHÔNG ĐƯỢC tự chọn vị trí theo thói quen (ví dụ mặc định gộp migration dùng chung vào repo service đang implement).
 
 **Lý do**: `flex-workstation` điều phối nhiều sub-repo độc lập; chọn sai vị trí migration (ví dụ đặt schema dùng chung vào repo service thay vì repo/DB đúng vai trò) gây phân mảnh nguồn sự thật và khó rollback tập trung.
 
-**Áp dụng cho**: `plan.md` (mục "Dữ liệu & Migration", "Cấu trúc project"), `docs/architecture/system-map.md`, mọi feature có thay đổi database/schema/migration.
+**Áp dụng cho**: `plan.md` (mục "Dữ liệu & Migration", "Cấu trúc project"), `core/architecture/system-map.md`, mọi feature có thay đổi database/schema/migration.
 
 **Cách kiểm tra**:
 - Mục "Dữ liệu & Migration" trong `plan.md` nêu rõ database đích và repo chứa migration, kèm dẫn chứng (`system-map.md` hoặc spec tiền lệ cụ thể).
@@ -335,7 +335,7 @@ Nếu ngoại lệ ảnh hưởng release, ngoại lệ PHẢI được phản �
 - Nếu plan hoặc task vi phạm constitution, PHẢI ghi ngoại lệ trong `plan.md`.
 - Mọi PR/review PHẢI xác minh các gate liên quan đã pass hoặc có ngoại lệ được phê duyệt.
 - Khi thay đổi hành vi Speckit/template/runtime, PHẢI cập nhật tài liệu tương ứng trong `core/speckit/`.
-- Khi thay đổi onboarding hoặc cấu trúc workspace, PHẢI cập nhật `core/setup/onboarding.md` hoặc `docs/architecture/system-map.md`.
+- Khi thay đổi onboarding hoặc cấu trúc workspace, PHẢI cập nhật `core/setup/onboarding.md` hoặc `core/architecture/system-map.md`.
 - Version dùng SemVer:
   - **MAJOR**: xóa hoặc tái định nghĩa nguyên tắc cốt lõi/gate bắt buộc theo cách không tương thích.
   - **MINOR**: thêm nguyên tắc, section hoặc gate mới; mở rộng guidance có hiệu lực kiểm tra.

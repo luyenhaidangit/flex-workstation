@@ -36,7 +36,7 @@ Run `scripts/add-repo.ps1 -Name <name> -Url <url> [-Branch <branch>] [-Scope <sc
 
 ### 3. Update the documentation touchpoints
 
-The script cannot edit prose. Update `docs/architecture/system-map.md` in all three places (tree, manifest table, projects table) as listed in `references/touchpoints.md`; fill the role and technology from the repo's own README, not from guesses.
+The script cannot edit prose. Update `core/architecture/system-map.md` in all three places (tree, manifest table, projects table) as listed in `references/touchpoints.md`; fill the role and technology from the repo's own README, not from guesses.
 
 ### 4. Validate
 

@@ -88,7 +88,7 @@
 
 ## Dữ liệu & Migration
 
-<!-- Bắt buộc đối chiếu docs/architecture/system-map.md và tiền lệ spec khi có DB/schema (Constitution VI). Ghi 1 dòng "Không áp dụng — không chạm DB/schema" nếu không liên quan. -->
+<!-- Bắt buộc đối chiếu core/architecture/system-map.md và tiền lệ spec khi có DB/schema (Constitution VI). Ghi 1 dòng "Không áp dụng — không chạm DB/schema" nếu không liên quan. -->
 
 - **Có thay đổi dữ liệu/schema không**: [Có / Không áp dụng]
 - **Database đích & Repo chứa migration**: [Tên DB + tên repo kèm dẫn chứng `system-map.md`/spec tiền lệ, hoặc "Không áp dụng"]
@@ -150,7 +150,7 @@
 - [ ] Phạm vi kỹ thuật và `repos.md` (nếu chạm repo con) đã rõ, khớp MVP của `spec.md`.
 - [ ] Mọi câu hỏi kỹ thuật chặn thiết kế/task đã được chốt (trong `research.md` hoặc bảng quyết định ở trên).
 - [ ] Mỗi `US`/`FR`/`BR`/`SEC`/`NFR` quan trọng đã map sang module/path, contract, data và kiểm thử.
-- [ ] Database đích và repo chứa migration đã đối chiếu `docs/architecture/system-map.md` (hoặc ghi `Không áp dụng`).
+- [ ] Database đích và repo chứa migration đã đối chiếu `core/architecture/system-map.md` (hoặc ghi `Không áp dụng`).
 - [ ] Chiến lược kiểm thử, rollout/rollback và observability (kèm danh mục cấm log secret) đã rõ.
 - [ ] Khối cấu trúc source code đã thay hoàn toàn bằng path thật (không còn `# [XÓA NẾU KHÔNG DÙNG]`).
 - [ ] Bảng Kiểm tra constitution không còn blocker chưa được phê duyệt.

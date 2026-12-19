@@ -1,6 +1,6 @@
 # C4 Container - Flex Platform
 
-Nguồn: `workstation.json` và `docs/architecture/system-map.md` (mục 4, 5, 6, 7). Chỉ vẽ cạnh đã có bằng chứng trong tài liệu; chưa đối chiếu với code từng repo.
+Nguồn: `workstation.json` và `core/architecture/system-map.md` (mục 4, 5, 6, 7). Chỉ vẽ cạnh đã có bằng chứng trong tài liệu; chưa đối chiếu với code từng repo.
 
 ```mermaid
 C4Container

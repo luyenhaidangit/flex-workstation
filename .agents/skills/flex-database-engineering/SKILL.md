@@ -29,7 +29,7 @@ Before modifying files or applying a database change:
 
 1. Identify the target repository, database, PostgreSQL version, Liquibase entry point, affected tables/objects, and deployment environment.
 2. Read repository instructions, database documentation, master changelog, the relevant release/domain changelog, and nearby changesets before choosing a location or format.
-3. If the target database's ownership or migration location is not obvious from local convention (a new bounded context, a database shared across repos, or any hint of unresolved topology), read `docs/architecture/system-map.md`'s Data Architecture section before choosing. If that document itself flags the area as unresolved (e.g. "Cần làm rõ"), stop and ask rather than inferring a location from precedent.
+3. If the target database's ownership or migration location is not obvious from local convention (a new bounded context, a database shared across repos, or any hint of unresolved topology), read `core/architecture/system-map.md`'s Data Architecture section before choosing. If that document itself flags the area as unresolved (e.g. "Cần làm rõ"), stop and ask rather than inferring a location from precedent.
 4. Classify the request: baseline, new migration, seed, repeatable programmable object, review, or operational diagnosis.
 5. State the acceptance criteria, non-goals, compatibility risk, locking impact, and whether the request authorizes an actual database update.
 

@@ -25,7 +25,7 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
   - `Compact` (1 repo, không đổi DB dùng chung, không breaking public contract): nhúng thẳng quyết định research, entity/data và lệnh quickstart ngay trong `plan.md`, không đẻ thêm file rời `research.md`, `data-model.md`, `quickstart.md`.
   - `Full`: sinh đầy đủ các artifact Phase 0/1.
 - Bắt buộc khai `Service / Repo liên quan` khớp `specs/<id>/repos.md` (do `flex-repo-scope` tạo) và `Convention skill áp dụng` theo từng repo.
-- Bắt buộc đánh giá `Database đích & Repo chứa migration` đối chiếu `docs/architecture/system-map.md` (Constitution VI), tách biệt rollback code/config với rollback dữ liệu/migration, và liệt kê dữ liệu nhạy cảm cấm log.
+- Bắt buộc đánh giá `Database đích & Repo chứa migration` đối chiếu `core/architecture/system-map.md` (Constitution VI), tách biệt rollback code/config với rollback dữ liệu/migration, và liệt kê dữ liệu nhạy cảm cấm log.
 - Giữ marker `# [XÓA NẾU KHÔNG DÙNG]` trong khối cây thư mục mẫu để `speckit-cli.js validate --stage plan` tự động bắt lỗi nếu chưa thay bằng path thật.
 
 ## Requirements & Checklist Templates (`requirements-template.md`, `checklist-template.md`)

@@ -109,4 +109,4 @@ function Add-LineIfMissing {
 Add-LineIfMissing ".gitignore" "/$Name/"
 Add-LineIfMissing ".ignore" "!/$Name/"
 
-Write-Host "Still manual: docs/architecture/system-map.md (tree section 2, manifest section 3, projects section 4)."
+Write-Host "Still manual: core/architecture/system-map.md (tree section 2, manifest section 3, projects section 4)."
