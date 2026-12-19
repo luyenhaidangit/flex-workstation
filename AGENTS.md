@@ -22,6 +22,7 @@
 - Luôn hỏi trước khi: thêm/xóa/đổi `branch` hoặc `url` trong `workstation.json`, sửa `hooks`/`permissions` trong `.claude/settings.json`, hoặc sửa một skill dùng chung ảnh hưởng nhiều repo con — vì tác động vượt ra ngoài phạm vi 1 file đang sửa.
 
 ### Đơn giản là ưu tiên
+- Trước khi thêm logic mới, tìm hành vi tương tự trong repo và kiểm tra khả năng tái sử dụng hoặc mở rộng.
 - Chỉ viết code đủ giải quyết yêu cầu. Không thêm tính năng suy đoán.
 - Không tạo abstraction cho code chỉ dùng một lần.
 - Không thêm flexibility hay configurability chưa được yêu cầu.
