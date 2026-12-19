@@ -6,7 +6,7 @@ template khi sinh/kiểm tra artifact (`spec.md`, `plan.md`, `tasks.md`, ...).
 
 Muốn hiểu **luồng làm việc** (bước nào chạy trước/sau, khi nào cần
 `clarify`/`checklist`, sơ đồ mermaid đầy đủ) đọc
-[`docs/speckit/workflow.md`](../docs/speckit/workflow.md) — đó là tài liệu
+[`core/speckit/workflow.md`](../core/speckit/workflow.md) — đó là tài liệu
 canonical, không phải thư mục này.
 
 Sau lần cập nhật cuối của `spec.md`, bắt buộc chạy `speckit-docbiz` trước
@@ -26,12 +26,12 @@ cập nhật section của tài liệu hiện hữu khi có tác động nghiệ
 ## Không sửa ở đây nếu...
 
 - Muốn đổi **luồng làm việc** hoặc thứ tự lệnh → sửa
-  [`docs/speckit/workflow.md`](../docs/speckit/workflow.md).
+  [`core/speckit/workflow.md`](../core/speckit/workflow.md).
 - Muốn đổi **quy ước thiết kế template** (không phải nội dung template) →
-  sửa [`docs/speckit/template-guidelines.md`](../docs/speckit/template-guidelines.md)
+  sửa [`core/speckit/template-guidelines.md`](../core/speckit/template-guidelines.md)
   trước, rồi mới sửa file trong `templates/`.
 - Muốn ghi chú **bảo trì/quyết định vận hành** Speckit → sửa
-  [`docs/speckit/maintenance.md`](../docs/speckit/maintenance.md).
+  [`core/speckit/maintenance.md`](../core/speckit/maintenance.md).
 
 Mọi thay đổi hành vi Speckit/template/runtime PHẢI cập nhật tài liệu tương
-ứng trong `docs/speckit/` (xem `CLAUDE.md` gốc của workstation).
+ứng trong `core/speckit/` (xem `CLAUDE.md` gốc của workstation).

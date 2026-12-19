@@ -10,7 +10,7 @@ Ghi chú bảo trì Speckit, runtime guidance, CLI kiểm tra tĩnh và constitu
 
 ## Quy ước bảo trì
 
-- Khi thay đổi hành vi Speckit, template hoặc runtime guidance, đồng bộ `docs/speckit/` và chạy cả 2 lệnh kiểm tra cơ học:
+- Khi thay đổi hành vi Speckit, template hoặc runtime guidance, đồng bộ `core/speckit/` và chạy cả 2 lệnh kiểm tra cơ học:
   - `node scripts/validate-skills.js` (kiểm tra frontmatter, routing table, độ dài dòng, `HARD STOP` và `ACTIVE_FEATURE_DIRECTORY` cho cả `flex-*` lẫn `speckit-*`).
   - `powershell -NoProfile -File scripts/test-antigravity-runtime.ps1` (hoặc `pwsh` nếu có).
 - Mọi thao tác giải quyết đường dẫn feature, khởi tạo spec (`setup-specify`), đọc `.specify/extensions.yml` (`HOOKS`), kiểm tra điều kiện tiên quyết (`check-prereqs`, `setup-plan`, `setup-tasks`) và kiểm tra tĩnh (`validate`) ưu tiên gọi `node scripts/speckit-cli.js` (thuần Node stdlib, chạy giống hệt nhau trên Windows local và Linux Cloud container `CLAUDE_CODE_REMOTE=true`).

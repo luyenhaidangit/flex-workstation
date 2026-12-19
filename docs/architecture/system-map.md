@@ -194,7 +194,7 @@ Script bỏ qua repo có local changes, origin khác cấu hình hoặc đang �
 
 ## 10. Source-of-truth
 
-- Tài liệu workstation: `README.md`, `docs/`.
+- Tài liệu workstation: `README.md`, `docs/`. Tài liệu Speckit: `core/speckit/`.
 - Manifest repo con: `workstation.json`.
 - Runtime config: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `.codex/`.
 - Spec Kit: `.specify/`, `specs/`.

@@ -7,7 +7,7 @@ Theo dõi các spec đang chạy song song trong `flex-workstation`, khi có nhi
 ## Cách dùng
 
 - Thêm một dòng khi bắt đầu `/speckit-specify` cho feature mới.
-- Cập nhật cột **Trạng thái** khi feature đi qua các bước trong [docs/speckit/workflow.md](docs/speckit/workflow.md) (Nháp → Clarify → Plan → Tasks → Implementing → Done). Dùng `Paused` nếu tạm dừng.
+- Cập nhật cột **Trạng thái** khi feature đi qua các bước trong [core/speckit/workflow.md](core/speckit/workflow.md) (Nháp → Clarify → Plan → Tasks → Implementing → Done). Dùng `Paused` nếu tạm dừng.
 - Xoá dòng khỏi bảng khi feature đã Done và không cần theo dõi nữa (lịch sử vẫn còn trong `spec.md` và git log).
 - File này cập nhật thủ công — không có script sinh tự động.
 

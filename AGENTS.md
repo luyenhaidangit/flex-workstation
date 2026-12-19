@@ -74,7 +74,7 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 
 - Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`.
 - Chỉ `speckit-specify` bật model-invocation; 10 skill `speckit-*` còn lại đặt `disable-model-invocation: true` để giữ gate người dùng chủ động gọi. Không tạo workflow tự chạy toàn bộ vòng đời.
-- Thứ tự chuẩn: `specify` → (`clarify`) → **`docbiz` (gate bắt buộc trước `plan`)** → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. Bảng chi tiết từng bước xem `.claude/rules/speckit.md` và `docs/speckit/workflow.md`.
+- Thứ tự chuẩn: `specify` → (`clarify`) → **`docbiz` (gate bắt buộc trước `plan`)** → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. Bảng chi tiết từng bước xem `.claude/rules/speckit.md` và `core/speckit/workflow.md`.
 - Mọi bảng báo cáo và câu hỏi tương tác của lệnh Speckit đều xuất tiếng Việt có dấu.
 
 ### Gate bắt buộc giữa các bước
@@ -111,7 +111,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 - Không tạo submodule/subtree hoặc liên kết version giữa repo nếu người dùng chưa yêu cầu rõ.
 - Không sửa mã nguồn project con khi yêu cầu chỉ thuộc workstation.
 - Không xóa hoặc revert thay đổi hiện có nếu không chắc đó là thay đổi do mình tạo.
-- Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `docs/speckit/`.
+- Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `core/speckit/`.
 - Khi thay đổi onboarding hoặc cấu trúc workspace, cập nhật `docs/setup/onboarding.md` hoặc `docs/architecture/system-map.md`.
 - Với API service, `postman/` là nơi duy trì collection và luồng gọi API; chỉ cập nhật Swashbuckle/OpenAPI source khi phạm vi yêu cầu là Swagger UI hoặc OpenAPI document.
 
@@ -129,7 +129,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 README.md
 docs/setup/onboarding.md
 docs/architecture/system-map.md
-docs/speckit/workflow.md
-docs/speckit/template-guidelines.md
-docs/speckit/maintenance.md
+core/speckit/workflow.md
+core/speckit/template-guidelines.md
+core/speckit/maintenance.md
 ```

@@ -74,6 +74,6 @@ Chi tiết từng trường xem [docs/setup/workstation-manifest.md](docs/setup/
 - [docs/setup/onboarding.md](docs/setup/onboarding.md): bootstrap máy mới và cách mở workspace.
 - [docs/architecture/system-map.md](docs/architecture/system-map.md): bản đồ workspace, runtime AI tooling và tổng quan kiến trúc hệ thống.
 - [docs/architecture/liquibase-sql-first.md](docs/architecture/liquibase-sql-first.md): quy ước triển khai PostgreSQL/pgvector bằng Liquibase SQL-first trong `flex-database`.
-- [docs/speckit/workflow.md](docs/speckit/workflow.md): luồng sử dụng Speckit.
-- [docs/speckit/template-guidelines.md](docs/speckit/template-guidelines.md): quy ước thiết kế và bảo trì template Speckit.
-- [docs/speckit/maintenance.md](docs/speckit/maintenance.md): ghi chú bảo trì Speckit/runtime.
+- [core/speckit/workflow.md](core/speckit/workflow.md): luồng sử dụng Speckit.
+- [core/speckit/template-guidelines.md](core/speckit/template-guidelines.md): quy ước thiết kế và bảo trì template Speckit.
+- [core/speckit/maintenance.md](core/speckit/maintenance.md): ghi chú bảo trì Speckit/runtime.

@@ -168,7 +168,7 @@ Khi có mâu thuẫn giữa các artifact, thứ tự ưu tiên PHẢI là:
 - Xóa import/biến/hàm mà chính thay đổi hiện tại làm thừa.
 - Không tự ý xóa dead code từ trước khi chưa được yêu cầu.
 - Không sửa source code project con khi yêu cầu chỉ thuộc workstation.
-- Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `docs/speckit/`.
+- Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `core/speckit/`.
 - Khi thay đổi onboarding hoặc cấu trúc workspace, cập nhật `docs/setup/onboarding.md` hoặc `docs/architecture/system-map.md`.
 
 **Ngoại lệ**:
@@ -334,7 +334,7 @@ Nếu ngoại lệ ảnh hưởng release, ngoại lệ PHẢI được phản �
 - Thay đổi nguyên tắc cốt lõi PHẢI cập nhật các template liên quan: `spec-template.md`, `plan-template.md`, `tasks-template.md`.
 - Nếu plan hoặc task vi phạm constitution, PHẢI ghi ngoại lệ trong `plan.md`.
 - Mọi PR/review PHẢI xác minh các gate liên quan đã pass hoặc có ngoại lệ được phê duyệt.
-- Khi thay đổi hành vi Speckit/template/runtime, PHẢI cập nhật tài liệu tương ứng trong `docs/speckit/`.
+- Khi thay đổi hành vi Speckit/template/runtime, PHẢI cập nhật tài liệu tương ứng trong `core/speckit/`.
 - Khi thay đổi onboarding hoặc cấu trúc workspace, PHẢI cập nhật `docs/setup/onboarding.md` hoặc `docs/architecture/system-map.md`.
 - Version dùng SemVer:
   - **MAJOR**: xóa hoặc tái định nghĩa nguyên tắc cốt lõi/gate bắt buộc theo cách không tương thích.

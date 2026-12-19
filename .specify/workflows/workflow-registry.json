@@ -4,7 +4,7 @@
     "speckit": {
       "name": "Legacy SDD Shortcut (Non-canonical)",
       "version": "1.0.0",
-      "description": "Legacy shortcut only; use docs/speckit/workflow.md for the canonical user-gated Speckit workflow.",
+      "description": "Legacy shortcut only; use core/speckit/workflow.md for the canonical user-gated Speckit workflow.",
       "source": "bundled",
       "installed_at": "2026-07-05T11:05:00.252984+00:00",
       "updated_at": "2026-07-05T11:05:00.252993+00:00"
