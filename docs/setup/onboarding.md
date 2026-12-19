@@ -15,6 +15,10 @@ flex-workstation\
 +-- ...
 ```
 
+## Bật Git hook thủ công
+
+Nếu cần cài pre-commit hook dùng chung mà không chạy bootstrap, chạy `git config core.hooksPath .githooks` tại workstation root.
+
 ## Chạy bootstrap
 
 Double-click:
