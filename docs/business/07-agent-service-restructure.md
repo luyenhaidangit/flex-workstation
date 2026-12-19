@@ -72,4 +72,4 @@ Trong hệ sinh thái FlexSim / Flex, `flex-agent-service` đóng vai trò là �
 ## Truy vết và nguồn tham khảo
 
 - [Đặc tả tính năng](specs/000025-agent-service-restructure/spec.md): Chi tiết user stories, functional requirements và test gate.
-- [Checklist Dịch vụ Mới](docs/checklists/new-service-checklist.md): Quy ước cấu trúc solution và đặt tên project C#.
+- [Checklist Dịch vụ Mới](../../core/checklists/new-service-checklist.md): Quy ước cấu trúc solution và đặt tên project C#.

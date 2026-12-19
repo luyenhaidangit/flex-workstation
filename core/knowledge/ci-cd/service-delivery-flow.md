@@ -7,7 +7,7 @@ Tài liệu liên quan:
 - [roadmap.md](../k8s/roadmap.md): giai đoạn 7 (CI/CD và GitOps).
 - [k8s-level-2.md](../k8s/k8s-level-2.md): giai đoạn 8, tổng quan CI/CD và vận hành.
 - [request-flow-reference.md](../k8s/request-flow-reference.md): luồng request sau khi service đã chạy.
-- [new-service-checklist.md](../../../docs/checklists/new-service-checklist.md): checklist tạo service mới.
+- [new-service-checklist.md](../../checklists/new-service-checklist.md): checklist tạo service mới.
 
 ## Tổng quan luồng
 

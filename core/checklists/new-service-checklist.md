@@ -2,7 +2,7 @@
 
 Áp dụng khi thêm một service/product mới vào workspace dưới dạng repo con độc lập (ví dụ: một backend service .NET mới tương tự `flex-auth-service`). Không áp dụng cho thay đổi bên trong repo con đã có — checklist đó thuộc về repo con, không phải workstation.
 
-Tham chiếu: [system-map.md](../architecture/system-map.md) (bản đồ workspace & kiến trúc), [speckit/workflow.md](../speckit/workflow.md) (luồng spec-trước-code).
+Tham chiếu: [system-map.md](../../docs/architecture/system-map.md) (bản đồ workspace & kiến trúc), [speckit/workflow.md](../speckit/workflow.md) (luồng spec-trước-code).
 
 ## 0. Trước khi tạo repo
 
