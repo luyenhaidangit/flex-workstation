@@ -69,30 +69,33 @@ Suggested next step: `/speckit-tasks` to generate the implementation task list f
 
 ### Phase 0: Outline & Research
 
+Kiểm tra cách triển khai và dependency hiện có trong repo trước. Nếu một quyết định kỹ thuật quan trọng vẫn chưa có lời giải, tra tài liệu chính thức và tham khảo dự án mã nguồn mở khi cần. Khi cân nhắc thêm package hoặc dùng lại mã, kiểm tra giấy phép, tình trạng bảo trì, an toàn và khả năng tương thích với kiến trúc hiện tại. Dừng khi đủ căn cứ để chọn, rồi ghi nguồn và lý do vào phần research.
+
 1. **Extract unknowns from Technical Context** above:
    - For each NEEDS CLARIFICATION → research task
-   - For each dependency → best practices task
-   - For each integration → patterns task
+   - For each unresolved material dependency question → best practices task
+   - For each unresolved material integration question → patterns task
 
 2. **Generate and dispatch research agents**:
 
    ```text
    For each unknown in Technical Context:
      Task: "Research {unknown} for {feature context}"
-   For each technology choice:
+   For each technology choice with an unresolved material question:
      Task: "Find best practices for {tech} in {domain}"
    ```
 
-3. **Consolidate findings** in `research.md` using format:
+3. **Consolidate findings** inline in `plan.md` for Compact or in `research.md` for Full, using this format:
    - Decision: [what was chosen]
    - Rationale: [why chosen]
    - Alternatives considered: [what else evaluated]
+   - Sources: [links to sources used to support the decision, when applicable]
 
-**Output**: research.md with all NEEDS CLARIFICATION resolved
+**Output**: Research in `plan.md` (Compact) or `research.md` (Full) with all NEEDS CLARIFICATION resolved.
 
 ### Phase 1: Design & Contracts
 
-**Prerequisites:** `research.md` complete
+**Prerequisites:** Phase 0 research complete in `plan.md` (Compact) or `research.md` (Full).
 
 1. **Extract entities from feature spec** → `data-model.md`:
    - Entity name, fields, relationships

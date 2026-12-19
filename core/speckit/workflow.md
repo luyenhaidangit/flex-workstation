@@ -75,6 +75,8 @@ flowchart TD
 
 ## Ghi chú vận hành quan trọng
 
+Ở Phase 0 của `speckit-plan`, kiểm tra cách triển khai và dependency trong repo trước. Tra cứu bên ngoài khi còn quyết định kỹ thuật quan trọng chưa có lời giải. Ghi nguồn và lý do chọn phương án trong `plan.md` (Compact) hoặc `research.md` (Full).
+
 ### CLI đa nền tảng & làm việc song song nhiều feature (`scripts/speckit-cli.js`)
 Thứ tự ưu tiên xác định thư mục feature trên cả Windows lẫn Linux Cloud container:
 1. Tham số trực tiếp trong lệnh/CLI: `--feature <id-hoặc-slug>` (ví dụ `/speckit-plan 000042` hoặc `node scripts/speckit-cli.js setup-plan --feature 42 --json`).
