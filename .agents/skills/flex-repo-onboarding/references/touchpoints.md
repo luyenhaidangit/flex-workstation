@@ -1,6 +1,6 @@
 # Touchpoints when registering a repo
 
-Source of truth for the steps is `docs/checklists/new-service-checklist.md` (sections 1 and 4). This file only adds what that checklist does not say. It can lag behind reality, so confirm by searching the workstation root (excluding nested repos, `.git`, `specs`, `.tmp`) for the names of at least two existing manifest repos and taking the union of files found.
+Source of truth for the steps is `core/checklists/new-service-checklist.md` (sections 1 and 4). This file only adds what that checklist does not say. It can lag behind reality, so confirm by searching the workstation root (excluding nested repos, `.git`, `specs`, `.tmp`) for the names of at least two existing manifest repos and taking the union of files found.
 
 ## Required — machine behavior (a miss is a silent failure)
 
@@ -12,7 +12,7 @@ Source of truth for the steps is `docs/checklists/new-service-checklist.md` (sec
 
 ## Documentation — drift, not breakage (manual)
 
-The files and sections to update are listed in `docs/checklists/new-service-checklist.md` section 4; follow that. What it does not say:
+The files and sections to update are listed in `core/checklists/new-service-checklist.md` section 4; follow that. What it does not say:
 
 - `system-map.md` section 4 ("Projects") ends each row with an evidence tag in the status column: `Confirmed` (cite the file that proves it, e.g. ``Confirmed — xem `<repo>/README.md` ``) or `Inferred`. Copy the style of a neighboring row and take role and technology from the new repo's own README; use `Inferred` when only guessing.
 - `core/setup/onboarding.md` needs no row per repo — its tree ends with `+-- ...` by design.
