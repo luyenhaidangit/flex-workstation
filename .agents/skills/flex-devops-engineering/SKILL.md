@@ -225,6 +225,7 @@ Never say "deployed" when only configuration was written or rendered.
   dependency availability matters.
 - Avoid fixed `container_name` unless repository integration requires it; Compose DNS
   should normally use the service name.
+- For routine container lifecycle actions on the Flex dev server (such as restarting `jenkins` or checking container logs), guide the user to **Portainer** (`https://portainer.luyenhaidangit.pro`) when possible instead of SSH `docker compose restart`; reserve CLI/SSH for actions Portainer cannot perform (see `flex-environment/AGENTS.md`).
 
 ### Kubernetes manifests
 
