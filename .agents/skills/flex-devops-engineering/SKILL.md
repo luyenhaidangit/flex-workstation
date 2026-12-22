@@ -351,7 +351,7 @@ against the source before applying the example.
 </ul>
 <p><b>Yêu cầu</b></p>
 <ul>
-  <li>Chạy <code>infra/openbao-sync</code> trước để khởi tạo OpenBao Reader <code>k8s-sync</code>.</li>
+  <li>Chạy <code>common/openbao-sync</code> (thư mục <b>Tools</b>) trước để khởi tạo OpenBao Reader <code>k8s-sync</code>.</li>
   <li>Kiểm tra Jenkins Credential <code>k3s-secret-sync-kubeconfig</code>.</li>
 </ul>
 ```
