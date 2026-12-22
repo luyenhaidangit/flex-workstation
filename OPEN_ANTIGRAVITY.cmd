@@ -32,4 +32,4 @@ if errorlevel 1 (
 )
 
 cd /d "%PROJECT_ROOT%"
-cmd /k agy
+cmd /k agy --model gemini-helium-medium
