@@ -300,6 +300,7 @@ Conversion order and rules:
 
 - Keep local and CI verification commands aligned.
 - Build once and promote the same immutable artifact between environments.
+- When configuring CI/CD branch triggers (GitHub Actions, GitLab CI, Jenkins), configure both `main` and `develop` by default so pipelines stay ready for teams or GitLab flows that use `develop` (avoid duplicating images by gating build/push on content hash or path filters).
 - Keep credentials in the approved CI secret store and scope them to the minimum job.
 - Make quality gates fail visibly; do not convert real failures into warnings merely
   to make a pipeline green.
