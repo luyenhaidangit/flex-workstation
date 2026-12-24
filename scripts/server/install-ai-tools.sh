@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Cài đặt và kiểm tra bộ công cụ AI (Antigravity CLI `agy`, Codex CLI `codex`) trên máy chủ Ubuntu (x86_64 / arm64).
 # Cách dùng:
-#   bash scripts/server/install-ai-tools.sh            # kiểm tra, thiếu thì cài gói nền + công cụ AI và cấu hình PATH
+#   bash scripts/server/install-ai-tools.sh            # interactive (TTY): hiện menu lựa chọn; non-interactive: cài cả hai
 #   bash scripts/server/install-ai-tools.sh --check    # chỉ kiểm tra, không thay đổi gì (exit 1 nếu còn thiếu)
 #   bash scripts/server/install-ai-tools.sh --force    # xóa binary công cụ AI hiện tại và cài lại bản mới nhất
-#   bash scripts/server/install-ai-tools.sh --tool agy|codex  # chỉ kiểm tra/cài một công cụ (mặc định: cả hai)
+#   bash scripts/server/install-ai-tools.sh --tool agy|codex|all  # chỉ kiểm tra/cài một công cụ hoặc cả hai
 # Biến môi trường tùy chọn:
 #   AGY_INSTALL_DIR   Thư mục đặt binary agy (mặc định: ~/.local/bin của user đích)
 #   AGY_INSTALL_URL   URL script cài đặt Antigravity CLI chính thức (mặc định: https://antigravity.google/cli/install.sh)
@@ -25,10 +25,11 @@ SUPPORTED_ARCHS="x86_64 amd64 aarch64 arm64"
 CHECK_ONLY=""
 FORCE_REINSTALL=""
 SELECTED_TOOL="all"
+HAS_EXPLICIT_ARGS=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --check) CHECK_ONLY=1 ;;
-    --force) FORCE_REINSTALL=1 ;;
+    --check) CHECK_ONLY=1; HAS_EXPLICIT_ARGS=1 ;;
+    --force) FORCE_REINSTALL=1; HAS_EXPLICIT_ARGS=1 ;;
     --tool)
       shift
       if [ "$#" -eq 0 ] || [[ ! "$1" =~ ^(all|agy|codex)$ ]]; then
@@ -36,6 +37,7 @@ while [ "$#" -gt 0 ]; do
         exit 2
       fi
       SELECTED_TOOL="$1"
+      HAS_EXPLICIT_ARGS=1
       ;;
     -h|--help)
       sed -n '2,15s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
@@ -52,6 +54,29 @@ done
 if [ -n "$CHECK_ONLY" ] && [ -n "$FORCE_REINSTALL" ]; then
   echo "!! Không dùng chung --check với --force." >&2
   exit 2
+fi
+
+# Khi chạy mặc định trên terminal tương tác (TTY), hiện menu cho người dùng chọn.
+# Khi có cờ hoặc chạy non-interactive (CI/pipe/cron), bỏ qua menu để không treo chờ input.
+if [ -z "$HAS_EXPLICIT_ARGS" ] && [ -t 0 ]; then
+  echo "Chọn thao tác:"
+  echo "  1) Cài / kiểm tra tất cả (agy + codex) [mặc định]"
+  echo "  2) Chỉ Antigravity CLI (agy)"
+  echo "  3) Chỉ Codex CLI (codex)"
+  echo "  4) Chỉ kiểm tra trạng thái (--check)"
+  echo "  0) Thoát"
+  read -r -p "Lựa chọn [1]: " menu_choice
+  case "${menu_choice:-1}" in
+    1) SELECTED_TOOL="all" ;;
+    2) SELECTED_TOOL="agy" ;;
+    3) SELECTED_TOOL="codex" ;;
+    4) CHECK_ONLY=1; SELECTED_TOOL="all" ;;
+    0) echo "Đã thoát."; exit 0 ;;
+    *)
+      echo "!! Lựa chọn không hợp lệ: '$menu_choice'." >&2
+      exit 2
+      ;;
+  esac
 fi
 
 if [ "$(id -u)" -eq 0 ]; then

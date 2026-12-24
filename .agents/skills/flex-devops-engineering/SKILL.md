@@ -140,7 +140,7 @@ irreversible changes.
 - Preserve unrelated working-tree changes.
 - Change only the responsible Compose, proxy, pipeline, script, config, and docs.
 - Reuse existing anchors, scripts, health-check styles, and environment conventions.
-- Keep scripts non-interactive, fail-fast, and explicit about target services.
+- Keep automation/CI scripts non-interactive, fail-fast, and explicit about target services; for operator-run scripts with multiple modes or tools, show a selection menu with a safe default only when running on an interactive TTY (`[ -t 0 ]`) with no flags, and skip the menu whenever flags are passed or stdin is not a TTY.
 - Quote variables and paths; avoid string-built destructive commands.
 - Make init/provisioning operations safe to rerun.
 - Update operational documentation when commands, ports, routes, required variables,
