@@ -35,6 +35,7 @@ flex-workstation/
 ├── flex-exchange-service/ # Repo con độc lập - lõi khớp lệnh limit in-memory (demo REST API)
 ├── flex-k8s/             # Repo con độc lập - manifest Kubernetes thuần cho môi trường Flex
 ├── flex-jenkins/         # Repo con độc lập - cấu hình Jenkins, Job DSL và CI/CD pipeline dùng chung
+├── flex-database-state/  # Repo con độc lập - Private Git State cho pipeline CI/CD database Flex
 ├── AGENTS.md             # Context chung cho Codex, Antigravity và Claude Code
 ├── CLAUDE.md             # Adapter Claude Code import AGENTS.md
 ├── README.md             # Index và hướng dẫn tổng quan
@@ -58,6 +59,7 @@ Các repo con được clone vào trong root này nhưng là Git repo độc l�
 | `flex-exchange-service` | `https://github.com/luyenhaidangit/flex-exchange-service.git` |
 | `flex-k8s` | `https://github.com/luyenhaidangit/flex-k8s.git` |
 | `flex-jenkins` | `https://github.com/luyenhaidangit/flex-jenkins` |
+| `flex-database-state` | `https://github.com/luyenhaidangit/flex-database-state.git` |
 
 Nếu thêm repo mới, thêm entry vào `repositories.items`. Trường `branch` là tùy chọn; nếu không có, script clone theo default branch của remote và pull theo branch hiện tại của repo local.
 ## 4. Projects
@@ -75,6 +77,7 @@ Vai trò/phạm vi từng repo nằm ở trường `scope` trong `workstation.js
 | `flex-exchange-service` | .NET, ASP.NET Core | `Confirmed` — xem `flex-exchange-service/README.md`, `Flex.Exchange.sln` |
 | `flex-k8s` | YAML thuần, `kubectl` | `Confirmed` — xem `flex-k8s/README.md` |
 | `flex-jenkins` | Jenkins, Job DSL, Groovy | `Inferred` — repo mới tạo, chưa có `README.md` |
+| `flex-database-state` | Private Git State (JSON metadata) | `Confirmed` — xem `flex-database-state/README.md` |
 
 ## 5. Data Architecture
 

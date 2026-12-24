@@ -49,6 +49,11 @@
         "name": "flex-jenkins",
         "url": "https://github.com/luyenhaidangit/flex-jenkins",
         "scope": "Cấu hình Jenkins, Job DSL và CI/CD pipeline dùng chung cho hệ thống Flex (tách dần từ flex-environment)"
+      },
+      {
+        "name": "flex-database-state",
+        "url": "https://github.com/luyenhaidangit/flex-database-state.git",
+        "scope": "Private Git State cho pipeline CI/CD database Flex: lưu ci/last-ci.json, databases/flex_core/\u003cenv\u003e/last-success.json và pending.json"
       }
     ]
   }
