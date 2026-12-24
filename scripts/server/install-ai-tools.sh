@@ -9,7 +9,8 @@
 #   AGY_INSTALL_DIR   Thư mục đặt binary agy (mặc định: ~/.local/bin của user đích)
 #   AGY_INSTALL_URL   URL script cài đặt Antigravity CLI chính thức (mặc định: https://antigravity.google/cli/install.sh)
 #   AGY_LINK_PATH     Symlink để gõ 'agy' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/agy)
-#   CODEX_VERSION     Phiên bản Codex CLI (vd. rust-v0.1.0; mặc định: latest)
+#   CODEX_INSTALL_URL URL script cài đặt Codex CLI chính thức (mặc định: https://chatgpt.com/codex/install.sh)
+#   CODEX_VERSION     Phiên bản Codex CLI (vd. 0.180.0 hoặc rust-v0.180.0; mặc định: latest)
 #   CODEX_INSTALL_DIR Thư mục đặt binary codex (mặc định: cùng AGY_INSTALL_DIR / ~/.local/bin của user đích)
 #   CODEX_LINK_PATH   Symlink để gõ 'codex' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/codex)
 # Chạy lại nhiều lần an toàn (idempotent). Nếu gọi qua sudo từ user thường, công cụ vẫn được cài vào HOME của user đó.
@@ -18,6 +19,7 @@ set -euo pipefail
 
 AGY_INSTALL_URL="${AGY_INSTALL_URL:-https://antigravity.google/cli/install.sh}"
 AGY_LINK_PATH="${AGY_LINK_PATH:-/usr/local/bin/agy}"
+CODEX_INSTALL_URL="${CODEX_INSTALL_URL:-https://chatgpt.com/codex/install.sh}"
 CODEX_VERSION="${CODEX_VERSION:-latest}"
 CODEX_LINK_PATH="${CODEX_LINK_PATH:-/usr/local/bin/codex}"
 SUPPORTED_ARCHS="x86_64 amd64 aarch64 arm64"
@@ -40,7 +42,7 @@ while [ "$#" -gt 0 ]; do
       HAS_EXPLICIT_ARGS=1
       ;;
     -h|--help)
-      sed -n '2,15s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+      sed -n '2,16s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
     *)
@@ -194,67 +196,51 @@ ensure_antigravity_cli() {
 # --- 3b. Codex CLI (codex) ------------------------------------------------
 ensure_codex_cli() {
   local binary_path="$CODEX_TARGET_DIR/codex"
-  local current_ver="" arch="" target_triple="" archive_name="" download_url="" tmp_dir=""
+  local standalone_current="${CODEX_HOME:-$TARGET_HOME/.codex}/packages/standalone/current"
+  local current_ver="" tmp_installer=""
 
   if [ -n "$FORCE_REINSTALL" ] && [ -f "$binary_path" ]; then
     doing "Xóa binary cũ tại $binary_path để cài lại (--force)..."
     run_as_target rm -f "$binary_path"
   fi
 
-  if [ -x "$binary_path" ]; then
+  if [ -x "$binary_path" ] && [ -e "$standalone_current" ]; then
     current_ver="$(run_as_target "$binary_path" --version 2>/dev/null | head -n 1 || true)"
   fi
 
   if [ -n "$current_ver" ]; then
-    ok "Codex CLI đã cài tại $binary_path ($current_ver)"
+    ok "Codex CLI đã cài đầy đủ tại $binary_path ($current_ver)"
     return 0
   fi
 
   if [ -n "$CHECK_ONLY" ]; then
-    todo "Codex CLI chưa cài tại $binary_path"
+    if [ -x "$binary_path" ]; then
+      todo "Codex CLI tại $binary_path thiếu gói standalone ($standalone_current); cần cài lại bằng installer chính thức"
+    else
+      todo "Codex CLI chưa cài tại $binary_path"
+    fi
     return 0
   fi
 
-  arch="$(uname -m)"
-  case "$arch" in
-    x86_64|amd64) target_triple="x86_64-unknown-linux-musl" ;;
-    aarch64|arm64) target_triple="aarch64-unknown-linux-musl" ;;
-    *)
-      echo "!! Kiến trúc CPU '$arch' chưa được hỗ trợ cho Codex CLI." >&2
-      exit 1
-      ;;
-  esac
+  doing "Tải và cài đặt Codex CLI ($CODEX_VERSION) bằng installer chính thức vào $CODEX_TARGET_DIR..."
+  tmp_installer="$(mktemp)"
+  trap 'rm -f "$tmp_installer"' RETURN
+  curl -fsSL "$CODEX_INSTALL_URL" -o "$tmp_installer"
+  chmod 0755 "$tmp_installer"
+  run_as_target env \
+    CODEX_INSTALL_DIR="$CODEX_TARGET_DIR" \
+    CODEX_RELEASE="$CODEX_VERSION" \
+    CODEX_NON_INTERACTIVE=true \
+    sh "$tmp_installer"
 
-  archive_name="codex-${target_triple}.tar.gz"
-  if [ "$CODEX_VERSION" = "latest" ]; then
-    download_url="https://github.com/openai/codex/releases/latest/download/${archive_name}"
-  else
-    download_url="https://github.com/openai/codex/releases/download/${CODEX_VERSION}/${archive_name}"
-  fi
-
-  doing "Tải và cài đặt Codex CLI ($CODEX_VERSION, $target_triple) vào $CODEX_TARGET_DIR..."
-  tmp_dir="$(mktemp -d)"
-  trap 'rm -rf "$tmp_dir"' RETURN
-  curl -fsSL "$download_url" -o "$tmp_dir/$archive_name"
-  tar -xzf "$tmp_dir/$archive_name" -C "$tmp_dir"
-
-  local extracted="$tmp_dir/codex-${target_triple}"
-  if [ ! -f "$extracted" ]; then
-    echo "!! Không tìm thấy binary '$extracted' sau khi giải nén $archive_name." >&2
-    exit 1
-  fi
-
-  run_as_target mkdir -p "$CODEX_TARGET_DIR"
-  install -m 0755 -o "$TARGET_USER" "$extracted" "$binary_path"
-
-  if [ -x "$binary_path" ]; then
+  if [ -x "$binary_path" ] && [ -e "$standalone_current" ]; then
     current_ver="$(run_as_target "$binary_path" --version 2>/dev/null | head -n 1 || true)"
   fi
   if [ -z "$current_ver" ]; then
-    echo "!! Đã cài đặt nhưng không thực thi được '$binary_path --version'." >&2
+    echo "!! Đã chạy bộ cài nhưng Codex CLI chưa đầy đủ tại $binary_path (hoặc thiếu $standalone_current)." >&2
     exit 1
   fi
-  ok "Đã cài đặt Codex CLI: $current_ver ($binary_path)"
+  ok "Đã cài đặt Codex CLI đầy đủ: $current_ver ($binary_path)"
 }
 
 # --- 4. Đảm bảo thư mục chứa CLI nằm trong PATH của shell -----------------
