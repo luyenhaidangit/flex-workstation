@@ -1,33 +1,48 @@
 #!/usr/bin/env bash
-# Cài đặt và kiểm tra bộ công cụ AI (hiện gồm: Antigravity CLI `agy`) trên máy chủ Ubuntu (x86_64 / arm64).
+# Cài đặt và kiểm tra bộ công cụ AI (Antigravity CLI `agy`, Codex CLI `codex`) trên máy chủ Ubuntu (x86_64 / arm64).
 # Cách dùng:
 #   bash scripts/server/install-ai-tools.sh            # kiểm tra, thiếu thì cài gói nền + công cụ AI và cấu hình PATH
 #   bash scripts/server/install-ai-tools.sh --check    # chỉ kiểm tra, không thay đổi gì (exit 1 nếu còn thiếu)
 #   bash scripts/server/install-ai-tools.sh --force    # xóa binary công cụ AI hiện tại và cài lại bản mới nhất
+#   bash scripts/server/install-ai-tools.sh --tool agy|codex  # chỉ kiểm tra/cài một công cụ (mặc định: cả hai)
 # Biến môi trường tùy chọn:
 #   AGY_INSTALL_DIR   Thư mục đặt binary agy (mặc định: ~/.local/bin của user đích)
 #   AGY_INSTALL_URL   URL script cài đặt Antigravity CLI chính thức (mặc định: https://antigravity.google/cli/install.sh)
 #   AGY_LINK_PATH     Symlink để gõ 'agy' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/agy)
+#   CODEX_VERSION     Phiên bản Codex CLI (vd. rust-v0.1.0; mặc định: latest)
+#   CODEX_INSTALL_DIR Thư mục đặt binary codex (mặc định: cùng AGY_INSTALL_DIR / ~/.local/bin của user đích)
+#   CODEX_LINK_PATH   Symlink để gõ 'codex' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/codex)
 # Chạy lại nhiều lần an toàn (idempotent). Nếu gọi qua sudo từ user thường, công cụ vẫn được cài vào HOME của user đó.
 
 set -euo pipefail
 
 AGY_INSTALL_URL="${AGY_INSTALL_URL:-https://antigravity.google/cli/install.sh}"
 AGY_LINK_PATH="${AGY_LINK_PATH:-/usr/local/bin/agy}"
+CODEX_VERSION="${CODEX_VERSION:-latest}"
+CODEX_LINK_PATH="${CODEX_LINK_PATH:-/usr/local/bin/codex}"
 SUPPORTED_ARCHS="x86_64 amd64 aarch64 arm64"
 
 CHECK_ONLY=""
 FORCE_REINSTALL=""
+SELECTED_TOOL="all"
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --check) CHECK_ONLY=1 ;;
     --force) FORCE_REINSTALL=1 ;;
+    --tool)
+      shift
+      if [ "$#" -eq 0 ] || [[ ! "$1" =~ ^(all|agy|codex)$ ]]; then
+        echo "!! --tool chỉ nhận all, agy hoặc codex." >&2
+        exit 2
+      fi
+      SELECTED_TOOL="$1"
+      ;;
     -h|--help)
-      sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+      sed -n '2,15s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
     *)
-      echo "!! Tham số không hợp lệ: '$1' (chỉ nhận --check, --force, --help)." >&2
+      echo "!! Tham số không hợp lệ: '$1' (chỉ nhận --check, --force, --tool, --help)." >&2
       exit 2
       ;;
   esac
@@ -53,6 +68,7 @@ if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
   exit 1
 fi
 TARGET_DIR="${AGY_INSTALL_DIR:-$TARGET_HOME/.local/bin}"
+CODEX_TARGET_DIR="${CODEX_INSTALL_DIR:-$TARGET_DIR}"
 
 run_as_target() {
   if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
@@ -150,6 +166,72 @@ ensure_antigravity_cli() {
   ok "Đã cài đặt Antigravity CLI: $current_ver ($binary_path)"
 }
 
+# --- 3b. Codex CLI (codex) ------------------------------------------------
+ensure_codex_cli() {
+  local binary_path="$CODEX_TARGET_DIR/codex"
+  local current_ver="" arch="" target_triple="" archive_name="" download_url="" tmp_dir=""
+
+  if [ -n "$FORCE_REINSTALL" ] && [ -f "$binary_path" ]; then
+    doing "Xóa binary cũ tại $binary_path để cài lại (--force)..."
+    run_as_target rm -f "$binary_path"
+  fi
+
+  if [ -x "$binary_path" ]; then
+    current_ver="$(run_as_target "$binary_path" --version 2>/dev/null | head -n 1 || true)"
+  fi
+
+  if [ -n "$current_ver" ]; then
+    ok "Codex CLI đã cài tại $binary_path ($current_ver)"
+    return 0
+  fi
+
+  if [ -n "$CHECK_ONLY" ]; then
+    todo "Codex CLI chưa cài tại $binary_path"
+    return 0
+  fi
+
+  arch="$(uname -m)"
+  case "$arch" in
+    x86_64|amd64) target_triple="x86_64-unknown-linux-musl" ;;
+    aarch64|arm64) target_triple="aarch64-unknown-linux-musl" ;;
+    *)
+      echo "!! Kiến trúc CPU '$arch' chưa được hỗ trợ cho Codex CLI." >&2
+      exit 1
+      ;;
+  esac
+
+  archive_name="codex-${target_triple}.tar.gz"
+  if [ "$CODEX_VERSION" = "latest" ]; then
+    download_url="https://github.com/openai/codex/releases/latest/download/${archive_name}"
+  else
+    download_url="https://github.com/openai/codex/releases/download/${CODEX_VERSION}/${archive_name}"
+  fi
+
+  doing "Tải và cài đặt Codex CLI ($CODEX_VERSION, $target_triple) vào $CODEX_TARGET_DIR..."
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf "$tmp_dir"' RETURN
+  curl -fsSL "$download_url" -o "$tmp_dir/$archive_name"
+  tar -xzf "$tmp_dir/$archive_name" -C "$tmp_dir"
+
+  local extracted="$tmp_dir/codex-${target_triple}"
+  if [ ! -f "$extracted" ]; then
+    echo "!! Không tìm thấy binary '$extracted' sau khi giải nén $archive_name." >&2
+    exit 1
+  fi
+
+  run_as_target mkdir -p "$CODEX_TARGET_DIR"
+  install -m 0755 -o "$TARGET_USER" "$extracted" "$binary_path"
+
+  if [ -x "$binary_path" ]; then
+    current_ver="$(run_as_target "$binary_path" --version 2>/dev/null | head -n 1 || true)"
+  fi
+  if [ -z "$current_ver" ]; then
+    echo "!! Đã cài đặt nhưng không thực thi được '$binary_path --version'." >&2
+    exit 1
+  fi
+  ok "Đã cài đặt Codex CLI: $current_ver ($binary_path)"
+}
+
 # --- 4. Đảm bảo thư mục chứa CLI nằm trong PATH của shell -----------------
 ensure_user_path() {
   local bashrc="$TARGET_HOME/.bashrc"
@@ -176,29 +258,37 @@ ensure_user_path() {
   fi
 }
 
-# --- 5. Liên kết agy vào /usr/local/bin: phiên shell đang mở gõ 'agy' được ngay, không cần source ---
+# --- 5. Liên kết CLI vào /usr/local/bin: phiên shell đang mở gõ được ngay, không cần source ---
 # Một script con không đổi được PATH của shell cha, nhưng /usr/local/bin vốn đã nằm trong PATH của mọi phiên.
 ensure_global_link() {
-  local binary_path="$TARGET_DIR/agy"
+  local binary_path="$1"
+  local link_path="$2"
+  local label="$3"
   [ -x "$binary_path" ] || return 0
 
-  if [ -L "$AGY_LINK_PATH" ] && [ "$(readlink "$AGY_LINK_PATH")" = "$binary_path" ]; then
-    ok "Đã có liên kết $AGY_LINK_PATH -> $binary_path"
-  elif [ -e "$AGY_LINK_PATH" ] && [ ! -L "$AGY_LINK_PATH" ]; then
-    echo "[CẢNH BÁO] $AGY_LINK_PATH đã tồn tại và không phải symlink; giữ nguyên, không ghi đè." >&2
+  if [ -L "$link_path" ] && [ "$(readlink "$link_path")" = "$binary_path" ]; then
+    ok "Đã có liên kết $link_path -> $binary_path"
+  elif [ -e "$link_path" ] && [ ! -L "$link_path" ]; then
+    echo "[CẢNH BÁO] $link_path đã tồn tại và không phải symlink; giữ nguyên, không ghi đè." >&2
   elif [ -n "$CHECK_ONLY" ]; then
-    todo "Chưa có liên kết $AGY_LINK_PATH -> $binary_path"
+    todo "Chưa có liên kết $link_path -> $binary_path"
   else
-    doing "Tạo liên kết $AGY_LINK_PATH -> $binary_path..."
-    $SUDO ln -sfn "$binary_path" "$AGY_LINK_PATH"
-    ok "Đã tạo liên kết $AGY_LINK_PATH (gõ 'agy' dùng được ngay, không cần source)"
+    doing "Tạo liên kết $link_path -> $binary_path..."
+    $SUDO ln -sfn "$binary_path" "$link_path"
+    ok "Đã tạo liên kết $link_path (gõ '$label' dùng được ngay, không cần source)"
   fi
 }
 
 check_platform
 ensure_base_packages
-ensure_antigravity_cli
-ensure_global_link
+if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "agy" ]; then
+  ensure_antigravity_cli
+  ensure_global_link "$TARGET_DIR/agy" "$AGY_LINK_PATH" "agy"
+fi
+if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "codex" ]; then
+  ensure_codex_cli
+  ensure_global_link "$CODEX_TARGET_DIR/codex" "$CODEX_LINK_PATH" "codex"
+fi
 ensure_user_path
 
 # --- Kết quả & hướng dẫn đăng nhập trên server ----------------------------
@@ -213,11 +303,24 @@ if [ -n "$CHECK_ONLY" ]; then
   exit 0
 fi
 
-if ! command -v agy >/dev/null 2>&1; then
+if { [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "agy" ]; } && ! command -v agy >/dev/null 2>&1; then
   echo ">> Phiên shell đang mở chưa nhận 'agy'. Chạy lệnh sau (hoặc mở phiên SSH mới) rồi mới gõ 'agy':"
   echo "   source ~/.bashrc"
 fi
-echo
-echo ">> Đăng nhập Antigravity CLI lần đầu trên Ubuntu server (SSH không có trình duyệt):"
-echo "   - Cách 1 (Google OAuth từ xa): chạy 'agy', mở URL in ra trên trình duyệt máy cá nhân rồi dán mã xác thực vào terminal."
-echo "   - Cách 2 (Gemini API Key): ghi '{\"modelProvider\":\"gemini\"}' vào ~/.gemini/antigravity-cli/settings.json và export GEMINI_API_KEY='<key>'."
+if { [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "codex" ]; } && ! command -v codex >/dev/null 2>&1; then
+  echo ">> Phiên shell đang mở chưa nhận 'codex'. Chạy lệnh sau (hoặc mở phiên SSH mới) rồi mới gõ 'codex':"
+  echo "   source ~/.bashrc"
+fi
+if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "agy" ]; then
+  echo
+  echo ">> Đăng nhập Antigravity CLI lần đầu trên Ubuntu server (SSH không có trình duyệt):"
+  echo "   - Cách 1 (Google OAuth từ xa): chạy 'agy', mở URL in ra trên trình duyệt máy cá nhân rồi dán mã xác thực vào terminal."
+  echo "   - Cách 2 (Gemini API Key): ghi '{\"modelProvider\":\"gemini\"}' vào ~/.gemini/antigravity-cli/settings.json và export GEMINI_API_KEY='<key>'."
+fi
+if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "codex" ]; then
+  echo
+  echo ">> Đăng nhập & sử dụng Codex CLI lần đầu trên Ubuntu server (SSH không có trình duyệt):"
+  echo "   - Cách 1 (ChatGPT Plus/Pro/Team): chạy 'codex login --device-auth', mở URL và nhập mã trên trình duyệt máy cá nhân."
+  echo "   - Cách 2 (OpenAI API Key): chạy 'printenv OPENAI_API_KEY | codex login --with-api-key' hoặc export OPENAI_API_KEY='<key>'."
+  echo "   - Chạy tại thư mục gốc workspace để nạp AGENTS.md và .agents/skills/: 'cd ~/flex-workstation && codex'."
+fi
