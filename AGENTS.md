@@ -43,6 +43,7 @@
 - Định nghĩa tiêu chí thành công rõ ràng trước khi bắt đầu thực hiện.
 - Biến yêu cầu mơ hồ thành goal có thể verify: "thêm validation" → "test case X phải pass". Tiêu chí yếu ("làm cho nó chạy") cần hỏi lại trước khi bắt đầu.
 - Sau mỗi yêu cầu đã hoàn thành, rà soát nhanh diễn biến để tìm điểm context gây sai lệch hoặc thiếu sót; chỉ đề xuất cải tiến cụ thể khi có bằng chứng, không tự sửa context ngoài phạm vi được yêu cầu.
+- Khi người dùng yêu cầu **"cải tiến context"**, rà soát và cập nhật trọn bộ harness liên quan: `AGENTS.md`/`CLAUDE.md`/`.claude/rules/` của các repo bị ảnh hưởng, skill dùng chung (`.agents/skills/`), tài liệu vận hành (`docs/`/`README.md`), `BACKLOG.md` (nếu có mục hoãn) và validator/test tự động; vẫn hỏi trước khi sửa `workstation.json` hoặc `.claude/settings.json`.
 
 ## Skill routing bắt buộc
 
@@ -128,6 +129,8 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 
 ```text
 README.md
+TASKS.md
+BACKLOG.md
 core/setup/onboarding.md
 core/architecture/system-map.md
 core/speckit/workflow.md

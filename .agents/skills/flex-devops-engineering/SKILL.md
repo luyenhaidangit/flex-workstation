@@ -307,6 +307,8 @@ Conversion order and rules:
   to make a pipeline green.
 - Serialize deployments or migrations that cannot run concurrently.
 - Record deployed version/digest and retain a known-good rollback artifact.
+- For multi-repo CI pipelines triggered externally (e.g., GitHub Actions → Jenkins), pass `TRIGGER_REPO` and `TRIGGER_COMMIT` via `buildWithParameters`, check out the exact triggering commit SHA when provided, and record every checked-out repository commit plus base image digest in release metadata (e.g., `release.json`).
+- When renaming a Jenkins folder for UI display, prefer setting `displayName(...)` in Job DSL instead of changing the internal folder name/URL so build history, webhooks, and `copyArtifacts` paths remain intact.
 - Keep deploy logic with the repo: short commands inline, anything with branching or
   backup in a committed script. Never treat a script that exists only on the server as
   the source of truth. CI builds and pushes; deploy is a separate step. Read
