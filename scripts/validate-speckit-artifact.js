@@ -7,6 +7,11 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+
+const STAGES = ['specify', 'plan', 'tasks', 'implement', 'converge'];
+// Bracket tokens in templates that are real syntax, not placeholders to fill in.
+const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
 
 function stripCodeFences(markdown) {
   return markdown.replace(/```[\s\S]*?```/g, '');
@@ -124,10 +129,43 @@ function getKnownChildRepos(repoRoot) {
   }
 }
 
+function stripNonContent(markdown) {
+  return stripCodeFences(markdown.replace(/<!--[\s\S]*?-->/g, '')).replace(/`[^`\n]*`/g, '');
+}
+
+function findUnfilledPlaceholders(text, repoRoot, templateName) {
+  const template = ['overrides', '.']
+    .map((dir) => path.join(repoRoot, '.specify', 'templates', dir, `${templateName}.md`))
+    .find((file) => fs.existsSync(file));
+  if (!template) return [];
+  const tokens = stripNonContent(fs.readFileSync(template, 'utf8')).match(/\[[^[\]\n]+\](?!\()/g) || [];
+  const content = stripNonContent(text);
+  return [...new Set(tokens)].filter((token) => !TEMPLATE_SYNTAX.test(token) && content.includes(token));
+}
+
+// Fingerprint of the spec sections that invalidate a plan when they change.
+function getBusinessHash(specText) {
+  const sections = [3, 5, 7, 8, 9, 15]
+    .map((n) => extractSection(specText, new RegExp(`^${n}\\.`)) || '')
+    .join('\n');
+  return crypto.createHash('sha1').update(sections.replace(/\s+/g, ' ')).digest('hex').slice(0, 12);
+}
+
 function validateStage(paths, stage, options = {}) {
   const errors = [];
   const warnings = [];
   const info = { ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL, stage };
+  const checkPlaceholders = (label, text, templateName) => {
+    for (const token of findUnfilledPlaceholders(text, paths.REPO_ROOT, templateName)) {
+      const message = `${label} still contains unfilled template placeholder: ${token}`;
+      if (!errors.some((e) => e.endsWith(token))) errors.push(message);
+    }
+  };
+
+  if (!STAGES.includes(stage)) {
+    errors.push(`Unknown stage "${stage}". Use one of: ${STAGES.join(', ')}.`);
+    return { ok: false, errors, warnings, info };
+  }
 
   if (!fs.existsSync(paths.FEATURE_SPEC)) {
     errors.push(`spec.md not found at ${paths.FEATURE_SPEC}. Run /speckit-specify first.`);
@@ -155,6 +193,7 @@ function validateStage(paths, stage, options = {}) {
         errors.push(`spec.md still contains unfilled template token: ${token}`);
       }
     }
+    checkPlaceholders('spec.md', specText, 'spec-template');
     if (!/^(Full|Compact)\b/i.test(info.specMode)) {
       warnings.push(`spec.md **Chế độ Spec** should be "Compact" or "Full" (found "${info.specMode}").`);
     }
@@ -183,13 +222,20 @@ function validateStage(paths, stage, options = {}) {
 
   if (stage === 'plan' || stage === 'tasks' || stage === 'implement' || stage === 'converge') {
     if (isDocBizPending(docBizStatus)) {
-      errors.push(`Documentation Impact Gate in spec.md §20 is "${docBizStatus}". Run /speckit-docbiz before planning or downstream steps.`);
+      // Specs written before §20 existed only get a warning from the command gates.
+      const sink = options.allowLegacyDocBiz && docBizStatus === 'MISSING' ? warnings : errors;
+      sink.push(`Documentation Impact Gate in spec.md §20 is "${docBizStatus}". Run /speckit-docbiz before planning or downstream steps.`);
     }
     if (!fs.existsSync(paths.IMPL_PLAN)) {
       errors.push(`plan.md not found at ${paths.IMPL_PLAN}. Run /speckit-plan first.`);
       return { ok: errors.length === 0, errors, warnings, info };
     }
     const planText = fs.readFileSync(paths.IMPL_PLAN, 'utf8');
+    const planned = planText.match(/<!-- spec-business-hash: ([0-9a-f]+) -->/);
+    if (planned && planned[1] !== getBusinessHash(specText)) {
+      warnings.push('spec.md §3/§5/§7/§8/§9/§15 đã đổi sau khi lập plan. Chạy lại /speckit-plan nếu thay đổi ảnh hưởng thiết kế.');
+    }
+    checkPlaceholders('plan.md', planText, 'plan-template');
     const cleanedPlan = stripCodeFences(planText);
     for (const token of ['[TÍNH NĂNG]', '[NNNNNN-ten-tinh-nang]', '[NGÀY]', '[Full / Compact]']) {
       if (cleanedPlan.includes(token)) {
@@ -228,6 +274,8 @@ function validateStage(paths, stage, options = {}) {
         errors.push(`tasks.md still contains template/example placeholder: ${token}`);
       }
     }
+
+    checkPlaceholders('tasks.md', stripChecklistSection(tasksText), 'tasks-template');
 
     const cleanedTasks = stripChecklistSection(stripCodeFences(tasksText));
     const taskLines = cleanedTasks.split(/\r?\n/).filter((l) => /^\s*-\s*\[[ xX]\]\s+T\d{3,}\b/.test(l));
@@ -275,6 +323,9 @@ function validateStage(paths, stage, options = {}) {
   }
 
   if (stage === 'converge' && options.verifyClosed) {
+    for (const c of info.checklists.filter((item) => item.status !== 'PASS')) {
+      errors.push(`Cannot close feature: checklists/${c.file} has ${c.incomplete} unchecked and ${c.uninspectedCount} uninspected item(s).`);
+    }
     if (info.taskCounts && info.taskCounts.incomplete > 0) {
       errors.push(`Cannot close feature: ${info.taskCounts.incomplete} task(s) remain unchecked in tasks.md.`);
     }
@@ -302,5 +353,6 @@ module.exports = {
   extractSection,
   getDocBizStatus,
   isDocBizPending,
+  getBusinessHash,
   validateStage,
 };

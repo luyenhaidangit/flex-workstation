@@ -23,6 +23,7 @@ const {
   extractSection,
   getDocBizStatus,
   isDocBizPending,
+  getBusinessHash,
   validateStage,
 } = require('./validate-speckit-artifact');
 
@@ -147,7 +148,8 @@ function resolveFeaturePaths(options = {}) {
     throw new Error('Feature directory not found. Pass --feature <id>, set SPECIFY_FEATURE_DIRECTORY, or run /speckit-specify first.');
   }
 
-  if (options.pin) saveFeaturePointer(LOCAL_FEATURE_FILE, featureDir);
+  const pin = options.pin || (options.pinExplicit && source === 'arg');
+  if (pin && fs.existsSync(path.join(featureDir, 'spec.md'))) saveFeaturePointer(LOCAL_FEATURE_FILE, featureDir);
   if (options.updateShared) saveFeaturePointer(SHARED_FEATURE_FILE, featureDir);
 
   const branch = process.env.SPECIFY_FEATURE || path.basename(featureDir);
@@ -351,6 +353,20 @@ function outputResult(data, asJson) {
   }
 }
 
+// Stops the command on gate errors; returns the warnings for the caller to report.
+function enforceGate(paths, stage) {
+  const res = validateStage(paths, stage, { allowLegacyDocBiz: true });
+  if (!res.ok) throw new Error(res.errors.join('\nERROR: '));
+  return res.warnings;
+}
+
+function stampBusinessHash(planFile, specText) {
+  const marker = `<!-- spec-business-hash: ${getBusinessHash(specText)} -->`;
+  const plan = fs.readFileSync(planFile, 'utf8');
+  const pattern = /<!-- spec-business-hash: [0-9a-f]+ -->/;
+  fs.writeFileSync(planFile, pattern.test(plan) ? plan.replace(pattern, marker) : `${plan.trimEnd()}\n\n${marker}\n`, 'utf8');
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const sub = args._[0];
@@ -381,7 +397,7 @@ function main() {
       const today = getTodayIsoDate();
 
       if (args.feature) {
-        const paths = resolveFeaturePaths({ feature: args.feature, pin: true, updateShared: true });
+        const paths = resolveFeaturePaths({ feature: args.feature, pin: true });
         if (!fs.existsSync(paths.FEATURE_SPEC)) {
           throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Remove --feature to create a new feature.`);
         }
@@ -458,7 +474,6 @@ function main() {
       fs.writeFileSync(reqFile, reqContent, 'utf8');
 
       saveFeaturePointer(LOCAL_FEATURE_FILE, featureDir);
-      saveFeaturePointer(SHARED_FEATURE_FILE, featureDir);
 
       outputResult(
         {
@@ -484,6 +499,7 @@ function main() {
       const paths = resolveFeaturePaths({
         feature: args.feature,
         pin: Boolean(args.pin),
+        pinExplicit: true,
         includeTasks: Boolean(args['include-tasks']),
       });
       const hooks = args.stage ? loadExtensionHooks(args.stage) : undefined;
@@ -511,8 +527,10 @@ function main() {
       if (args['require-tasks'] && !fs.existsSync(paths.TASKS)) {
         throw new Error(`tasks.md not found in ${paths.FEATURE_DIR}. Run /speckit-tasks first.`);
       }
+      const warnings = args.stage === 'implement' ? enforceGate(paths, 'tasks') : [];
       const payload = {
         ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
+        WARNINGS: warnings,
         FEATURE_DIR: paths.FEATURE_DIR,
         FEATURE_SPEC: paths.FEATURE_SPEC,
         IMPL_PLAN: paths.IMPL_PLAN,
@@ -527,7 +545,7 @@ function main() {
     }
 
     if (sub === 'setup-plan') {
-      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin) });
+      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin), pinExplicit: true });
       if (!fs.existsSync(paths.FEATURE_SPEC)) {
         throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Run /speckit-specify first.`);
       }
@@ -545,6 +563,7 @@ function main() {
         fs.copyFileSync(tpl, paths.IMPL_PLAN);
         copiedTemplate = true;
       }
+      stampBusinessHash(paths.IMPL_PLAN, specText);
       const trackMatch = specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i);
       outputResult(
         {
@@ -566,7 +585,7 @@ function main() {
     }
 
     if (sub === 'setup-tasks') {
-      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin) });
+      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin), pinExplicit: true });
       if (!fs.existsSync(paths.FEATURE_SPEC)) {
         throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Run /speckit-specify first.`);
       }
@@ -575,6 +594,7 @@ function main() {
       }
       const tpl = resolveTemplate('tasks-template');
       if (!tpl) throw new Error('tasks-template.md not found under .specify/templates/.');
+      const warnings = enforceGate(paths, 'plan');
       const planText = fs.readFileSync(paths.IMPL_PLAN, 'utf8');
       const readinessSec = extractSection(planText, /^Checklist sẵn sàng cho/i);
       const readiness = readinessSec ? countCheckboxes(readinessSec) : { total: 0, completed: 0, incomplete: 0, incompleteItems: [] };
@@ -585,6 +605,7 @@ function main() {
           TASKS_TEMPLATE: tpl,
           AVAILABLE_DOCS: paths.AVAILABLE_DOCS,
           PLAN_READINESS: readiness,
+          WARNINGS: warnings,
           HOOKS: loadExtensionHooks('tasks'),
         },
         asJson

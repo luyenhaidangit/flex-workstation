@@ -31,7 +31,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Outline
 
-1. **Setup**: Run `node scripts/speckit-cli.js setup-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `TASKS_TEMPLATE`, `AVAILABLE_DOCS`, and `PLAN_READINESS`.
+1. **Setup**: Run `node scripts/speckit-cli.js setup-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `TASKS_TEMPLATE`, `AVAILABLE_DOCS`, and `PLAN_READINESS`. If the command exits non-zero, stop, show its errors and name the command that fixes them. Show every entry of `WARNINGS` to the user before generating tasks.
 
 2. **Load design documents & rules**:
    - Read `.agents/skills/speckit-tasks/references/task-generation-rules.md` for atomic task sizing, Foundational scope boundaries, `[P]` file-conflict handling, Data/Migration safety, Contract rules, and multi-clause requirement coverage.

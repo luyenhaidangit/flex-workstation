@@ -81,8 +81,8 @@ flowchart TD
 Thứ tự ưu tiên xác định thư mục feature trên cả Windows lẫn Linux Cloud container:
 1. Tham số trực tiếp trong lệnh/CLI: `--feature <id-hoặc-slug>` (ví dụ `/speckit-plan 000042` hoặc `node scripts/speckit-cli.js setup-plan --feature 42 --json`).
 2. Biến môi trường `SPECIFY_FEATURE_DIRECTORY` (chỉ có hiệu lực trong phiên shell đó, **không ghi đè** vào `.specify/feature.json`).
-3. `.specify/feature.local.json` (đã gitignore — dùng `--pin` để ghim cục bộ cho máy cá nhân mà không làm bẩn `git status`).
-4. `.specify/feature.json` (fallback chung của Spec Kit).
+3. `.specify/feature.local.json` (đã gitignore — mọi lệnh Speckit gọi kèm `--feature` tự ghim vào đây khi feature có `spec.md`; `paths` và `validate` không ghim, trừ `paths --pin`).
+4. `.specify/feature.json` (fallback chung của Spec Kit; lệnh Speckit không tự ghi vào file này).
 
 Các lệnh kiểm tra tĩnh tự động (chạy <50ms, thay thế việc LLM đếm checkbox/placeholder bằng mắt):
 ```bash
@@ -91,10 +91,11 @@ node scripts/speckit-cli.js validate --feature <id> --stage specify|plan|tasks|i
 
 ### Tránh tạo trùng `short-name` khi chạy lại `/speckit-specify`
 - `/speckit-specify` dùng `node scripts/speckit-cli.js setup-specify --short-name <slug> --mode <Compact|Full> --json` (đa nền tảng Windows/Linux): tự dò trùng `specs/*-<short-name>` trước khi tạo thư mục hoặc chạy `HOOKS.before`, rồi hỏi người dùng chọn **cập nhật spec hiện có** hoặc **tạo feature mới**.
-- Khi cập nhật spec hiện có (`--feature <selected>`), `checklists/requirements.md` được giữ nguyên lịch sử review/ngoại lệ và chỉ đánh giá lại các mục `CHK###`; đồng thời cả `.specify/feature.local.json` và `.specify/feature.json` đều được đồng bộ.
+- Khi cập nhật spec hiện có (`--feature <selected>`), `checklists/requirements.md` được giữ nguyên lịch sử review/ngoại lệ và chỉ đánh giá lại các mục `CHK###`; đồng thời `.specify/feature.local.json` được ghim vào feature đó.
 
 ### Documentation Impact Gate (`speckit-docbiz`) & Repo Scope Gate (`repos.md`)
 - Sau lần sửa cuối của `spec.md` và trước `speckit-plan`, bắt buộc chạy `speckit-docbiz` để điền `spec.md` §20 (`setup-plan` sẽ chặn tự động nếu §20 còn `CHƯA ĐÁNH GIÁ` hoặc `CẦN ĐÁNH GIÁ LẠI`).
+- `setup-tasks` và `check-prereqs --stage implement` cũng chạy `validate` và dừng khi có lỗi (gate §20 cũ, còn placeholder của template...). Spec cũ chưa có §20 chỉ bị cảnh báo. `setup-plan` ghi dấu vân tay §3/§5/§7/§8/§9/§15 vào cuối `plan.md`; nếu các mục này đổi sau đó, các lệnh sau sẽ cảnh báo trong `WARNINGS`.
 - Khi `/speckit-specify` (chế độ cập nhật) hoặc `/speckit-clarify` sửa các mục nghiệp vụ trọng yếu (`§3`, `§5`, `§7`, `§8`, `§9`, `§15`) trên spec đã từng đánh giá §20, agent đặt lại `§20 **Trạng thái**` thành `CẦN ĐÁNH GIÁ LẠI` để tránh gate bị stale.
 - `/speckit-clarify` ưu tiên gom tối đa 3–5 câu hỏi độc lập vào một lượt interactive picker (khi runtime hỗ trợ) và ghi `spec.md` theo batch; chỉ hỏi tuần tự 1 câu/lượt khi câu sau phụ thuộc câu trước hoặc runtime không có picker.
 - Ngay đầu `/speckit-plan`, nếu feature chạm bất kỳ sub-repo nào trong `workstation.json` mà chưa có `specs/<id>/repos.md`, agent bắt buộc chạy `flex-repo-scope` để khởi tạo `repos.md` (`Edit`/`Read`/`Skip`).

@@ -353,3 +353,108 @@ test('pre-commit hook auto-marks new .sh files 100755 on core.fileMode=false and
     fs.rmSync(tmpRepo, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// 7. speckit-cli.js gates, placeholder detection & feature pointer
+// ---------------------------------------------------------------------------
+function speckitSandbox(t) {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speckit-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', '.specify/templates']) {
+    fs.cpSync(path.join(REPO_ROOT, rel), path.join(dir, rel), { recursive: true });
+  }
+  const file = (...parts) => path.join(dir, ...parts);
+  const cli = (...args) => spawnSync(process.execPath, [file('scripts', 'speckit-cli.js'), ...args], { cwd: dir, encoding: 'utf8' });
+  const read = (rel) => fs.readFileSync(file(rel), 'utf8');
+  const write = (rel, text) => {
+    fs.mkdirSync(path.dirname(file(rel)), { recursive: true });
+    fs.writeFileSync(file(rel), text);
+  };
+  return { dir, file, cli, read, write };
+}
+
+const specDoc = (docBiz = 'KHÔNG CẦN CẬP NHẬT', business = 'Luồng cũ') => [
+  '# Đặc tả', '**Chế độ Spec**: Compact', '**Trạng thái**: Hoàn thành', '**Ngày reconcile cuối**: 2026-01-01 — không đổi',
+  '## 7. Yêu cầu chức năng', business,
+  '## 20. Đánh giá tác động tài liệu nghiệp vụ', `- **Trạng thái**: ${docBiz}`, '',
+].join('\n');
+const tasksDoc = '# Tasks\n\n## Phase 1\n\n- [x] T001 Sửa `a.js`\n';
+
+function seedFeature(sb, name, { docBiz, tasks = true } = {}) {
+  sb.write(`specs/${name}/spec.md`, specDoc(docBiz));
+  sb.write(`specs/${name}/plan.md`, '# Plan\n');
+  if (tasks) sb.write(`specs/${name}/tasks.md`, tasksDoc);
+}
+
+test('speckit-cli blocks tasks and implement while the documentation gate is stale', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a', { docBiz: 'CẦN ĐÁNH GIÁ LẠI' });
+  for (const args of [['setup-tasks'], ['check-prereqs', '--stage', 'implement', '--require-tasks']]) {
+    const res = sb.cli(...args, '--feature', '000001-a', '--json');
+    assert.notEqual(res.status, 0, `${args.join(' ')} must fail`);
+    assert.match(res.stderr, /CẦN ĐÁNH GIÁ LẠI/);
+  }
+});
+
+test('speckit-cli only warns for legacy specs without the documentation gate section', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', '# Đặc tả cũ\n');
+  const res = sb.cli('setup-tasks', '--feature', '000001-a', '--json');
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(JSON.parse(res.stdout).WARNINGS.join(), /§20/);
+});
+
+test('speckit-cli warns when business sections of spec.md changed after planning', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  fs.rmSync(sb.file('specs/000001-a/plan.md'));
+  assert.equal(sb.cli('setup-plan', '--feature', '000001-a').status, 0);
+  const marker = sb.read('specs/000001-a/plan.md').match(/<!-- spec-business-hash: \w+ -->/)[0];
+  sb.write('specs/000001-a/plan.md', `# Plan đã điền\n${marker}\n`);
+  const warnings =() => JSON.parse(sb.cli('setup-tasks', '--feature', '000001-a', '--json').stdout).WARNINGS.join();
+  assert.doesNotMatch(warnings(), /sau khi lập plan/);
+  sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
+  assert.match(warnings(), /sau khi lập plan/);
+});
+
+test('validate rejects unfilled template placeholders in spec.md and plan.md', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/checklists/requirements.md', '- [x] CHK001 `[Status: Pass]` ok\n');
+  sb.write('specs/000001-a/spec.md', `${specDoc()}- **MT-001**: [Kết quả cụ thể thứ 2 — nếu có]\n`);
+  sb.write('specs/000001-a/plan.md', '| DEC-001 | [Vấn đề kỹ thuật 1] |\n');
+  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'specify').stderr, /Kết quả cụ thể thứ 2/);
+  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan').stderr, /Vấn đề kỹ thuật 1/);
+});
+
+test('validate refuses to close a feature with an incomplete checklist and rejects unknown stages', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/checklists/requirements.md', '- [ ] CHK001 `[Status: Chưa kiểm]` x\n');
+  const closed = sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--verify-closed');
+  assert.equal(closed.status, 1);
+  assert.match(closed.stderr, /requirements\.md/);
+  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'foo').status, 1);
+});
+
+test('speckit-cli pins an explicit feature locally and never rewrites the shared pointer', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  seedFeature(sb, '000002-b');
+  const local = () => JSON.parse(sb.read('.specify/feature.local.json')).feature_directory;
+
+  assert.equal(sb.cli('setup-plan', '--feature', '000001-a').status, 0);
+  assert.equal(local(), 'specs/000001-a');
+  assert.equal(JSON.parse(sb.cli('setup-tasks', '--json').stdout).ACTIVE_FEATURE_DIRECTORY, 'specs/000001-a');
+
+  assert.equal(sb.cli('setup-specify', '--feature', '999').status, 1);
+  assert.equal(local(), 'specs/000001-a', 'a feature without spec.md must not be pinned');
+
+  assert.equal(sb.cli('setup-specify', '--short-name', 'c', '--mode', 'Compact').status, 0);
+  assert.equal(local(), 'specs/000003-c');
+  assert.equal(sb.cli('setup-specify', '--feature', '000002-b').status, 0);
+  assert.equal(local(), 'specs/000002-b');
+  assert.equal(fs.existsSync(sb.file('.specify/feature.json')), false);
+});

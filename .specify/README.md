@@ -20,7 +20,7 @@ cập nhật section của tài liệu hiện hữu khi có tác động nghiệ
 | `memory/constitution.md` | Nguyên tắc cốt lõi, gate chất lượng, Definition of Done — nguồn ưu tiên cao nhất khi có mâu thuẫn giữa các artifact |
 | `templates/` | Template runtime mà Speckit dùng để sinh `spec.md`, `plan.md`, `tasks.md`, `checklist`, `requirements.md`, `constitution.md` |
 | `workflows/workflow-registry.json` | Registry lệnh Speckit đã cài; `speckit` trong đây là shortcut legacy, không phải workflow chuẩn |
-| `feature.json` | Con trỏ tới feature đang active (khi làm song song nhiều feature, ưu tiên biến môi trường `SPECIFY_FEATURE_DIRECTORY` thay vì tin file này) |
+| `feature.local.json`, `feature.json` | Con trỏ tới feature đang active. `feature.local.json` (gitignored, lệnh Speckit tự ghim) được ưu tiên hơn `feature.json` (fallback dùng chung, không tự ghi) |
 | `extensions.yml`, `integration.json`, `init-options.json`, `integrations/` | Cấu hình cài đặt/hook của Speckit, không cần sửa tay trừ khi thêm hook mới |
 
 ## Không sửa ở đây nếu...

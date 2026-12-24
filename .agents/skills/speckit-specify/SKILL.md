@@ -47,7 +47,7 @@ Given that feature description, do this:
        - If 1 match: **"Đã có spec `<match>` cùng short-name `<short-name>`. Bạn muốn cập nhật spec hiện có hay tạo feature mới?"**
        - If multiple matches: list `MATCHES` and ask the user to choose one directory to update or create a feature mới.
        - After the user answers:
-         - **Cập nhật spec hiện có**: run `node scripts/speckit-cli.js setup-specify --feature "<selected>" --json` (preserves existing `spec.md` and `checklists/requirements.md`, and pins both `.specify/feature.local.json` and `.specify/feature.json`).
+         - **Cập nhật spec hiện có**: run `node scripts/speckit-cli.js setup-specify --feature "<selected>" --json` (preserves existing `spec.md` and `checklists/requirements.md`, and pins `.specify/feature.local.json`).
          - **Tạo feature mới**: run `node scripts/speckit-cli.js setup-specify --short-name "<short-name>" --mode "<Compact|Full>" --allow-duplicate --json`.
      - **`CREATED` / `UPDATED_EXISTING`**: Parse `ACTIVE_FEATURE_DIRECTORY`, `FEATURE_DIR`, `FEATURE_SPEC`, `REQUIREMENTS_CHECKLIST`, `REQUIREMENTS_EXISTS`, `DEPRECATED_WARNING`, and `HOOKS`. If `DEPRECATED_WARNING` is non-null, emit a one-line warning.
    - Now dispatch `HOOKS.before` if non-empty (passing `GIT_BRANCH_NAME` if explicitly provided by the user). The spec directory and file are always created by this command, never by a hook; branch name and spec directory name are independent.
