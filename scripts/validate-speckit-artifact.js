@@ -83,6 +83,7 @@ function scanChecklists(checklistsDir) {
       completed: counts.completed,
       incomplete: counts.incomplete,
       uninspectedCount,
+      openIds: counts.incompleteItems.map((item) => (item.match(/\bCHK\d+\b/) || [])[0]).filter(Boolean),
       status: counts.incomplete === 0 && uninspectedCount === 0 ? 'PASS' : 'FAIL',
     };
   });
@@ -200,6 +201,15 @@ function findOpenQuestions(specText) {
   ];
 }
 
+function getChecklistBlockers(paths) {
+  const requirements = scanChecklists(paths.CHECKLISTS_DIR).find((c) => c.file === 'requirements.md');
+  if (!requirements || requirements.status === 'PASS') return [];
+  const ids = requirements.openIds.length > 0 ? ` (${requirements.openIds.join(', ')})` : '';
+  return [
+    `checklists/requirements.md còn ${requirements.incomplete} mục chưa đạt${ids}, ${requirements.uninspectedCount} mục chưa kiểm. Chạy /speckit-clarify nếu do câu hỏi mở, /speckit-specify để sửa spec, hoặc ghi ngoại lệ được phê duyệt.`,
+  ];
+}
+
 // Reasons a spec is not ready for planning. Specs without a requirements checklist
 // predate it and are not blocked here.
 function getSpecBlockers(paths, specText) {
@@ -208,13 +218,7 @@ function getSpecBlockers(paths, specText) {
   if (questions.length > 0) {
     blockers.push(`spec.md còn ${questions.length} câu hỏi chưa làm rõ: ${questions.join('; ')}. Chạy /speckit-clarify.`);
   }
-  const requirements = scanChecklists(paths.CHECKLISTS_DIR).find((c) => c.file === 'requirements.md');
-  if (requirements && requirements.status !== 'PASS') {
-    blockers.push(
-      `checklists/requirements.md còn ${requirements.incomplete} mục chưa đạt, ${requirements.uninspectedCount} mục chưa kiểm. Chạy /speckit-specify để sửa spec, hoặc ghi ngoại lệ được phê duyệt.`
-    );
-  }
-  return blockers;
+  return [...blockers, ...getChecklistBlockers(paths)];
 }
 
 function validateStage(paths, stage, options = {}) {
@@ -295,11 +299,7 @@ function validateStage(paths, stage, options = {}) {
     if (!fs.existsSync(reqChecklist)) {
       errors.push('Missing mandatory checklists/requirements.md.');
     } else {
-      const reqContent = fs.readFileSync(reqChecklist, 'utf8');
-      const uninspected = (stripCodeFences(reqContent).match(/\[Status:\s*Chưa kiểm\]/gi) || []).length;
-      if (uninspected > 0) {
-        errors.push(`checklists/requirements.md still has ${uninspected} item(s) with [Status: Chưa kiểm]. Evaluate every CHK### item.`);
-      }
+      errors.push(...getChecklistBlockers(paths));
     }
     info.suggestedNextStep = clarifications.length > 0 ? '/speckit-clarify' : '/speckit-plan';
   }

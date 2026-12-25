@@ -12,6 +12,7 @@
 //   node scripts/speckit-cli.js setup-tasks [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js validate [--feature <ref>] --stage <specify|plan|tasks|implement|converge> [--stamp] [--pre-close|--verify-closed] [--json]
 //   node scripts/speckit-cli.js converge-state [--feature <ref>] [--save] [--json]
+//   node scripts/speckit-cli.js archive --feature <ref> --reason <text> [--json]
 //   node scripts/speckit-cli.js status [--all] [--ops] [--feature <ref>] [--json]
 
 'use strict';
@@ -30,9 +31,10 @@ const {
   getSpecBlockers,
   validateStage,
 } = require('./validate-speckit-artifact');
-const { convergeState } = require('./speckit-converge-state');
+const { parseArgs } = require('./speckit-args');
+const { convergeState, listUncommittedRepos } = require('./speckit-converge-state');
 const { parseTasks } = require('./speckit-task-list');
-const { listFeatures, nextStep, listOpsQueue, statusOf, isClosedStatus } = require('./speckit-status');
+const { listFeatures, isoDate, getLastChanges, isStale, nextStep, listOpsQueue, statusOf, isClosedStatus } = require('./speckit-status');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SPECIFY_DIR = path.join(REPO_ROOT, '.specify');
@@ -41,26 +43,6 @@ const LOCAL_FEATURE_FILE = path.join(SPECIFY_DIR, 'feature.local.json');
 const SHARED_FEATURE_FILE = path.join(SPECIFY_DIR, 'feature.json');
 const EXTENSIONS_FILE = path.join(SPECIFY_DIR, 'extensions.yml');
 const INIT_OPTIONS_FILE = path.join(SPECIFY_DIR, 'init-options.json');
-
-function parseArgs(argv) {
-  const args = { _: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const token = argv[i];
-    if (token.startsWith('--')) {
-      const key = token.slice(2);
-      const next = argv[i + 1];
-      if (next && !next.startsWith('--')) {
-        args[key] = next;
-        i++;
-      } else {
-        args[key] = true;
-      }
-    } else {
-      args._.push(token);
-    }
-  }
-  return args;
-}
 
 function toPosixRelative(absPath) {
   return path.relative(REPO_ROOT, absPath).split(path.sep).join('/');
@@ -325,14 +307,6 @@ function getGitUserName() {
   }
 }
 
-function getTodayIsoDate() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function computeNextFeaturePrefix() {
   const initOpts = readJsonSafe(INIT_OPTIONS_FILE) || {};
   let numbering = initOpts.feature_numbering;
@@ -422,11 +396,11 @@ function describeExistingTasks(tasksFile) {
 
 // Returns the exit code, so tests can run commands without starting a process.
 function main(argv) {
-  const args = parseArgs(argv);
-  const sub = args._[0];
-  const asJson = Boolean(args.json);
-
   try {
+    const args = parseArgs(argv);
+    const sub = args.command;
+    const asJson = Boolean(args.json);
+
     if (sub === 'paths') {
       const paths = resolveFeaturePaths({
         feature: args.feature,
@@ -457,12 +431,16 @@ function main(argv) {
         }
         return 0;
       }
-      const features = selected.map((f) => ({ ...f, next: nextStep(pathsOf(f)) }));
+      const changes = getLastChanges(REPO_ROOT);
+      const features = selected.map((f) => {
+        const lastChanged = changes.get(f.feature) || null;
+        return { ...f, lastChanged, stale: !f.closed && isStale(lastChanged), next: nextStep(pathsOf(f)) };
+      });
       if (asJson) {
         outputResult({ FEATURES: features }, true);
       } else {
         for (const f of features) {
-          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}${f.blockedByOps ? ` | ${f.blockedByOps} task code chờ [OPS]` : ''}${f.next ? ` | tiếp: ${f.next}` : ''}`);
+          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}${f.blockedByOps ? ` | ${f.blockedByOps} task code chờ [OPS]` : ''} | đổi cuối ${f.lastChanged || 'chưa xác định'}${f.stale ? ' (bị bỏ quên)' : ''}${f.next ? ` | tiếp: ${f.next}` : ''}`);
         }
       }
       return 0;
@@ -478,7 +456,7 @@ function main(argv) {
     if (sub === 'setup-specify') {
       const hooks = loadExtensionHooks('specify');
       const gitUser = getGitUserName();
-      const today = getTodayIsoDate();
+      const today = isoDate(new Date());
 
       if (args.feature) {
         const paths = resolveFeaturePaths({ feature: args.feature, pin: true });
@@ -527,7 +505,7 @@ function main(argv) {
         }
       }
 
-      const specMode = args.mode ? String(args.mode).trim() : null;
+      const specMode = args.mode || null;
       const specTpl = resolveTemplate(isCompactMode(specMode) ? 'spec-template-compact' : 'spec-template');
       if (!specTpl) throw new Error('spec-template.md not found under .specify/templates/.');
 
@@ -607,7 +585,8 @@ function main(argv) {
       }
       const compactImplement =
         args.stage === 'implement' && isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
-      if (args['require-tasks'] && !compactImplement && !fs.existsSync(paths.TASKS)) {
+      // Converge reports a missing tasks.md together with plan errors, through its gate below.
+      if (args['require-tasks'] && !compactImplement && args.stage !== 'converge' && !fs.existsSync(paths.TASKS)) {
         throw new Error(`tasks.md not found in ${paths.FEATURE_DIR}. Run /speckit-tasks first.`);
       }
       // Compact specs have no separate tasks step: implement generates tasks.md itself.
@@ -616,8 +595,13 @@ function main(argv) {
         !fs.existsSync(paths.TASKS) &&
         isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
       let warnings = [];
-      if (args.stage === 'implement') warnings = enforceGate(paths, tasksMissing ? 'plan' : 'tasks');
-      else if (args.stage === 'analyze' || args.stage === 'converge') {
+      if (args.stage === 'implement' || args.stage === 'converge') warnings = enforceGate(paths, tasksMissing ? 'plan' : 'tasks');
+      if (args.stage === 'converge') {
+        const open = scanChecklists(paths.CHECKLISTS_DIR).filter((c) => c.status !== 'PASS').map((c) => c.file);
+        if (open.length > 0) warnings.push(`Checklist còn mục mở sẽ chặn bước đóng: ${open.join(', ')}. Chạy /speckit-clarify hoặc /speckit-specify.`);
+      }
+      if (args.stage === 'analyze') {
+        // Analysis is read-only and exists to report these errors, so it is not blocked by them.
         warnings = validateStage(paths, 'tasks', { allowLegacyDocBiz: true }).warnings;
       }
       const payload = {
@@ -653,7 +637,7 @@ function main(argv) {
       const specCheck = validateStage(paths, 'specify');
       // Re-planning an older spec only warns about rules added after it was written.
       const isReplan = fs.existsSync(paths.IMPL_PLAN);
-      if (!isReplan) blockers.push(...specCheck.errors);
+      if (!isReplan) blockers.push(...specCheck.errors.filter((error) => !blockers.includes(error)));
       if (blockers.length > 0) throw new Error(blockers.join('\nERROR: '));
       fs.mkdirSync(paths.FEATURE_DIR, { recursive: true });
       const specMode = specModeOf(specText);
@@ -717,6 +701,24 @@ function main(argv) {
       return 0;
     }
 
+    if (sub === 'archive') {
+      // Both flags are explicit so that a stored pointer can never archive the wrong feature.
+      if (!args.feature || !args.reason) throw new Error('archive needs --feature <ref> and --reason "<text>".');
+      const paths = resolveFeaturePaths({ feature: args.feature });
+      if (!fs.existsSync(paths.FEATURE_SPEC)) throw new Error(`spec.md not found in ${paths.FEATURE_DIR}.`);
+      const specText = fs.readFileSync(paths.FEATURE_SPEC, 'utf8');
+      const current = statusOf(specText);
+      const alreadyClosed = isClosedStatus(current);
+      const status = alreadyClosed ? current : `Lưu trữ — ${args.reason.trim().replace(/\s+/g, ' ')}, ${isoDate(new Date())}`;
+      if (!alreadyClosed) {
+        const statusLine = /^(\*\*Trạng thái\*\*:[ \t]*)[^\r\n]*?([ \t]*\r?)$/m;
+        if (!statusLine.test(specText)) throw new Error('spec.md has no **Trạng thái** line in its header to update.');
+        fs.writeFileSync(paths.FEATURE_SPEC, specText.replace(statusLine, (_, label, end) => `${label}${status}${end}`), 'utf8');
+      }
+      outputResult({ STATUS: alreadyClosed ? 'ALREADY_CLOSED' : 'ARCHIVED', ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL, SPEC_STATUS: status }, asJson);
+      return 0;
+    }
+
     if (sub === 'converge-state') {
       const paths = resolveFeaturePaths({ feature: args.feature });
       outputResult(convergeState(paths, { save: Boolean(args.save) }), asJson);
@@ -738,17 +740,21 @@ function main(argv) {
         stampHash(paths.TASKS, 'plan-hash', getPlanHash(fs.readFileSync(paths.IMPL_PLAN, 'utf8')));
         res.warnings = res.warnings.filter((w) => !w.includes('sau khi sinh tasks'));
       }
+      if (args['verify-closed'] && res.ok) res.info.uncommittedRepos = listUncommittedRepos(paths);
       if (asJson) {
         process.stdout.write(JSON.stringify(res) + '\n');
       } else {
         console.log(`[speckit-validate] Feature: ${res.info.ACTIVE_FEATURE_DIRECTORY} | Stage: ${stage} | Result: ${res.ok ? 'PASS' : 'FAIL'}`);
         for (const e of res.errors) console.error(`  ERROR: ${e}`);
         for (const w of res.warnings) console.warn(`  WARN: ${w}`);
+        for (const { repo, files } of res.info.uncommittedRepos || []) {
+          console.log(`  UNCOMMITTED: ${repo} (${files === null ? 'chưa xác định' : `${files} file`})`);
+        }
       }
       return res.ok ? 0 : 1;
     }
 
-    console.error('Usage: node scripts/speckit-cli.js <status|paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|converge-state|validate> [options]');
+    console.error('Usage: node scripts/speckit-cli.js <status|paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|converge-state|validate|archive> [options]');
     return 1;
   } catch (err) {
     console.error(`ERROR: ${err.message}`);

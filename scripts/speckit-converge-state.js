@@ -93,4 +93,48 @@ function convergeState(paths, { save = false } = {}) {
   return { UNCHANGED: Boolean(fingerprint) && fingerprint === saved, SAVED: Boolean(save && fingerprint) };
 }
 
-module.exports = { convergeState };
+// Uncommitted files, relative to the repo root. NUL-separated output keeps names with
+// spaces unquoted; a rename is followed by its old name, which is skipped.
+function listChangedFiles(repoDir, ...pathspec) {
+  const entries = execFileSync('git', ['status', '--porcelain', '-z', '--untracked-files=all', '--', ...pathspec], {
+    cwd: repoDir,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).split('\0');
+  const files = [];
+  for (let i = 0; i < entries.length; i++) {
+    if (!entries[i]) continue;
+    files.push(entries[i].slice(3));
+    if (/[RC]/.test(entries[i].slice(0, 2))) i++;
+  }
+  return files;
+}
+
+// Repos in scope with uncommitted files, for the closing report. `files: null` means the
+// repo is not available locally, or that repos.md does not say whether it was edited.
+function listUncommittedRepos(paths) {
+  const planAndTasks = [paths.IMPL_PLAN, paths.TASKS].map((file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '')).join('\n');
+  const editRepos = getEditRepos(paths);
+  const isInScope = workstationFilter(planAndTasks, editRepos);
+  const spec = fs.existsSync(paths.FEATURE_SPEC) ? fs.readFileSync(paths.FEATURE_SPEC, 'utf8') : '';
+  const documents = `${planAndTasks}\n${extractSection(spec, /^20\./) || ''}`;
+  const isDelivered = (file) =>
+    file.startsWith(`${paths.FEATURE_REL}/`) || isInScope(file) || (file.startsWith('docs/') && documents.includes(file));
+  const unscopedRepos = getRepoScope(paths).size === 0 ? findReferencedRepos(paths.REPO_ROOT, planAndTasks) : [];
+  const countChanges = (repoDir, includes = () => true) => {
+    if (!fs.existsSync(path.join(repoDir, '.git'))) return null;
+    try {
+      return listChangedFiles(repoDir).filter(includes).length;
+    } catch {
+      return null;
+    }
+  };
+  return [
+    { repo: 'workstation', files: countChanges(paths.REPO_ROOT, isDelivered) },
+    ...editRepos.map((name) => ({ repo: name, files: countChanges(path.join(paths.REPO_ROOT, name)) })),
+    ...unscopedRepos.map((name) => ({ repo: name, files: null })),
+  ].filter((entry) => entry.files !== 0);
+}
+
+module.exports = { convergeState, listChangedFiles, listUncommittedRepos };

@@ -5,11 +5,14 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { parseTasks, findOpsBlocked } = require('./speckit-task-list');
-const { convergeState } = require('./speckit-converge-state');
-const { getDocBizStatus, isDocBizPending, findOpenQuestions, validateStage } = require('./validate-speckit-artifact');
+const { convergeState, listChangedFiles } = require('./speckit-converge-state');
+const { getDocBizStatus, isDocBizPending, findOpenQuestions, getSpecBlockers, validateStage } = require('./validate-speckit-artifact');
 
 const SUMMARY_LENGTH = 160;
+const STALE_AFTER_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
 const statusOf = (specText) => (specText.match(/\*\*Trạng thái\*\*:\s*([^\r\n]+)/) || [])[1]?.trim() || 'Chưa ghi';
@@ -36,19 +39,68 @@ function listFeatures(specsDir) {
     });
 }
 
+function isoDate(date) {
+  return [String(date.getFullYear()), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
+// Feature directory -> date of its last change: the last commit, or the newest edited
+// file when something is uncommitted. A shallow clone dates every file to its first
+// visible commit, so only uncommitted changes count there.
+function getLastChanges(repoRoot) {
+  const dates = new Map();
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  const featureOf = (file) => (file.match(/^specs\/([^/]+)\//) || [])[1];
+  try {
+    if (git('rev-parse', '--is-shallow-repository').trim() !== 'true') {
+      let day = null;
+      for (const line of git('log', '--format=@%cs', '--name-only', '--', 'specs').split('\n')) {
+        if (line.startsWith('@')) day = line.slice(1);
+        else if (featureOf(line) && !dates.has(featureOf(line))) dates.set(featureOf(line), day);
+      }
+    }
+    for (const file of listChangedFiles(repoRoot, 'specs')) {
+      const stat = featureOf(file) && fs.lstatSync(path.join(repoRoot, file), { throwIfNoEntry: false });
+      if (!stat) continue;
+      const edited = isoDate(stat.mtime);
+      if (edited > (dates.get(featureOf(file)) || '')) dates.set(featureOf(file), edited);
+    }
+  } catch {
+    // Without git or commits the remaining dates stay unknown.
+  }
+  return dates;
+}
+
+function isStale(lastChanged, today = isoDate(new Date())) {
+  return Boolean(lastChanged) && (Date.parse(today) - Date.parse(lastChanged)) / DAY_MS > STALE_AFTER_DAYS;
+}
+
 function nextStep(paths) {
   const spec = read(paths.FEATURE_SPEC);
   if (isClosedStatus(statusOf(spec))) return null;
   const docBiz = getDocBizStatus(spec);
 
-  if (!fs.existsSync(paths.IMPL_PLAN)) {
+  // What setup-plan refuses, on a first plan and on a re-plan alike.
+  const beforePlanning = () => {
     if (findOpenQuestions(spec).length > 0) return '/speckit-clarify';
     if (isDocBizPending(docBiz)) return '/speckit-docbiz';
+    return getSpecBlockers(paths, spec).length > 0 ? '/speckit-specify' : null;
+  };
+
+  if (!fs.existsSync(paths.IMPL_PLAN)) {
+    const blocker = beforePlanning();
+    if (blocker) return blocker;
     return validateStage(paths, 'specify').ok ? '/speckit-plan' : '/speckit-specify';
   }
+  // Suggest what the next command's gate would ask for, not what the existing files imply.
+  const failsGate = (stage) => !validateStage(paths, stage, { allowLegacyDocBiz: true }).ok;
+  if (isDocBizPending(docBiz) && docBiz !== 'MISSING') return '/speckit-docbiz';
+  if (failsGate('plan')) return beforePlanning() || '/speckit-plan';
   if (!fs.existsSync(paths.TASKS)) {
     return /\*\*Chế độ Spec\*\*:\s*Compact\b/i.test(spec) ? '/speckit-implement' : '/speckit-tasks';
   }
+
+  if (failsGate('tasks')) return '/speckit-tasks';
 
   const tasks = parseTasks(read(paths.TASKS));
   const blocked = findOpsBlocked(tasks);
@@ -81,4 +133,4 @@ function listOpsQueue(paths) {
     }));
 }
 
-module.exports = { listFeatures, nextStep, listOpsQueue, statusOf, isClosedStatus };
+module.exports = { listFeatures, isoDate, getLastChanges, isStale, nextStep, listOpsQueue, statusOf, isClosedStatus };

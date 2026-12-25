@@ -55,7 +55,7 @@ function speckitSandbox(t) {
   const os = require('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speckit-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', 'scripts/speckit-converge-state.js', 'scripts/speckit-status.js', 'scripts/speckit-task-list.js', '.specify/templates']) {
+  for (const rel of ['scripts/speckit-cli.js', 'scripts/speckit-args.js', 'scripts/validate-speckit-artifact.js', 'scripts/speckit-converge-state.js', 'scripts/speckit-status.js', 'scripts/speckit-task-list.js', '.specify/templates']) {
     fs.cpSync(path.join(REPO_ROOT, rel), path.join(dir, rel), { recursive: true });
   }
   const file = (...parts) => path.join(dir, ...parts);
@@ -395,7 +395,7 @@ test('code tasks that wait for an [OPS] task are reported by validate and status
   sb.write('specs/000001-a/tasks.md', [
     '## Phase 1', '',
     '- [x] T001 [OPS] xong', '- [ ] T002 [OPS] build image (phụ thuộc T001)', '- [ ] T003 đổi tag (phụ thuộc T002)',
-    '- [ ] T004 sửa README (phụ thuộc T001 và T003)', '- [x] T005 [OPS] deploy', '',
+    '- [ ] T004 sửa README (phụ thuộc T001 và T003)', '- [x] T005 [OPS] deploy', validationDoc,
   ].join('\n'));
   const res = JSON.parse(sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--json').stdout);
   assert.deepEqual(res.info.blockedByOps, ['T003', 'T004']);
@@ -405,9 +405,9 @@ test('code tasks that wait for an [OPS] task are reported by validate and status
   const [queue] = JSON.parse(sb.cli('status', '--ops', '--json').stdout).OPS_QUEUE;
   assert.deepEqual(queue.tasks.map(({ id, waitsFor, unblocks }) => ({ id, waitsFor, unblocks })), [{ id: 'T002', waitsFor: [], unblocks: ['T003'] }]);
 
-  sb.write('specs/000001-a/tasks.md', '- [ ] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n');
+  sb.write('specs/000001-a/tasks.md', '- [ ] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n' + validationDoc);
   assert.equal(next(), '/speckit-implement');
-  sb.write('specs/000001-a/tasks.md', '- [x] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n');
+  sb.write('specs/000001-a/tasks.md', '- [x] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n' + validationDoc);
   assert.equal(next(), '/speckit-converge', 'review the code before running [OPS] tasks');
   sb.write('specs/000001-a/converge-state.json', '{"fingerprint":"cũ"}');
   assert.equal(next(), '/speckit-converge', 'a stale converge result does not count');
@@ -497,4 +497,272 @@ test('validate warns when a Compact spec edits more than two repos', (t) => {
   assert.doesNotMatch(warn(), /marks/);
   sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y', 'flex-z'));
   assert.match(warn(), /marks 3 repos as Edit/);
+});
+
+test('converge refuses to start while plan.md or tasks.md has validation errors', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const start = () => sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'converge', '--require-tasks', '--json');
+  sb.write('specs/000001-a/plan.md', '- **Tự động**: `[command thật]`\n');
+  sb.write('specs/000001-a/tasks.md', '- [x] T001 a\n- [x] T001 b\n');
+  const res = start();
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /plan\.md.*unfilled/);
+  assert.match(res.stderr, /Duplicate task ID/);
+  assert.match(res.stderr, /Validation Commands/);
+
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', '# Đặc tả cũ\n');
+  const legacy = start();
+  assert.equal(legacy.status, 0, legacy.stderr);
+  assert.match(JSON.parse(legacy.stdout).WARNINGS.join(), /§20/);
+});
+
+test('status suggests the command that fixes invalid artifacts', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a', { tasks: false });
+  sb.write('specs/000001-a/spec.md', openSpec());
+  const next = () => JSON.parse(sb.cli('status', '--json').stdout).FEATURES[0].next;
+  assert.equal(next(), '/speckit-implement');
+  sb.write('specs/000001-a/plan.md', sb.read('.specify/templates/plan-template-compact.md'));
+  assert.equal(next(), '/speckit-plan', 'an unfilled plan is not ready to implement');
+  sb.write('specs/000001-a/plan.md', '# Plan\n');
+  sb.write('specs/000001-a/tasks.md', '- [ ] T001 a\n');
+  assert.equal(next(), '/speckit-tasks', 'implement would reject tasks.md without Validation Commands');
+  sb.write('specs/000001-a/spec.md', openSpec('CẦN ĐÁNH GIÁ LẠI'));
+  assert.equal(next(), '/speckit-docbiz');
+  sb.write('specs/000001-a/spec.md', openSpec());
+  fs.rmSync(sb.file('specs/000001-a/plan.md'));
+  sb.write('specs/000001-a/checklists/requirements.md', '- [ ] CHK001 `[Status: Fail]` x\n');
+  assert.equal(next(), '/speckit-specify', 'setup-plan would reject an open checklist item');
+});
+
+test('validate --stage specify applies the same checklist rule as setup-plan', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  fs.rmSync(sb.file('specs/000001-a/plan.md'));
+  const validate = () => sb.cli('validate', '--feature', '000001-a', '--stage', 'specify');
+  sb.write('specs/000001-a/checklists/requirements.md', '- [ ] CHK001 `[Status: Fail]` x\n');
+  assert.equal(validate().status, 1);
+  assert.match(validate().stderr, /CHK001/);
+  assert.equal(sb.cli('setup-plan', '--feature', '000001-a').stderr.match(/requirements\.md/g).length, 1, 'one problem, one message');
+  sb.write('specs/000001-a/checklists/requirements.md', '- [x] CHK001 `[Status: Fail (ngoại lệ đã phê duyệt)]` x\n');
+  assert.equal(validate().status, 0, validate().stderr);
+});
+
+test('speckit-cli rejects unknown flags, missing values and invalid modes or stages before writing', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const before = fs.readdirSync(sb.file('specs'));
+  const rejects = (args, pattern) => {
+    const res = sb.cli(...args);
+    assert.equal(res.status, 1, args.join(' '));
+    assert.match(res.stderr, pattern, args.join(' '));
+  };
+  rejects(['setup-specify', '--short-name', 'b', '--mode', 'compactt'], /Compact, Full/);
+  rejects(['setup-specify', '--short-name', 'b', '--mod', 'Full'], /--mod\b.*--mode/);
+  rejects(['setup-specify', '--short-name'], /--short-name/);
+  rejects(['validate', '--feature', '000001-a', '--stage', 'converge', '--preclose'], /--pre-close/);
+  rejects(['check-prereqs', '--feature', '000001-a', '--stage', 'implment'], /implement/);
+  rejects(['hooks', '--stage', 'foo'], /constitution/);
+  rejects(['status', '000001-a'], /000001-a/);
+  assert.deepEqual(fs.readdirSync(sb.file('specs')), before);
+
+  assert.equal(sb.cli('setup-specify', '--short-name', 'b', '--mode', 'compact').status, 0);
+  assert.match(sb.read('specs/000002-b/spec.md'), /\*\*Chế độ Spec\*\*: Compact/);
+});
+
+const git = (cwd, ...args) => {
+  const res = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+};
+const daysAgo = (days) => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12);
+};
+const isoDay = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
+test('status reports the last change of each feature and flags abandoned ones', (t) => {
+  const sb = speckitSandbox(t);
+  const featuresOf = (cli = sb.cli) => {
+    const res = cli('status', '--all', '--json');
+    assert.equal(res.status, 0, res.stderr);
+    return Object.fromEntries(JSON.parse(res.stdout).FEATURES.map((f) => [f.feature, [f.lastChanged, f.stale]]));
+  };
+  const commitOn = (days, ...names) => {
+    for (const name of names) git(sb.dir, 'add', `specs/${name}`);
+    git(sb.dir, 'commit', '-qm', 'x', '--date', daysAgo(days).toISOString());
+  };
+  for (const name of ['000001-a', '000002-b', '000003-c', '000004-d']) {
+    seedFeature(sb, name);
+    if (name !== '000004-d') sb.write(`specs/${name}/spec.md`, openSpec());
+  }
+  assert.deepEqual(featuresOf()['000001-a'], [null, false], 'without git the date is unknown');
+
+  git(sb.dir, 'init', '-q');
+  const committer = process.env.GIT_COMMITTER_DATE;
+  t.after(() => {
+    if (committer === undefined) delete process.env.GIT_COMMITTER_DATE;
+    else process.env.GIT_COMMITTER_DATE = committer;
+  });
+  for (const [days, ...names] of [[15, '000001-a', '000003-c', '000004-d'], [14, '000002-b']]) {
+    process.env.GIT_COMMITTER_DATE = daysAgo(days).toISOString();
+    commitOn(days, ...names);
+  }
+  sb.write('specs/000003-c/notes.md', 'mới');
+  assert.deepEqual(featuresOf(), {
+    '000001-a': [isoDay(daysAgo(15)), true],
+    '000002-b': [isoDay(daysAgo(14)), false],
+    '000003-c': [isoDay(new Date()), false],
+    '000004-d': [isoDay(daysAgo(15)), false],
+  });
+  assert.match(sb.cli('status').stdout, /000001-a.*bị bỏ quên/);
+
+  const shallow = path.join(sb.dir, 'shallow');
+  git(sb.dir, 'clone', '-q', '--depth', '1', `file://${sb.dir}`, shallow);
+  fs.cpSync(sb.file('scripts'), path.join(shallow, 'scripts'), { recursive: true });
+  const shallowCli = (...args) => runInProcess(path.join(shallow, 'scripts', 'speckit-cli.js'), args);
+  assert.deepEqual(featuresOf(shallowCli)['000001-a'], [null, false], 'a shallow clone has no reliable history');
+});
+
+test('archive closes a feature with a reason and changes nothing else', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const spec = openSpec().replace('**Trạng thái**: Đang triển khai', '**Trạng thái**: Đang triển khai  ');
+  sb.write('specs/000001-a/spec.md', spec);
+  const archive = (...args) => sb.cli('archive', '--json', ...args);
+  assert.match(archive('--feature', '000001-a').stderr, /--reason/);
+  assert.match(archive('--reason', 'x').stderr, /--feature/);
+  assert.equal(sb.read('specs/000001-a/spec.md'), spec);
+
+  const done = archive('--feature', '000001-a', '--reason', 'trùng $& với\n000002');
+  assert.equal(JSON.parse(done.stdout).STATUS, 'ARCHIVED', done.stderr);
+  const status = `Lưu trữ — trùng $& với 000002, ${isoDay(new Date())}`;
+  assert.equal(sb.read('specs/000001-a/spec.md'), spec.replace('Đang triển khai', () => status));
+  assert.deepEqual(JSON.parse(sb.cli('status', '--json').stdout).FEATURES, []);
+
+  const again = JSON.parse(archive('--feature', '000001-a', '--reason', 'khác').stdout);
+  assert.deepEqual([again.STATUS, again.SPEC_STATUS], ['ALREADY_CLOSED', status]);
+  assert.doesNotMatch(sb.read('specs/000001-a/spec.md'), /khác/);
+
+  const headerless = '# Đặc tả\n## 20. Đánh giá tác động tài liệu nghiệp vụ\n- **Trạng thái**: KHÔNG CẦN CẬP NHẬT\n';
+  sb.write('specs/000001-a/spec.md', headerless);
+  assert.match(archive('--feature', '000001-a', '--reason', 'x').stderr, /Trạng thái/);
+  assert.equal(sb.read('specs/000001-a/spec.md'), headerless, 'the §20 status is not the feature status');
+});
+
+test('verify-closed lists repos in scope that still have uncommitted changes', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('workstation.json', workstationDoc('flex-x', 'flex-y', 'flex-z'));
+  sb.write('.gitignore', 'flex-*/\n');
+  sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y', 'flex-z'));
+  sb.write('flex-x/a.js', '1');
+  sb.write('flex-y/a.js', '1');
+  for (const cwd of [sb.dir, sb.file('flex-x'), sb.file('flex-y')]) {
+    git(cwd, 'init', '-q');
+    git(cwd, 'add', '.');
+    git(cwd, 'commit', '-qm', 'x');
+  }
+  const close = () => {
+    const res = sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--verify-closed', '--json');
+    assert.equal(res.status, 0, res.stdout);
+    return JSON.parse(res.stdout).info.uncommittedRepos;
+  };
+  assert.deepEqual(close(), [{ repo: 'flex-z', files: null }], 'a repo that is not cloned is unknown');
+  sb.write('flex-y/a.js', '2');
+  sb.write('unrelated.js', '1');
+  assert.deepEqual(close(), [{ repo: 'flex-y', files: 1 }, { repo: 'flex-z', files: null }]);
+  sb.write('specs/000001-a/spec.md', `${specDoc()}\n`);
+  assert.deepEqual(close()[0], { repo: 'workstation', files: 1 });
+});
+
+test('status resolves spec blockers before suggesting a re-plan', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a', { tasks: false });
+  sb.write('specs/000001-a/plan.md', '- `[command thật]`\n');
+  const next = () => JSON.parse(sb.cli('status', '--json').stdout).FEATURES[0].next;
+  sb.write('specs/000001-a/spec.md', openSpec());
+  assert.equal(next(), '/speckit-plan');
+  sb.write('specs/000001-a/checklists/requirements.md', '- [ ] CHK001 `[Status: Fail]` x\n');
+  assert.equal(next(), '/speckit-specify');
+  sb.write('specs/000001-a/spec.md', `${openSpec()}- [CẦN LÀM RÕ: ai?]\n`);
+  assert.equal(next(), '/speckit-clarify');
+  sb.write('specs/000001-a/spec.md', '# Cũ\n**Trạng thái**: Đang triển khai\n');
+  assert.equal(next(), '/speckit-docbiz', 'setup-plan rejects a spec without §20');
+});
+
+test('verify-closed reports named docs, paths with spaces and repos without a recorded scope', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('workstation.json', workstationDoc('flex-x'));
+  sb.write('.gitignore', 'flex-*/\n');
+  sb.write('specs/000001-a/repos.md', reposDoc('flex-x'));
+  sb.write('specs/000001-a/spec.md', `${specDoc('CÓ CẬP NHẬT')}- **Tài liệu đã cập nhật**: \`docs/business/01 x.md\`\n`);
+  sb.write('flex-x/a.js', '1');
+  for (const cwd of [sb.dir, sb.file('flex-x')]) {
+    git(cwd, 'init', '-q');
+    git(cwd, 'add', '.');
+    git(cwd, 'commit', '-qm', 'x');
+  }
+  const close = () => {
+    const res = sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--verify-closed', '--json');
+    assert.equal(res.status, 0, res.stdout);
+    return JSON.parse(res.stdout).info.uncommittedRepos;
+  };
+  assert.deepEqual(close(), []);
+  sb.write('docs/business/01 x.md', 'mới');
+  sb.write('docs/business/khac.md', 'không liên quan');
+  assert.deepEqual(close(), [{ repo: 'workstation', files: 1 }]);
+  sb.write('specs/000001-a/ghi chú.md', 'mới');
+  assert.deepEqual(close(), [{ repo: 'workstation', files: 2 }]);
+  fs.rmSync(sb.file('specs/000001-a/repos.md'));
+  sb.write('specs/000001-a/plan.md', 'Sửa `flex-x/a.js`\n');
+  assert.deepEqual(close().find((entry) => entry.repo === 'flex-x'), { repo: 'flex-x', files: null });
+});
+
+test('status dates an uncommitted file whose name contains spaces', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', openSpec());
+  git(sb.dir, 'init', '-q');
+  git(sb.dir, 'add', '.');
+  const committer = process.env.GIT_COMMITTER_DATE;
+  process.env.GIT_COMMITTER_DATE = daysAgo(30).toISOString();
+  try {
+    git(sb.dir, 'commit', '-qm', 'x');
+  } finally {
+    if (committer === undefined) delete process.env.GIT_COMMITTER_DATE;
+    else process.env.GIT_COMMITTER_DATE = committer;
+  }
+  const lastChanged = () => JSON.parse(sb.cli('status', '--json').stdout).FEATURES[0].lastChanged;
+  assert.equal(lastChanged(), isoDay(daysAgo(30)));
+  sb.write('specs/000001-a/my note.md', 'mới');
+  assert.equal(lastChanged(), isoDay(new Date()));
+});
+
+test('converge reports open checklists, invalid plans and missing tasks at the start', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const start = () => sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'converge', '--require-tasks', '--json');
+  sb.write('specs/000001-a/checklists/requirements.md', '- [ ] CHK001 `[Status: Fail]` x\n');
+  assert.match(JSON.parse(start().stdout).WARNINGS.join(), /requirements\.md/);
+  sb.write('specs/000001-a/plan.md', '- `[command thật]`\n');
+  fs.rmSync(sb.file('specs/000001-a/tasks.md'));
+  const res = start();
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /plan\.md.*unfilled/);
+  assert.match(res.stderr, /tasks\.md not found/);
+});
+
+test('closing checks are rejected outside the converge stage', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  for (const flag of ['--pre-close', '--verify-closed']) {
+    for (const stage of [[], ['--stage', 'tasks']]) {
+      const res = sb.cli('validate', '--feature', '000001-a', flag, ...stage);
+      assert.equal(res.status, 1);
+      assert.match(res.stderr, /--stage converge/);
+    }
+  }
 });
