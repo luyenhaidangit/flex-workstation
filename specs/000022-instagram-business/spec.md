@@ -2,7 +2,7 @@
 
 **Branch**: `000022-instagram-business`  
 **Ngày tạo**: 2026-07-29  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (52/52 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Bổ sung kênh "Instagram Business" vào Customer Studio để AI Agent có thể tự động trả lời DM, bình luận và mention trên Instagram — tương tự luồng Fanpage Facebook đang có.

@@ -33,7 +33,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 1. **Setup**: Run `node scripts/speckit-cli.js setup-plan --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse JSON for `FEATURE_SPEC`, `IMPL_PLAN`, `SPECS_DIR`, `REPOS_FILE`, `REPOS_EXISTS`, `SPEC_MODE`, and `BRANCH`. Notice that `setup-plan` deterministically verifies `spec.md` exists and `spec.md §20` (`Documentation Impact Gate`) is no longer `CHƯA ĐÁNH GIÁ` — if it exits non-zero, stop immediately and instruct the user to run `/speckit-specify` or `/speckit-docbiz` as indicated.
 
-2. **Load context & Repo Scope**: Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, plus the `IMPL_PLAN` template (already copied if new).
+2. **Load context & Repo Scope**: Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, plus the `IMPL_PLAN` template (already copied if new: `setup-plan` picks `plan-template-compact.md` for `Compact` specs, `plan-template.md` for `Full`). An existing plan keeps its current structure.
    - **Repo Scope Gate**: If `REPOS_EXISTS` is `true`, read `REPOS_FILE` (`specs/<id>/repos.md`) as the repo scope (`Edit`/`Read`/`Skip`). If `REPOS_EXISTS` is `false` and the feature touches any child repo in `workstation.json` (or if the plan needs an unlisted child repo), **run `flex-repo-scope` now and write/update `FEATURE_DIR/repos.md`** before filling `plan.md`.
    - If the feature touches database/schema/migration, also read `core/architecture/system-map.md` (Projects, Data Architecture sections) before filling "Dữ liệu & Migration" — per Constitution VI, the target database and the repo that owns its migration script must be analyzed and cited, never assumed by habit.
 
@@ -46,12 +46,12 @@ You **MUST** consider the user input before proceeding (if not empty).
 4. **Execute plan workflow** (respecting `SPEC_MODE` from `spec.md` — `Compact` vs `Full`):
    - Fill Technical Context, `Chế độ Spec`, and copy the completed Documentation Impact Gate result from `spec.md` §20 into `Tác động tài liệu nghiệp vụ` (naming any existing document + section that still needs post-implementation updates).
    - Fill Constitution Check section from constitution and evaluate gates (ERROR if violations unjustified).
-   - **If `SPEC_MODE == Compact`** (single child repo, no shared DB schema migration, no breaking public contract): record research decisions, entity changes, contracts, and quickstart validation commands **inline inside `plan.md`** without creating separate `research.md`, `data-model.md`, or `quickstart.md` files unless complexity genuinely requires splitting.
+   - **If `SPEC_MODE == Compact`** (single child repo, no shared DB schema migration, no breaking public contract): record research decisions, entity changes, contracts, and quickstart validation commands **inline inside `plan.md`** without creating separate `research.md`, `data-model.md`, or `quickstart.md` files unless complexity genuinely requires splitting. Do not restate `spec.md` or add sections the compact template does not have; keep the file under ~14,000 characters.
    - **If `SPEC_MODE == Full`**:
      - Phase 0: Generate `research.md` (resolve all `NEEDS CLARIFICATION` / `TQ-###`).
      - Phase 1: Generate `data-model.md`, `contracts/`, and `quickstart.md`.
    - Re-evaluate Constitution Check post-design and tick completed items in `Checklist sẵn sàng cho /speckit-tasks`.
-   - Run `node scripts/speckit-cli.js validate --feature "<SPECS_DIR>" --stage plan` to confirm zero leftover sample trees (`# [XÓA NẾU KHÔNG DÙNG]`), zero unfilled tokens, and valid `repos.md` coverage.
+   - Run `node scripts/speckit-cli.js validate --feature "<SPECS_DIR>" --stage plan --stamp` (only after `plan.md` reflects the current spec: `--stamp` records the spec fingerprint when validation passes) to confirm zero leftover sample trees (`# [XÓA NẾU KHÔNG DÙNG]`), zero unfilled tokens, and valid `repos.md` coverage.
 
 ## Mandatory Post-Execution Hooks
 

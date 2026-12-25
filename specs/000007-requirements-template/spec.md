@@ -2,7 +2,7 @@
 
 **Branch**: `000007-requirements-template`
 **Ngày tạo**: 2026-07-12
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (10/10 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Cập nhật, cải tiến bộ requirements-template.md

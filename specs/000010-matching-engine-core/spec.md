@@ -2,7 +2,7 @@
 
 **Branch**: `000010-matching-engine-core`  
 **Ngày tạo**: 2026-07-14  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (54/54 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Xây dựng lõi khớp lệnh limit order với ưu tiên giá — thời gian cho FlexSim MVP 01, dựa trên nghiệp vụ trong `docs/mvp/01-matching-rules.md`.

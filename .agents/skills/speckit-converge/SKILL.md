@@ -44,12 +44,13 @@ of the code relative to the feature's artifacts — no git, no branch comparison
 
 ## Operating Constraints
 
-**TWO-OUTCOME CONTRACT (`tasks_appended` vs `converged` closeout)**:
+**OUTCOMES (`tasks_appended`, `blocked`, `converged` closeout)**:
 
 - **When gaps or specialist-review violations remain (`tasks_appended`)**: the command's **only** write is appending a new `## Phase N: Convergence` section to `tasks.md`. It MUST NOT:
   - modify `spec.md` or `plan.md` in any way;
   - rewrite, renumber, reorder, or delete any existing task (including tasks from a prior Convergence phase);
   - modify, create, or delete any application code — completing the appended tasks is the job of `/speckit-implement`.
+- **When there are no gaps but the feature cannot close yet (`blocked`)**: open `[OPS]` tasks, or `spec.md` §20 still `CẦN CẬP NHẬT`. Write nothing; report what the user must do.
 - **When zero gaps remain AND Final Specialist Review passes (`converged` closeout)**: leave `tasks.md` **byte-for-byte unchanged** (no empty Convergence header), perform **Spec Reconciliation** against `spec.md`, record `**Ngày reconcile cuối**` and update `**Trạng thái**: Hoàn thành` in `spec.md` header so the feature closes cleanly in one step.
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
@@ -134,6 +135,10 @@ severity, and a short human-readable description with the evidence (the file/are
   rather than failing.
 - **Nothing remains**: produce zero findings and follow the converged branch in Step 7.
 
+**Specialist review (same pass)**: Route the changed source artifacts once via `flex-using-agent-skills` (keeping `speckit-converge` as lifecycle owner), then check them against the `Verification` checklist of each selected specialist skill (e.g. `flex-dotnet-engineering`, `flex-database-engineering`, `flex-frontend-engineering`, `flex-naming-convention`, `flex-codebase-architect`). Record each Blocker/High violation as a `contradicts` / `partial` finding whose `source-ref` names the skill, so gaps and review findings reach `tasks.md` together.
+
+**Operational and waived tasks**: An open `[OPS]` task is not a code gap; do not append a duplicate for it. A task marked `[Miễn: ...]` is accepted, not verified: list every waived ID in the report.
+
 ### 5. Assign Severity
 
 - **CRITICAL**: violates a constitution MUST principle, or a `missing`/`contradicts` gap
@@ -188,25 +193,25 @@ Append to the **end** of `tasks.md`, per the append contract:
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
 
-**If there are no spec/plan/task gaps** (`converged` closeout branch):
+**If there are no findings** (code, spec/plan/task coverage and specialist review all clean):
 
-1. **Final Specialist Review Gate**: Route the feature's changed source artifacts once via `flex-using-agent-skills` (keeping `speckit-converge` as lifecycle owner) to select applicable Flex specialist skills (e.g. `flex-dotnet-engineering`, `flex-database-engineering`, `flex-frontend-engineering`, `flex-naming-convention`, `flex-codebase-architect`). Verify the implemented files against each selected skill's `Verification` checklist:
-   - If any Blocker or High specialist-skill violation is found, do **not** close the feature: record each violation as a `contradicts` / `partial` finding (with `source-ref` naming the specialist skill) and execute the `tasks_appended` branch above (`## Phase N: Convergence`) so `/speckit-implement` resolves it.
-2. **Spec Reconciliation & Header Closeout** (only when 0 spec/plan/task gaps AND 0 Blocker/High specialist violations):
-   - Do **not** modify `tasks.md` at all — no empty phase header.
+1. Do **not** modify `tasks.md` — no empty phase header.
+2. **Pre-close check, before touching `spec.md`**: run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --pre-close`. If it fails (open tasks, incomplete checklist, requirement ID without task, business documentation still `CẦN CẬP NHẬT`), report `blocked` with each error and the command that resolves it (`[OPS]` tasks: list them; documentation: `/speckit-docbiz`; then `/speckit-converge` again). Do not change `**Trạng thái**`.
+3. **Spec Reconciliation & Header Closeout** (only when step 2 passes):
    - Compare actual implemented behavior against `spec.md`:
-     - If minor implementation-time adjustments occurred within approved scope, update only the affected section(s) of `spec.md` and set `**Ngày reconcile cuối**: YYYY-MM-DD — đã cập nhật` in `spec.md` header (if business flow, role, entity, or scope changed materially, warn the user to run `/speckit-docbiz` before PR).
+     - If minor implementation-time adjustments occurred within approved scope, update only the affected section(s) of `spec.md` and set `**Ngày reconcile cuối**: YYYY-MM-DD — đã cập nhật` (if business flow, role, entity, or scope changed materially, set `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI`, stop as `blocked` and ask for `/speckit-docbiz`).
      - If behavior matches `spec.md` without change, set `**Ngày reconcile cuối**: YYYY-MM-DD — không đổi`.
-   - Update `**Trạng thái**` in `spec.md` header to `Hoàn thành` (ensuring `**Ngày reconcile cuối**` line exists right beneath `**Trạng thái**` if absent in an older spec).
-   - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --verify-closed` to mechanically verify all tasks are `[X]` and header closeout metadata is complete.
-   - Report: **"✅ Converged & Closed — implementation, spec reconciliation, and specialist review all passed."** Include summary counts and specialist skills verified.
+   - Update `**Trạng thái**` to `Hoàn thành` (ensuring the `**Ngày reconcile cuối**` line exists beneath it in an older spec).
+   - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --verify-closed`. If it fails, restore the previous `**Trạng thái**` and report the errors.
+   - Report: **"✅ Converged & Closed — implementation, spec reconciliation, and specialist review all passed."** Include summary counts, specialist skills verified, and waived task IDs.
 
 ### 8. Provide Next Actions (Handoff)
 
 - On `tasks_appended`: state how many tasks were appended under which phase, and recommend
   running `/speckit-implement` to complete them; note that a follow-up converge
   run will find fewer or no remaining items.
-- On `converged`: report reconciliation status (`không đổi` / `đã cập nhật`), specialist skills verified, and confirm the feature is `Hoàn thành` and ready to open PR (or recommend `/speckit-docbiz` first if reconciliation changed material business behavior).
+- On `blocked`: name the exact next command or manual action.
+- On `converged`: report reconciliation status (`không đổi` / `đã cập nhật`), specialist skills verified, and confirm the feature is `Hoàn thành` and ready to open PR.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-implement` or any other command. Report completion and wait for the user to explicitly invoke the next step.
 

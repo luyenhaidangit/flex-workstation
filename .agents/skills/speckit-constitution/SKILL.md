@@ -60,7 +60,7 @@ Follow this execution flow:
    - Read each skill file in `.agents/skills/speckit-*/SKILL.md` (including this one) to verify no outdated references (agent-specific names like CLAUDE only) remain when generic guidance is required.
    - Read any runtime guidance docs (e.g., `README.md`, `docs/quickstart.md`, or agent-specific guidance files if present). Update references to principles changed.
 
-5. Produce a Sync Impact Report (prepend as an HTML comment at top of the constitution file after update):
+5. Produce a Sync Impact Report and record it, with the version-history row, in `.specify/memory/constitution-history.md` (keep it out of the constitution itself, which every Speckit command loads):
    - Version change: old → new
    - List of modified principles (old title → new title if renamed)
    - Added sections
@@ -70,7 +70,7 @@ Follow this execution flow:
 
 6. Validation before final output:
    - No remaining unexplained bracket tokens.
-   - Version line matches report.
+   - Version line matches the report in `constitution-history.md`.
    - Dates ISO format YYYY-MM-DD.
    - Principles are declarative, testable, and free of vague language ("should" → replace with MUST/SHOULD rationale where appropriate).
 

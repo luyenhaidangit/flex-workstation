@@ -10,6 +10,9 @@ const path = require('path');
 const crypto = require('crypto');
 
 const STAGES = ['specify', 'plan', 'tasks', 'implement', 'converge'];
+const TASK_SOFT_LIMIT = 40;
+const COMPACT_PLAN_SOFT_LIMIT = 14000;
+const WAIVED_TASK = /\[Miễn:|Ngoại lệ đã phê duyệt/i;
 // Bracket tokens in templates that are real syntax, not placeholders to fill in.
 const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
 
@@ -151,6 +154,13 @@ function getBusinessHash(specText) {
   return crypto.createHash('sha1').update(sections.replace(/\s+/g, ' ')).digest('hex').slice(0, 12);
 }
 
+// Requirement IDs declared in spec.md that tasks.md never mentions (deferred IDs
+// count as mentioned when tasks.md lists them under "Yêu cầu hoãn").
+function findUncoveredIds(specText, tasksText) {
+  const declared = stripCodeFences(specText).matchAll(/\*\*((?:MVP|FR|BR|SEC|NFR|SC)-\d{3})\*\*/g);
+  return [...new Set([...declared].map((m) => m[1]))].filter((id) => !new RegExp(`\\b${id}\\b`).test(tasksText));
+}
+
 function validateStage(paths, stage, options = {}) {
   const errors = [];
   const warnings = [];
@@ -202,6 +212,18 @@ function validateStage(paths, stage, options = {}) {
     if (clarifications.length > 3) {
       warnings.push(`spec.md has ${clarifications.length} clarification markers (limit is 3).`);
     }
+    const missingSections = Array.from({ length: 20 }, (_, i) => i + 1).filter(
+      (n) => !new RegExp(`^## ${n}\\.`, 'm').test(cleanedSpec)
+    );
+    if (missingSections.length > 0) {
+      errors.push(`spec.md is missing section(s): ${missingSections.map((n) => `§${n}`).join(', ')}.`);
+    }
+    const untraced = (extractSection(cleanedSpec, /^7\./) || '')
+      .split(/\r?\n/)
+      .filter((line) => /^\s*-\s*\*\*FR-\d+\*\*/.test(line) && !/\b(US|AC)-\d+/.test(line));
+    if (untraced.length > 0) {
+      warnings.push(`${untraced.length} FR in spec.md §7 without a US/AC reference.`);
+    }
     const reqChecklist = path.join(paths.CHECKLISTS_DIR, 'requirements.md');
     if (!fs.existsSync(reqChecklist)) {
       errors.push('Missing mandatory checklists/requirements.md.');
@@ -236,6 +258,10 @@ function validateStage(paths, stage, options = {}) {
       warnings.push('spec.md §3/§5/§7/§8/§9/§15 đã đổi sau khi lập plan. Chạy lại /speckit-plan nếu thay đổi ảnh hưởng thiết kế.');
     }
     checkPlaceholders('plan.md', planText, 'plan-template');
+    checkPlaceholders('plan.md', planText, 'plan-template-compact');
+    if (/^Compact\b/i.test(info.specMode) && planText.length > COMPACT_PLAN_SOFT_LIMIT) {
+      warnings.push(`plan.md is ${planText.length} characters; Compact plans should stay under ${COMPACT_PLAN_SOFT_LIMIT}.`);
+    }
     const cleanedPlan = stripCodeFences(planText);
     for (const token of ['[TÍNH NĂNG]', '[NNNNNN-ten-tinh-nang]', '[NGÀY]', '[Full / Compact]']) {
       if (cleanedPlan.includes(token)) {
@@ -311,6 +337,22 @@ function validateStage(paths, stage, options = {}) {
     }
     info.taskCounts = countCheckboxes(cleanedTasks);
     info.totalNumberedTasks = taskLines.length;
+    const taskId = (line) => line.match(/T\d{3,}/)[0];
+    const openLines = taskLines.filter((l) => /^\s*-\s*\[ \]/.test(l));
+    info.waivedTasks = taskLines.filter((l) => WAIVED_TASK.test(l)).map(taskId);
+    info.openOpsTasks = openLines.filter((l) => l.includes('[OPS]')).map(taskId);
+    info.openCodeTasks = openLines.length - info.openOpsTasks.length;
+    if (info.waivedTasks.length > 0) {
+      warnings.push(`${info.waivedTasks.length} task(s) closed by waiver, not verified: ${info.waivedTasks.join(', ')}.`);
+    }
+    if (taskLines.length > TASK_SOFT_LIMIT && stage === 'tasks') {
+      warnings.push(`tasks.md has ${taskLines.length} tasks (over ${TASK_SOFT_LIMIT}). Consider splitting the feature, or run /speckit-implement per user story.`);
+    }
+    const uncovered = findUncoveredIds(specText, tasksText);
+    if (uncovered.length > 0) {
+      const message = `Requirement ID(s) in spec.md with no task in tasks.md: ${uncovered.join(', ')}. Add tasks or list them under "Yêu cầu hoãn".`;
+      (options.preClose || options.verifyClosed ? errors : warnings).push(message);
+    }
   }
 
   if (stage === 'implement' || stage === 'converge') {
@@ -322,13 +364,17 @@ function validateStage(paths, stage, options = {}) {
     }
   }
 
-  if (stage === 'converge' && options.verifyClosed) {
+  if (stage === 'converge' && (options.verifyClosed || options.preClose)) {
     for (const c of info.checklists.filter((item) => item.status !== 'PASS')) {
       errors.push(`Cannot close feature: checklists/${c.file} has ${c.incomplete} unchecked and ${c.uninspectedCount} uninspected item(s).`);
     }
     if (info.taskCounts && info.taskCounts.incomplete > 0) {
       errors.push(`Cannot close feature: ${info.taskCounts.incomplete} task(s) remain unchecked in tasks.md.`);
     }
+    if (/^CẦN CẬP NHẬT$/i.test(docBizStatus)) {
+      errors.push('Cannot close feature: business documentation is still pending (§20 "CẦN CẬP NHẬT"). Run /speckit-docbiz.');
+    }
+    if (options.preClose) return { ok: errors.length === 0, errors, warnings, info };
     const statusMatch = specText.match(/\*\*Trạng thái\*\*:\s*([^\r\n]+)/);
     const reconcileMatch = specText.match(/\*\*Ngày reconcile cuối\*\*:\s*([^\r\n]+)/);
     const statusVal = statusMatch ? statusMatch[1].trim() : '';

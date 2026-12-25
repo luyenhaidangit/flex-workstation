@@ -1,6 +1,6 @@
 ---
 name: "speckit-docbiz"
-description: "Use when a feature spec changes: assess its business-documentation impact, then update the relevant existing business documents or create one only when no suitable document exists."
+description: "Use when a feature spec changes or a built feature is about to close: assess business-documentation impact before planning, then update or create the business documents after the code exists."
 argument-hint: "Optional notes or extra context for the business doc"
 compatibility: "Requires .specify/feature.json and a completed spec.md"
 metadata:
@@ -29,6 +29,13 @@ You **MUST** consider the user input before proceeding (if not empty).
 Run `node scripts/speckit-cli.js check-prereqs --paths-only --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) to resolve `FEATURE_DIR` across `--feature`, `SPECIFY_FEATURE_DIRECTORY`, `.specify/feature.local.json`, and `.specify/feature.json`. Load `<FEATURE_DIR>/spec.md`; if it does not exist, stop with: "spec.md not found in {FEATURE_DIR}. Run /speckit-specify first."
 
 Extract the feature number prefix and short display name from the directory name.
+
+### 1b. Pick the phase
+
+- **Assess** (before `/speckit-plan`, the default): run steps 2, 3 and 6 only. Edit no document under `docs/`. Record `CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT` in §20, naming the target documents.
+- **Apply** (after the code exists): when §20 reads `CẦN CẬP NHẬT` and every task without `[OPS]` in `tasks.md` is checked, or the user asks to write the document now. Run steps 2–6 against what was actually built, then record `CÓ CẬP NHẬT`.
+
+State the chosen phase in the report. Documents describe behavior that exists, which is why writing waits for the code.
 
 ### 2. Run the Documentation Impact Assessment
 
@@ -86,6 +93,8 @@ implementation details, technical constraints, and acceptance-criteria mechanics
 | Section 17 (Phụ thuộc) | Related documents for the reference section |
 
 ### 5. Update conservatively or create a narrowly scoped document
+
+Apply phase only.
 
 Write entirely in Vietnamese for BA and non-technical stakeholders.
 
@@ -154,14 +163,14 @@ Use this document structure:
 
 Update `spec.md` section `## 20. Đánh giá tác động tài liệu nghiệp vụ` with:
 
-- assessment status: `CÓ CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`;
+- assessment status: `CẦN CẬP NHẬT` (assess phase, material impact), `CÓ CẬP NHẬT` (apply phase, documents written) or `KHÔNG CẦN CẬP NHẬT`;
 - concise evidence from the spec;
-- every document changed, or `Không áp dụng` for `MODE = no-change`.
+- every document changed (assess phase: documents to change), or `Không áp dụng` for `MODE = no-change`.
 
 If that section is absent in an older spec, add it after section 19 without
 reordering unrelated content.
 
-For `MODE = create`, also update `docs/business/business-docs-index.md` in its
+In the apply phase with `MODE = create`, also update `docs/business/business-docs-index.md` in its
 appropriate existing category. Do not add an index row for a no-change assessment.
 
 ### 7. Completion Report
@@ -171,7 +180,7 @@ Report to the user:
 - Mode: no change / updated / created
 - `DOC_FILES` — paths changed, if any
 - Sections updated and documents considered
-- Next step if applicable (e.g. `/speckit-plan` if planning has not started)
+- Next step if applicable (assess: `/speckit-plan`; apply: `/speckit-converge` to close)
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-plan` or any other command. Report completion and wait for the user to explicitly invoke the next step.
 
@@ -182,5 +191,5 @@ Report to the user:
 - [ ] Documentation impact assessed against concrete business changes
 - [ ] Existing documentation scanned and selected by evidence before any creation
 - [ ] `spec.md` documentation-impact section updated
-- [ ] Existing document updated minimally, or a new document and its index entry created only when required
+- [ ] Apply phase only: existing document updated minimally, or a new document and its index entry created only when required
 - [ ] Completion reported with the assessment and affected paths

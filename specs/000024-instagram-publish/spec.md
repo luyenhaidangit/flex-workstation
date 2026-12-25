@@ -2,7 +2,7 @@
 
 **Branch**: `000024-instagram-publish`  
 **Ngày tạo**: 2026-07-30  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (10/10 task)  
 **Người phụ trách**: Admin  
 **Stakeholder xác nhận**: Admin  
 **Đầu vào**: Tạo trang hiển thị tại đường dẫn `/publish` cho phép người dùng giao diện frontend thử nghiệm luồng xuất bản bài đăng (đăng ảnh/video/bài viết) lên Instagram.

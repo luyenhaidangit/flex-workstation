@@ -2,7 +2,7 @@
 
 **Branch**: `[000037-add-conversation-source]`  
 **Ngày tạo**: 2026-08-15  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (25/25 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Bổ sung thông tin `conversation_source` để nhận biết conversation được khởi tạo từ luồng vận hành thực tế, màn hình cấu hình Agent, playground hoặc API.

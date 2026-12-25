@@ -62,14 +62,18 @@ You **MUST** consider the user input before proceeding (if not empty).
     skill applies.
 
 3b. **Sync spec status**: Read the `**Trạng thái**` field in `FEATURE_DIR/spec.md`'s
-    header. If it reads `Bản nháp` or `Hoàn thành` while `tasks.md` still has at least
-    one unchecked `- [ ]` task, update it to `Đang triển khai`. Change only that field's
+    header. If it reads `Bản nháp`, `Chờ vận hành` or `Hoàn thành` while `tasks.md` still has at least
+    one unchecked `- [ ]` task without `[OPS]`, update it to `Đang triển khai`. Change only that field's
     value; do not touch any other header line or section.
 
 4. **Project Setup Verification**:
    - Run this step only when tasks.md contains an explicit Setup task that requires creating or verifying ignore files or tool ignore configuration.
    - Limit verification and changes to the files and technologies named in that task.
    - If no matching Setup task exists, skip this step without probing, creating, or modifying ignore files.
+
+**Task filter**: If `$ARGUMENTS` names a user story, phase or task IDs (`US1`, `Phase 3`, `T010-T020`), execute only those plus their unfinished prerequisites, then report what remains. For a `tasks.md` with more than ~40 open tasks and no filter, recommend running one user story at a time before starting.
+
+**Operational tasks (`[OPS]`)**: Finish every non-`[OPS]` task first. Run an `[OPS]` task only when the user has authorized that action in this session; otherwise leave it `[ ]`. Waive a task only on the user's explicit decision, using `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`.
 
 5. Parse tasks.md structure and extract:
    - **Task phases**: Setup, Tests, Core, Integration, Polish
@@ -106,7 +110,9 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Confirm the implementation follows the technical plan
    - Confirm all selected specialist-skill checks were completed or any approved
      exception is recorded in the relevant artifact
-   - Keep `**Trạng thái**` in `FEATURE_DIR/spec.md`'s header as `Đang triển khai`
+   - If only `[OPS]` tasks remain unchecked, set `**Trạng thái**` to `Chờ vận hành`
+     and end the report with one list of those tasks (command, where to run it, expected
+     evidence). Otherwise keep `Đang triển khai`
      (final transition to `Hoàn thành` and `Ngày reconcile cuối` happens in
      `/speckit-converge` once 0 gaps, Spec Reconciliation, and Final Specialist
      Review closeout all pass per Constitution §8).
@@ -127,7 +133,7 @@ Suggested next step: `/speckit-converge` to check for remaining gaps between the
 
 ## Done When
 
-- [ ] All tasks in tasks.md completed and marked `[X]`
+- [ ] All in-scope non-`[OPS]` tasks completed and marked `[X]`; open `[OPS]` tasks listed for the user
 - [ ] Implementation validated against specification, plan, and test coverage
 - [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with summary of completed work

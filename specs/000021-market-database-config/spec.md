@@ -2,7 +2,7 @@
 
 **Branch**: `000021-market-database-config`  
 **Ngày tạo**: 2026-07-26  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (16/16 task)  
 **Người phụ trách**: Admin  
 **Stakeholder xác nhận**: Admin  
 **Đầu vào**: Chuyển cấu hình danh sách market và lịch phiên giao dịch từ hardcode JSON sang lưu trữ trực tiếp trong CSDL (gộp chung thông tin market và schedule trong cùng 1 thực thể/bảng, không tách bảng riêng).

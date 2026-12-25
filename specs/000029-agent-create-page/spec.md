@@ -2,7 +2,7 @@
 
 **Branch**: `000029-agent-create-page`  
 **Ngày tạo**: 2026-08-06  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (19/19 task)  
 **Người phụ trách**: Admin  
 **Stakeholder xác nhận**: Admin  
 **Đầu vào**: Chuyển đổi luồng Tạo Agent mới từ dạng popup/modal thành trang riêng biệt (Full-page Wizard với thanh điều hướng các bước dạng stepper), phù hợp với giao diện mẫu.

@@ -57,7 +57,7 @@ lists until explicitly invoked via `/speckit-*` or `$speckit-*`).
 | `speckit-plan` | Ensure `repos.md` exists via `flex-repo-scope` when child repos are touched, then select applicable specialist skills before making architecture, data, API, or test decisions. |
 | `speckit-tasks` | If a task description already names a concrete artifact, symbol, or endpoint, route the applicable specialist skills before finalizing that task's wording; otherwise task breakdown stays artifact-agnostic and no additional route is needed. |
 | `speckit-implement` | After loading plan and tasks, select and apply applicable specialist skills before editing source; re-route only if a later task introduces a new artifact domain. |
-| `speckit-converge` | Assess spec/plan/task coverage first; when 0 gaps remain (`converged` closeout), route changed artifacts to applicable specialist skills for Final Specialist Review before reconciling `spec.md` and marking `Trạng thái: Hoàn thành`. |
+| `speckit-converge` | In the same pass as the spec/plan/task coverage assessment, route changed artifacts to applicable specialist skills and record their violations as findings; close (`Trạng thái: Hoàn thành`) only when nothing remains. |
 
 Examples: C# changes add `flex-dotnet-engineering`; database migrations add
 `flex-database-engineering`; Angular UI adds `flex-frontend-engineering`; backend

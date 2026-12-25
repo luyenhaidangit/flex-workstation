@@ -10,7 +10,8 @@
 //   node scripts/speckit-cli.js setup-specify --short-name <slug> [--mode Compact|Full] [--feature <ref>] [--allow-duplicate] [--json]
 //   node scripts/speckit-cli.js setup-plan [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js setup-tasks [--feature <ref>] [--json]
-//   node scripts/speckit-cli.js validate [--feature <ref>] --stage <specify|plan|tasks|implement|converge> [--verify-closed] [--json]
+//   node scripts/speckit-cli.js validate [--feature <ref>] --stage <specify|plan|tasks|implement|converge> [--stamp] [--pre-close|--verify-closed] [--json]
+//   node scripts/speckit-cli.js status [--all] [--json]
 
 'use strict';
 
@@ -146,6 +147,10 @@ function resolveFeaturePaths(options = {}) {
 
   if (!featureDir) {
     throw new Error('Feature directory not found. Pass --feature <id>, set SPECIFY_FEATURE_DIRECTORY, or run /speckit-specify first.');
+  }
+  if (!fs.existsSync(featureDir)) {
+    const open = listFeatures().filter((f) => !f.closed).map((f) => f.feature);
+    throw new Error(`Feature directory ${toPosixRelative(featureDir)} (from ${source}) does not exist. Pass --feature <id>. Open features: ${open.join(', ') || 'none'}.`);
   }
 
   const pin = options.pin || (options.pinExplicit && source === 'arg');
@@ -343,6 +348,29 @@ function findShortNameMatches(shortName) {
     .sort();
 }
 
+function listFeatures() {
+  if (!fs.existsSync(SPECS_DIR)) return [];
+  const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+  return fs
+    .readdirSync(SPECS_DIR)
+    .filter((name) => fs.existsSync(path.join(SPECS_DIR, name, 'spec.md')))
+    .sort()
+    .map((feature) => {
+      const spec = read(path.join(SPECS_DIR, feature, 'spec.md'));
+      const status = (spec.match(/\*\*Trạng thái\*\*:\s*([^\r\n]+)/) || [])[1]?.trim() || 'Chưa ghi';
+      const tasks = read(path.join(SPECS_DIR, feature, 'tasks.md')).split(/\r?\n/).filter((l) => /^\s*-\s*\[[ xX]\]\s+T\d{3,}/.test(l));
+      const open = tasks.filter((l) => /^\s*-\s*\[ \]/.test(l));
+      return {
+        feature,
+        status,
+        done: tasks.length - open.length,
+        total: tasks.length,
+        openOps: open.filter((l) => l.includes('[OPS]')).length,
+        closed: /^(Hoàn thành|Lưu trữ|Đã thay thế)/.test(status),
+      };
+    });
+}
+
 function outputResult(data, asJson) {
   if (asJson) {
     process.stdout.write(JSON.stringify(data) + '\n');
@@ -381,6 +409,18 @@ function main() {
         includeTasks: true,
       });
       outputResult(paths, asJson);
+      return;
+    }
+
+    if (sub === 'status') {
+      const features = listFeatures().filter((f) => args.all || !f.closed);
+      if (asJson) {
+        outputResult({ FEATURES: features }, true);
+      } else {
+        for (const f of features) {
+          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}`);
+        }
+      }
       return;
     }
 
@@ -527,7 +567,11 @@ function main() {
       if (args['require-tasks'] && !fs.existsSync(paths.TASKS)) {
         throw new Error(`tasks.md not found in ${paths.FEATURE_DIR}. Run /speckit-tasks first.`);
       }
-      const warnings = args.stage === 'implement' ? enforceGate(paths, 'tasks') : [];
+      let warnings = [];
+      if (args.stage === 'implement') warnings = enforceGate(paths, 'tasks');
+      else if (args.stage === 'analyze' || args.stage === 'converge') {
+        warnings = validateStage(paths, 'tasks', { allowLegacyDocBiz: true }).warnings;
+      }
       const payload = {
         ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
         WARNINGS: warnings,
@@ -556,15 +600,15 @@ function main() {
         process.exit(2);
       }
       fs.mkdirSync(paths.FEATURE_DIR, { recursive: true });
+      const trackMatch = specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i);
       let copiedTemplate = false;
       if (!fs.existsSync(paths.IMPL_PLAN)) {
-        const tpl = resolveTemplate('plan-template');
+        const compact = /^Compact\b/i.test(trackMatch ? trackMatch[1].trim() : '');
+        const tpl = resolveTemplate(compact ? 'plan-template-compact' : 'plan-template');
         if (!tpl) throw new Error('plan-template.md not found under .specify/templates/.');
         fs.copyFileSync(tpl, paths.IMPL_PLAN);
         copiedTemplate = true;
       }
-      stampBusinessHash(paths.IMPL_PLAN, specText);
-      const trackMatch = specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i);
       outputResult(
         {
           ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
@@ -616,7 +660,14 @@ function main() {
     if (sub === 'validate') {
       const stage = args.stage || 'specify';
       const paths = resolveFeaturePaths({ feature: args.feature });
-      const res = validateStage(paths, stage, { verifyClosed: Boolean(args['verify-closed']) });
+      const res = validateStage(paths, stage, {
+        verifyClosed: Boolean(args['verify-closed']),
+        preClose: Boolean(args['pre-close']),
+      });
+      if (args.stamp && stage === 'plan' && res.ok) {
+        stampBusinessHash(paths.IMPL_PLAN, fs.readFileSync(paths.FEATURE_SPEC, 'utf8'));
+        res.warnings = res.warnings.filter((w) => !w.includes('sau khi lập plan'));
+      }
       if (asJson) {
         process.stdout.write(JSON.stringify(res) + '\n');
       } else {
@@ -627,7 +678,7 @@ function main() {
       process.exit(res.ok ? 0 : 1);
     }
 
-    console.error('Usage: node scripts/speckit-cli.js <paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|validate> [options]');
+    console.error('Usage: node scripts/speckit-cli.js <status|paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|validate> [options]');
     process.exit(1);
   } catch (err) {
     console.error(`ERROR: ${err.message}`);

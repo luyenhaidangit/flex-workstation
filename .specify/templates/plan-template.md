@@ -105,9 +105,8 @@
 
 ## Tác động tài liệu nghiệp vụ
 
-- **Kết quả Documentation Impact Gate (`spec.md` §20)**: [CÓ CẬP NHẬT / KHÔNG CẦN CẬP NHẬT]
-- **Tài liệu hiện hữu đã cập nhật**: [Path + section, hoặc "Không áp dụng"]
-- **Cập nhật còn lại sau implementation**: [Path + section cụ thể nếu cần sinh task, hoặc "Không áp dụng"]
+- **Kết quả Documentation Impact Gate (`spec.md` §20)**: [CẦN CẬP NHẬT / CÓ CẬP NHẬT / KHÔNG CẦN CẬP NHẬT]
+- **Tài liệu cần cập nhật khi đóng feature**: [Path + section, hoặc "Không áp dụng"]
 
 ## Cấu trúc project
 

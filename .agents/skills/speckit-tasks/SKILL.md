@@ -63,9 +63,12 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Correct feature name from plan.md
    - Phase 1: Setup tasks (project initialization)
    - Phase 2: Foundational tasks (blocking prerequisites for all user stories)
-   - Phase 3+: One phase per user story (in priority order from spec.md)
+   - Phase 3+: One phase per user story (in priority order from spec.md); final `Vận hành` phase for `[OPS]` tasks
    - Each phase includes: story goal, independent test criteria, test tasks required by risks and test strategy in `plan.md`, implementation tasks
-   - Add a documentation task only when `Tác động tài liệu nghiệp vụ` names an outstanding update after implementation; use its exact existing document path and section. Otherwise omit that task.
+   - Never add a task for business documents: `/speckit-docbiz` updates them at closeout.
+   - Tag `[OPS]` every task that needs a real server, a credential, a push/deploy, or the user's permission or manual action, and put those tasks in the final `Vận hành` phase. Code tasks must not depend on an `[OPS]` task; if one truly does, state the dependency in its description.
+   - Cover every `MVP`/`FR`/`BR`/`SEC`/`NFR`/`SC` ID in `spec.md`. List IDs intentionally left out of this delivery, with the reason, in section `Yêu cầu hoãn`.
+   - If the list exceeds ~40 tasks, say so and propose splitting the feature (per user story) before the user runs `/speckit-implement`.
    - Final Phase: Polish & cross-cutting concerns
    - All tasks must follow the strict checklist format (see Task Generation Rules below)
    - Clear file paths for each task
@@ -91,7 +94,7 @@ Output path to generated tasks.md and summary:
 
 ## Checklist Format Quick Reference
 
-Every task MUST strictly follow: `- [ ] T### [P?] [US#?] Description with backticked \`file/path\`` (sequential `T001+`; `[P]` only when touching distinct files with no dependency on incomplete tasks in the same phase; `[US#]` required only in User Story phases).
+Every task MUST strictly follow: `- [ ] T### [P?] [US#?] [OPS?] Description with backticked \`file/path\`` (sequential `T001+`; `[P]` only when touching distinct files with no dependency on incomplete tasks in the same phase; `[US#]` required only in User Story phases).
 All detailed sizing, Foundational boundary, `[P]` conflict, Test Gate, migration, contract, and multi-clause FR rules live in `.agents/skills/speckit-tasks/references/task-generation-rules.md` — follow that file as the single source of truth.
 
 ## Done When

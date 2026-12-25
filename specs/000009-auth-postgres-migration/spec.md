@@ -3,7 +3,7 @@
 **Branch**: `000009-auth-postgres-migration`
 **Ngày tạo**: 2026-07-13
 **Cập nhật**: 2026-07-27 — thu hẹp phạm vi (bỏ multi-tenant, chỉ giữ phần migrate datastore); bổ sung ràng buộc dùng chung quy ước migration PostgreSQL + Liquibase như database `hnx`
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (18/18 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Mô tả người dùng: "Trước đây auth service sử dụng Oracle, giờ cần chuyển sang sử dụng PostgreSQL, cần tạo db và migrate code." (Cập nhật 2026-07-27: stakeholder xác nhận chưa cần multi-tenant/tenant/role/JWT ở giai đoạn này — phạm vi chỉ còn migrate datastore.)

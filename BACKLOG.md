@@ -1,6 +1,6 @@
 # BACKLOG
 
-Danh sách các vấn đề kỹ thuật / cải tiến **ảnh hưởng lớn** đã biết và **tạm hoãn thực hiện sau** (khác với [TASKS.md](TASKS.md), vốn chỉ theo dõi các spec Speckit đang chạy song song).
+Danh sách các vấn đề kỹ thuật / cải tiến **ảnh hưởng lớn** đã biết và **tạm hoãn thực hiện sau** (khác với `node scripts/speckit-cli.js status`, vốn chỉ liệt kê các spec Speckit đang chạy).
 
 ## Cách dùng
 

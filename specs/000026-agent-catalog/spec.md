@@ -2,7 +2,7 @@
 
 **Branch**: `000026-agent-catalog`
 **Ngày tạo**: 2026-08-01
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (29/29 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Triển khai module Danh mục Agent ở mức cơ bản nhất, mục tiêu đầu tiên là quản trị viên thao tác CRUD được (tạo, xem, sửa, xóa) một agent trong danh mục.

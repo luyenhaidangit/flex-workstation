@@ -2,7 +2,7 @@
 
 **Branch**: `000012-market-board`  
 **Ngày tạo**: 2026-07-18  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (28/28 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Tạo một bảng điện demo để người dùng quan sát mã FXS và đặt/hủy lệnh qua giao diện trực quan.

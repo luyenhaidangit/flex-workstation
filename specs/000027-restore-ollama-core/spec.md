@@ -2,7 +2,7 @@
 
 **Branch**: `000027-restore-ollama-core`
 **Ngày tạo**: 2026-08-05
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (9/9 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Khôi phục lại hạ tầng lõi chạy AI cục bộ bằng Ollama (model `qwen2.5:1.5b`) trong môi trường phát triển — pattern triển khai đã có từ trước nhưng hiện đang bị comment/vô hiệu hóa.

@@ -1,30 +1,8 @@
-<!--
-BÁO CÁO TÁC ĐỘNG ĐỒNG BỘ
-==================
-Thay đổi phiên bản: 1.3.0 -> 1.4.0
-Section đã sửa:
-  - Nguyên tắc II (Spec trước code) & Section 8 (Definition of Done): bổ sung chế độ Compact Spec Track, kiểm tra tĩnh qua scripts/speckit-cli.js và gộp Spec Reconciliation + Final Specialist Review + chốt Trạng thái: Hoàn thành vào nhánh converged của speckit-converge
-Đã thêm: Không có section mới
-Đã bỏ: Không có
-Lý do: Giảm ~60% chi phí token template, xóa ma sát cho feature nhỏ 1 repo bằng chế độ Compact, và khép kín bước kết sổ cuối pipeline vốn dễ bị bỏ sót.
-Template đã cập nhật:
-  ✅ .specify/templates/plan-template.md — bổ sung Chế độ Spec (Compact nhúng thẳng research/data/quickstart), bắt buộc repos.md
-  ✅ .specify/templates/spec-template.md — bổ sung Chế độ Spec, gọn hóa §19 và hướng dẫn inline
-  ✅ .specify/templates/tasks-template.md — tách quy tắc sinh task sang references/task-generation-rules.md
-  ✅ .specify/templates/requirements-template.md — mặc định [Status: Chưa kiểm], đồng bộ bước /speckit-docbiz
-  ✅ .specify/templates/checklist-template.md — tinh gọn khung output
-  ⚠ .specify/templates/constitution-template.md — là template generic, không mang nội dung đặc thù workstation
-    (tương tự dòng sub-repo ở Nguyên tắc V), không cập nhật theo chủ đích
-  ✅ .specify/templates/commands/*.md — không tồn tại trong workspace này
-Tài liệu đã cập nhật: Không cần, amendment chỉ sửa checklist nội bộ constitution
-TODO hoãn lại: Không có
--->
-
 # Quy ước flex-workstation
 
 | Phiên bản | Trạng thái | Phê chuẩn | Sửa đổi gần nhất | Chủ sở hữu |
 |-----------|-----------|-----------|-------------------|------------|
-| 1.4.0 | Active | 2026-07-05 | 2026-11-26 | Nhóm Flex |
+| 1.5.0 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
 
 ---
 
@@ -104,7 +82,7 @@ Khi có mâu thuẫn giữa các artifact, thứ tự ưu tiên PHẢI là:
 
 ### II. Spec trước code
 
-**Quy định**: Mọi tính năng PHẢI bắt đầu bằng spec nghiệp vụ trước khi có implementation. Spec mô tả WHY/WHAT; plan mô tả HOW; tasks chia nhỏ công việc kiểm chứng được. Tùy độ phức tạp, Spec Track hỗ trợ hai chế độ: `Compact` (cho feature nằm gọn trong 1 repo, không đổi DB schema dùng chung và không tạo breaking public contract — nhúng thẳng research, data và quickstart vào `plan.md`) và `Full` (sinh đầy đủ bộ file Phase 0/1).
+**Quy định**: Mọi tính năng PHẢI bắt đầu bằng spec nghiệp vụ trước khi có implementation. Ngoại lệ là `Light Track` (bug nhỏ đã có test, hoặc refactor không đổi hành vi): làm trực tiếp kèm test, và chuyển sang Spec Track ngay khi phải đổi hành vi nghiệp vụ. Spec mô tả WHY/WHAT; plan mô tả HOW; tasks chia nhỏ công việc kiểm chứng được. Tùy độ phức tạp, Spec Track hỗ trợ hai chế độ: `Compact` (cho feature nằm gọn trong 1 repo, không đổi DB schema dùng chung và không tạo breaking public contract — nhúng thẳng research, data và quickstart vào `plan.md`) và `Full` (sinh đầy đủ bộ file Phase 0/1).
 
 **Lý do**: Spec là nguồn sự thật nghiệp vụ. Code theo sau spec để tránh scope creep, assumption âm thầm và implementation không trace được.
 
@@ -271,7 +249,9 @@ Một feature chỉ được xem là hoàn thành khi:
 
 - Scope khớp `spec.md`.
 - Plan/tasks/code trace được tới yêu cầu liên quan.
-- Test phù hợp rủi ro đã được thực hiện hoặc có biện minh được duyệt.
+- Test phù hợp rủi ro đã được thực hiện hoặc có biện minh được duyệt; kiểm chứng được miễn phải ghi `[Miễn: lý do, người duyệt, ngày]`.
+- Mọi task `[OPS]` đã chạy hoặc được miễn; khi chỉ còn task `[OPS]` chưa chạy, feature mang trạng thái `Chờ vận hành`.
+- Tài liệu nghiệp vụ có tác động đã được cập nhật sau implementation (`spec.md` §20 không còn `CẦN CẬP NHẬT`).
 - Permission/security impact đã được xử lý.
 - Contract/migration/rollback đã rõ nếu có.
 - Observability và smoke check sau release đã sẵn sàng.
@@ -345,11 +325,4 @@ Nếu ngoại lệ ảnh hưởng release, ngoại lệ PHẢI được phản �
 
 ## 12. Lịch sử thay đổi
 
-| Phiên bản | Ngày | Người thay đổi | Thay đổi | Lý do |
-|-----------|------|----------------|----------|-------|
-| 1.4.0 | 2026-11-26 | Nhóm Flex | Bổ sung chế độ `Compact` trong Spec Track, tích hợp Spec Reconciliation + Final Specialist Review + chốt `Trạng thái: Hoàn thành` vào nhánh `converged` của `speckit-converge`, và kiểm tra tĩnh qua `scripts/speckit-cli.js` | Giảm ~60% overhead template/artifact cho feature nhỏ và khép kín bước kết sổ cuối pipeline vốn dễ bị bỏ sót |
-| 1.3.0 | 2026-08-15 | Nhóm Flex | Bổ sung Specialist Skill Gate và final specialist review sau converge | Bảo đảm Speckit luôn route và áp dụng skill Flex phù hợp với artifact thực tế, không chỉ kiểm coverage spec/plan/tasks |
-| 1.2.1 | 2026-08-05 | Nhóm Flex | Bổ sung câu hỏi kiểm tra database đích/repo migration (Nguyên tắc VI) vào Checklist review tối thiểu (Section 9) | Section 9 thiếu mục kiểm tra tương ứng Nguyên tắc VI dù đã lan sang `plan-template.md`, khiến reviewer có thể bỏ sót rủi ro |
-| 1.2.0 | 2026-07-11 | Nhóm Flex | Mở rộng constitution theo template hiện hành, thêm gate/DoD/exception/source-of-truth và làm rõ cú pháp command đa agent | Đồng bộ constitution với template Speckit tiếng Việt và quy tắc làm việc của workspace |
-| 1.1.1 | 2026-07-08 | Nhóm Flex | Làm rõ vai trò command Speckit và Việt hóa label hiển thị | Đồng bộ workflow Spec-Before-Code |
-| 1.1.0 | 2026-07-05 | Nhóm Flex | Thiết lập nguyên tắc workstation ban đầu | Khởi tạo governance cho `flex-workstation` |
+Xem [constitution-history.md](constitution-history.md) (không nạp khi chạy lệnh Speckit).

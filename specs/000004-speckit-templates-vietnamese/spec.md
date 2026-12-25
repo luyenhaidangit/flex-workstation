@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-07-07
 
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (25/25 task)
 
 **Đầu vào**: Mô tả người dùng: "Mong muốn cập nhật toàn bộ template chứ không phải chỉ riêng checklist"
 

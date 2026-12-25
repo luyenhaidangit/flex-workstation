@@ -2,7 +2,7 @@
 
 **Branch**: `000015-single-broker-pretrade`  
 **Ngày tạo**: 2026-07-19  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (43/43 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Cho phép nhà đầu tư đặt lệnh thông qua một `DemoBroker`, được kiểm tra sức mua hoặc CK bán trước khi route lên Exchange và theo dõi liên kết giữa lệnh khách hàng với lệnh Exchange.

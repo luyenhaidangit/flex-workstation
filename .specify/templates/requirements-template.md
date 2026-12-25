@@ -17,7 +17,7 @@
 ## Kết quả tổng hợp
 
 **Trạng thái**: [Pass / Pass có điều kiện / Fail]  
-**Tổng số item**: 16 | **Pass**: [N] | **Fail**: [N] | **Không áp dụng**: [N] | **Blocker fail**: [N]  
+**Tổng số item**: 6 | **Pass**: [N] | **Fail**: [N] | **Không áp dụng**: [N] | **Blocker fail**: [N]  
 **Bước tiếp theo được phép**: `/speckit-clarify` (nếu còn mơ hồ) → `/speckit-docbiz` (bắt buộc nếu `spec.md §20` còn `CHƯA ĐÁNH GIÁ`) → `/speckit-plan`
 
 **Quy tắc kết luận & checkbox**:
@@ -26,30 +26,16 @@
 
 ---
 
-## Chất lượng nội dung
+## Tiêu chí cần phán đoán
 
-- [ ] CHK001 `[High]` `[Status: Chưa kiểm]` Spec không chứa chi tiết implementation không cần thiết (ngôn ngữ, framework, API, cấu trúc code). [Clarity]
-- [ ] CHK002 `[High]` `[Status: Chưa kiểm]` Spec tập trung vào giá trị người dùng và nhu cầu nghiệp vụ. [Clarity]
-- [ ] CHK003 `[Medium]` `[Status: Chưa kiểm]` Nội dung có thể hiểu bởi stakeholder không chuyên kỹ thuật. [Clarity]
-- [ ] CHK004 `[Blocker]` `[Status: Chưa kiểm]` Các section bắt buộc của spec đã được hoàn tất (hoặc ghi `Không áp dụng` kèm lý do ngắn). [Completeness]
+<!-- Phần kiểm bằng máy (placeholder, thiếu section, FR không trace, marker làm rõ) do `speckit-cli.js validate --stage specify` đảm nhận, không chấm lại ở đây. -->
 
-## Tính đầy đủ của requirement
-
-- [ ] CHK005 `[Blocker]` `[Status: Chưa kiểm]` Không còn marker `[NEEDS CLARIFICATION]` hoặc `[CẦN LÀM RÕ]` chặn phạm vi, dữ liệu, quyền hoặc UX chính. [Readiness]
-- [ ] CHK006 `[High]` `[Status: Chưa kiểm]` Requirement kiểm thử được, không mơ hồ và có priority/traceability khi áp dụng. [Measurability]
-- [ ] CHK007 `[High]` `[Status: Chưa kiểm]` Success criteria đo lường được và không phụ thuộc công nghệ. [Measurability]
-- [ ] CHK008 `[High]` `[Status: Chưa kiểm]` User scenario và acceptance criteria đã bao phủ luồng chính. [Coverage]
-- [ ] CHK009 `[Medium]` `[Status: Chưa kiểm]` Trạng thái lỗi, edge case và thao tác lặp liên quan đã được xác định. [Coverage]
-- [ ] CHK010 `[High]` `[Status: Chưa kiểm]` Phạm vi MVP, ngoài phạm vi, phụ thuộc và giả định đã rõ. [Completeness]
-
-## Readiness và governance
-
-- [ ] CHK011 `[High]` `[Status: Chưa kiểm]` Functional requirement quan trọng có acceptance criteria hoặc traceability phù hợp. [Traceability]
-- [ ] CHK012 `[Medium]` `[Status: Chưa kiểm]` User scenario bao phủ các luồng P1/P2 thực tế. [Coverage]
-- [ ] CHK013 `[High]` `[Status: Chưa kiểm]` Các gate constitution liên quan đến scope, data, permission, contract và security đã được đánh giá. [Constitution]
-- [ ] CHK014 `[High]` `[Status: Chưa kiểm]` Không có chi tiết implementation làm sai phạm vi của spec. [Readiness]
-- [ ] CHK015 `[Medium]` `[Status: Chưa kiểm]` Rủi ro, audit và dữ liệu nhạy cảm được ghi nhận khi áp dụng. [Coverage]
-- [ ] CHK016 `[Medium]` `[Status: Chưa kiểm]` Feature có điều kiện sẵn sàng rõ ràng ở §19 và §20 được giữ để `/speckit-docbiz` đánh giá trước `/speckit-plan`. [Readiness]
+- [ ] CHK001 `[High]` `[Status: Chưa kiểm]` Spec chỉ mô tả WHY/WHAT, stakeholder không chuyên đọc hiểu được, không lẫn chi tiết implementation. [Clarity]
+- [ ] CHK002 `[Blocker]` `[Status: Chưa kiểm]` Mỗi requirement kiểm thử được; không có hai cách hiểu về phạm vi, quyền hoặc dữ liệu. [Measurability]
+- [ ] CHK003 `[High]` `[Status: Chưa kiểm]` Acceptance criteria phủ luồng chính, luồng lỗi và thao tác lặp; success criteria đo được. [Coverage]
+- [ ] CHK004 `[High]` `[Status: Chưa kiểm]` Phạm vi MVP, ngoài phạm vi, phụ thuộc và giả định không mâu thuẫn nhau và khớp hiện trạng hệ thống. [Consistency]
+- [ ] CHK005 `[High]` `[Status: Chưa kiểm]` Phân quyền, dữ liệu nhạy cảm, audit và rủi ro được ghi đúng mức với feature này. [Constitution]
+- [ ] CHK006 `[Medium]` `[Status: Chưa kiểm]` Quy mô đủ nhỏ để giao trong một đợt; nếu dự kiến trên ~40 task thì đã đề xuất tách. [Readiness]
 
 ---
 

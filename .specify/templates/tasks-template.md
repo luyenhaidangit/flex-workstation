@@ -10,10 +10,11 @@ description: "Template danh sách task triển khai feature"
 
 <!-- Quy tắc chi tiết xem tại .agents/skills/speckit-tasks/references/task-generation-rules.md. Lệnh /speckit-tasks PHẢI thay toàn bộ phần ví dụ dưới đây bằng task thật của feature; không giữ placeholder [FeatureName], [Entity], [UseCaseName], TXXX hay story không tồn tại trong spec.md. -->
 
-## Format: `- [ ] T### [P?] [US#?] Mô tả hành động cụ thể kèm file path hoặc command`
+## Format: `- [ ] T### [P?] [US#?] [OPS?] Mô tả hành động cụ thể kèm file path hoặc command`
 
 - **`T###`**: Mã tăng tuần tự (`T001`, `T002`...).
 - **`[P]`**: Chạy song song được (khác file, không phụ thuộc task chưa xong trong cùng phase; không liên quan priority `P1`/`P2`).
+- **`[OPS]`**: Cần server thật, credential, push/deploy, sự cho phép hoặc thao tác tay của người dùng; đặt ở phase `Vận hành`. Kiểm chứng được người dùng miễn ghi `[Miễn: lý do, người duyệt, ngày]`.
 - **`[US#]`**: Bắt buộc cho các phase User Story (`[US1]`, `[US2]`...); không gắn cho Setup, Foundational, Polish.
 
 ---
@@ -56,7 +57,23 @@ description: "Template danh sách task triển khai feature"
 
 ## Final Phase: Polish & Cross-Cutting Concerns
 
-- [ ] T006 [Kiểm tra log không lộ secret/token, kiểm tra phân quyền chéo, chạy quickstart validation bằng command thật; chỉ thêm task tài liệu khi `plan.md` §Tác động tài liệu nghiệp vụ nêu rõ file + section còn lại]
+- [ ] T006 [Kiểm tra log không lộ secret/token, kiểm tra phân quyền chéo, chạy quickstart validation bằng command thật]
+
+---
+
+## Phase Vận hành
+
+<!-- Chỉ task [OPS]; xóa phase nếu không có. -->
+
+- [ ] T007 [OPS] [Command, nơi chạy và bằng chứng mong đợi]
+
+---
+
+## Yêu cầu hoãn
+
+<!-- ID trong spec.md chủ đích không làm ở đợt này, kèm lý do. Ghi "Không có" nếu làm đủ. -->
+
+- Không có
 
 ---
 

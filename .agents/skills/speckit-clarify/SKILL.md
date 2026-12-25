@@ -130,7 +130,7 @@ Execution steps:
        - Append `- Q: <question> → A: <final answer>` under `### Session YYYY-MM-DD`.
        - Apply the clarification to the target section(s) (Functional Requirements, User Stories/Actors, Data Model, Success Criteria, Edge Cases, or Terminology), replacing invalidated ambiguous text instead of duplicating.
        - If an answer resolves an item in `## 18. Câu hỏi mở`, remove its `[CẦN LÀM RÕ]` marker or replace it with `[ĐÃ LÀM RÕ → Clarifications / Session YYYY-MM-DD]`.
-    - **Conditional Documentation Impact Gate reset**: If any accepted answer materially changes core business sections (`§3 Phạm vi MVP`, `§5 Kịch bản người dùng`, `§7 Yêu cầu chức năng`, `§8 Quy tắc nghiệp vụ`, `§9 Thực thể dữ liệu`, or `§15 Ngoài phạm vi`) and `§20 **Trạng thái**` currently reads `CÓ CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, update `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI` so `/speckit-docbiz` re-evaluates before `/speckit-plan`.
+    - **Conditional Documentation Impact Gate reset**: If any accepted answer materially changes core business sections (`§3 Phạm vi MVP`, `§5 Kịch bản người dùng`, `§7 Yêu cầu chức năng`, `§8 Quy tắc nghiệp vụ`, `§9 Thực thể dữ liệu`, or `§15 Ngoài phạm vi`) and `§20 **Trạng thái**` currently reads `CẦN CẬP NHẬT`, `CÓ CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, update `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI` so `/speckit-docbiz` re-evaluates before `/speckit-plan`.
     - Save `FEATURE_SPEC` once per batch (atomic overwrite), preserving heading hierarchy and unrelated formatting.
 
 7. Validation (performed after EACH write plus final pass):
@@ -164,7 +164,7 @@ Execution steps:
          - **Regressions**: items that changed from checked to unchecked.
          - **Status changes**: items whose inline `Status:` changed even if their checkbox did not.
          - **Still unchecked**: items that remain unchecked.
-      8. Record the before/after gate-complete counts as checked/total checkbox items (e.g., "12/16 → 15/16 items complete").
+      8. Record the before/after gate-complete counts as checked/total checkbox items (e.g., "4/6 → 5/6 items complete").
 
 Behavior rules:
 
@@ -188,7 +188,7 @@ Report completion (after questioning loop ends or early termination):
 - Number of questions asked & answered.
 - Path to updated spec.
 - Sections touched (list names).
-- Spec quality checklist status (if `FEATURE_DIR/checklists/requirements.md` was re-validated): show before/after gate-complete counts (e.g., "Spec Quality Checklist: 12/16 → 15/16 items complete") and list any checkbox or `Status:` changes, including newly checked, regressions, and approved exceptions. If any items remain unchecked, list them as areas needing attention.
+- Spec quality checklist status (if `FEATURE_DIR/checklists/requirements.md` was re-validated): show before/after gate-complete counts (e.g., "Spec Quality Checklist: 4/6 → 5/6 items complete") and list any checkbox or `Status:` changes, including newly checked, regressions, and approved exceptions. If any items remain unchecked, list them as areas needing attention.
 - Coverage summary table listing each taxonomy category with Status: Resolved (was Partial/Missing and addressed), Deferred (exceeds question quota or better suited for planning), Clear (already sufficient), Outstanding (still Partial/Missing but low impact).
 - If any Outstanding or Deferred remain, recommend whether to run `/speckit-clarify` again or proceed to `/speckit-docbiz` (mandatory Documentation Impact Gate whenever `spec.md §20` is `CHƯA ĐÁNH GIÁ` or the business scope changed) before `/speckit-plan`.
 - Suggested next command (`/speckit-docbiz` if `spec.md §20` needs initial/updated evaluation, otherwise `/speckit-plan`).

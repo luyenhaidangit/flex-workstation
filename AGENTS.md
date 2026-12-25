@@ -76,7 +76,7 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 
 - Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`.
 - Chỉ `speckit-specify` bật model-invocation; 10 skill `speckit-*` còn lại đặt `disable-model-invocation: true` để giữ gate người dùng chủ động gọi. Không tạo workflow tự chạy toàn bộ vòng đời.
-- Thứ tự chuẩn: `specify` → (`clarify`) → **`docbiz` (gate bắt buộc trước `plan`)** → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. Bảng chi tiết từng bước xem `.claude/rules/speckit.md` và `core/speckit/workflow.md`.
+- Thứ tự chuẩn: `specify` → (`clarify`) → **`docbiz` (đánh giá, gate bắt buộc trước `plan`)** → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge` (nếu §20 là `CẦN CẬP NHẬT`: `docbiz` viết tài liệu rồi `converge` lại để đóng). Bảng chi tiết từng bước xem `.claude/rules/speckit.md` và `core/speckit/workflow.md`.
 - Mọi bảng báo cáo và câu hỏi tương tác của lệnh Speckit đều xuất tiếng Việt có dấu.
 
 ### Gate bắt buộc giữa các bước
@@ -86,7 +86,8 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 - Không tự chuyển sang bước tiếp theo — "Suggested next step" chỉ là thông tin, không tự thực thi.
 - `speckit-implement` chỉ chạy khi được gọi trực tiếp.
 - "Implement X" hay "thực hiện X" thuộc Spec Track chỉ tương đương bước 1 (`speckit-specify`), không phải toàn pipeline.
-- Spec của feature đã `Hoàn thành` là lịch sử; nguồn sự thật là code, test và `docs/business`. Khi spec mâu thuẫn với chúng, tin code/test/docs và báo lệch, không làm theo spec.
+- Trạng thái spec: `Bản nháp` → `Đang triển khai` → `Chờ vận hành` (chỉ còn task `[OPS]`) → `Hoàn thành`.
+- Spec của feature đã `Hoàn thành` hoặc `Lưu trữ` là lịch sử; nguồn sự thật là code, test và `docs/business`. Khi spec mâu thuẫn với chúng, tin code/test/docs và báo lệch, không làm theo spec.
 
 ## Tooling & Verify Commands
 
@@ -100,7 +101,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 | --- | --- |
 | `codex` | Codex CLI — chạy tại workstation root qua `OPEN_CODEX.cmd` |
 | `rtk` | Proxy CLI giảm 60–90% token output; chi tiết và native-tool-priority xem `tooling/RTK.md` |
-| `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`) và kiểm tra tĩnh gate/artifact Speckit |
+| `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`), liệt kê feature đang mở (`status`) và kiểm tra tĩnh gate/artifact Speckit |
 | `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
 | `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: clone/pull repos trong manifest, bật `.githooks` và tạo symlink `.claude/skills` (`--pull` để cập nhật); không cài tool |
 | `core/setup/sync-workspace/pull-all.sh` | Ubuntu/Linux: pull code mới nhất của workstation và mọi repo con đã clone. Khi người dùng nói "pull" (không nêu repo cụ thể) nghĩa là chạy script này |
@@ -129,7 +130,6 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 
 ```text
 README.md
-TASKS.md
 BACKLOG.md
 core/setup/onboarding.md
 core/architecture/system-map.md

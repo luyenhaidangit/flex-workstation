@@ -65,12 +65,12 @@ Given that feature description, do this:
      - **Success Criteria (`§13`)**: measurable, technology-agnostic outcomes (quantitative + qualitative).
      - **Key Entities (`§9`)**: business meaning and relationships only (no DB tables/API payloads).
    - **Clarification markers**: Make informed guesses using context and standards. Use `[NEEDS CLARIFICATION: ...]` or `[CẦN LÀM RÕ: ...]` **only** when a choice significantly impacts scope, security/privacy, or UX with no reasonable default (**max 3 total**; prioritize scope > security/privacy > UX > technical details).
-   - **Stale Documentation Impact Gate (update mode only)**: If updating an existing `spec.md` whose `§20 **Trạng thái**` is already `CÓ CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, and this edit materially changes any core business section (`§3`, `§5`, `§7`, `§8`, `§9`, or `§15`), reset `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI` so `/speckit-docbiz` re-evaluates before `/speckit-plan`.
+   - **Stale Documentation Impact Gate (update mode only)**: If updating an existing `spec.md` whose `§20 **Trạng thái**` is already `CẦN CẬP NHẬT`, `CÓ CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, and this edit materially changes any core business section (`§3`, `§5`, `§7`, `§8`, `§9`, or `§15`), reset `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI` so `/speckit-docbiz` re-evaluates before `/speckit-plan`.
 
 5. **Specification Quality Validation (`checklists/requirements.md`)**:
    - For a new feature, `setup-specify` already copied `requirements-template.md` to `REQUIREMENTS_CHECKLIST` with metadata filled; replace `[TÊN TÍNH NĂNG]` with the feature title.
    - For update mode when `REQUIREMENTS_EXISTS` is `true`, do not overwrite it: keep all existing review history, exception decisions, fail evidence, owner/deadline, and metadata. If it lacks a canonical `CHK###` item from `requirements-template.md`, report the gap and ask before adding it.
-   - Evaluate `FEATURE_SPEC` against every `CHK###` item:
+   - Evaluate `FEATURE_SPEC` against every `CHK###` item (mechanical checks belong to `validate`; spend the review on judgment and record a concrete finding rather than passing by default):
      - Set each item to `Status: Pass` (`[x]`), `Status: Không áp dụng` (`[x]`), `Status: Fail (ngoại lệ đã phê duyệt)` (`[x]`), or unapproved `Status: Fail` (`[ ]`).
      - For every Fail, add `Phát hiện`, `Ảnh hưởng`, `Đề xuất`, `Tham chiếu`, `Owner`, and `Hạn xử lý` beneath the item.
      - Treat `[NEEDS CLARIFICATION]` / `[CẦN LÀM RÕ]` markers affecting scope, security, data, permission, contract, or UX as Blocker failures (present at most 3 critical questions at once).

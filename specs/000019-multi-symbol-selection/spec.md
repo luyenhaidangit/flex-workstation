@@ -2,7 +2,7 @@
 
 **Branch**: `000019-multi-symbol-selection`  
 **Ngày tạo**: 2026-07-21  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (14/14 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Hỗ trợ xem nhiều mã chứng khoán trên Market Board và tự động khôi phục mã chứng khoán đã chọn sau khi người dùng làm mới (reload) trang.

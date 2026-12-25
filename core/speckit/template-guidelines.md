@@ -14,14 +14,14 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 ## Spec Template (`spec-template.md`)
 
 - Chỉ mô tả **WHY + WHAT**; HOW thuộc `plan.md`. Giữ cố định đánh số đề mục `§1–§20` (và `## Clarifications` giữa `§18` và `§19`) để tương thích với `speckit-clarify`, `speckit-docbiz` và `speckit-plan`.
-- Header bắt buộc có: `Branch`, `Ngày tạo`, `Chế độ Spec` (`Compact` / `Full`), `Trạng thái` (`Bản nháp` → `Đang triển khai` ở `implement` → `Hoàn thành` ở `converge` closeout; ngoại lệ sửa tay duy nhất là `Đã thay thế bởi <feature-id>`), `Ngày reconcile cuối` (mặc định `Chưa reconcile`), `Người phụ trách` và `Stakeholder xác nhận` (`{{GIT_USER_NAME}}`).
+- Header bắt buộc có: `Branch`, `Ngày tạo`, `Chế độ Spec` (`Compact` / `Full`), `Trạng thái` (`Bản nháp` → `Đang triển khai` ở `implement` → `Chờ vận hành` khi chỉ còn `[OPS]` → `Hoàn thành` ở `converge` closeout; ngoại lệ sửa tay duy nhất là `Đã thay thế bởi <feature-id>`), `Ngày reconcile cuối` (mặc định `Chưa reconcile`), `Người phụ trách` và `Stakeholder xác nhận` (`{{GIT_USER_NAME}}`).
 - ID chuẩn ASCII: `MVP`, `MT`, `US`, `AC`, `FR` (kèm `[P1]`/`[P2]`/`[P3]`), `BR`, `SEC`, `NFR`, `SC`.
-- `§19` chỉ giữ 3 cổng tham chiếu gọn (trỏ sang `checklists/requirements.md`, `§18` và `§20`) để không lặp lại 16 tiêu chí của `requirements.md`.
+- `§19` chỉ giữ 3 cổng tham chiếu gọn (trỏ sang `checklists/requirements.md`, `§18` và `§20`) để không lặp lại tiêu chí của `requirements.md`.
 - `§20` lưu kết quả Documentation Impact Gate của `/speckit-docbiz` (mặc định `CHƯA ĐÁNH GIÁ`).
 
 ## Plan Template (`plan-template.md`)
 
-- Hỗ trợ 2 chế độ theo `spec.md`:
+- Hai template theo `spec.md`: `plan-template-compact.md` và `plan-template.md` (`setup-plan` tự chọn):
   - `Compact` (1 repo, không đổi DB dùng chung, không breaking public contract): nhúng thẳng quyết định research, entity/data và lệnh quickstart ngay trong `plan.md`, không đẻ thêm file rời `research.md`, `data-model.md`, `quickstart.md`.
   - `Full`: sinh đầy đủ các artifact Phase 0/1.
 - Bắt buộc khai `Service / Repo liên quan` khớp `specs/<id>/repos.md` (do `flex-repo-scope` tạo) và `Convention skill áp dụng` theo từng repo.
@@ -30,7 +30,7 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 
 ## Requirements & Checklist Templates (`requirements-template.md`, `checklist-template.md`)
 
-- `requirements-template.md` sinh `checklists/requirements.md` bắt buộc ở `/speckit-specify`. Toàn bộ 16 mục `CHK001–CHK016` mặc định khởi tạo ở `- [ ] ... [Status: Chưa kiểm]` để chống thiên kiến AI tự kế thừa trạng thái `Pass` sẵn.
+- `requirements-template.md` sinh `checklists/requirements.md` bắt buộc ở `/speckit-specify`. Toàn bộ 6 mục `CHK001–CHK006` (chỉ tiêu chí cần phán đoán; phần kiểm bằng máy thuộc `validate --stage specify`) mặc định khởi tạo ở `- [ ] ... [Status: Chưa kiểm]` để chống thiên kiến AI tự kế thừa trạng thái `Pass` sẵn.
 - Quy ước checkbox đồng nhất trên mọi checklist: `Pass`, `Không áp dụng` và `Fail (ngoại lệ đã phê duyệt)` dùng `[x]`; `Fail` chưa duyệt hoặc `Chưa kiểm` dùng `[ ]` và chặn gate `/speckit-implement`.
 - Đường dẫn bước tiếp theo trong template phải phản ánh đúng thứ tự `/speckit-clarify` → `/speckit-docbiz` → `/speckit-plan`.
 

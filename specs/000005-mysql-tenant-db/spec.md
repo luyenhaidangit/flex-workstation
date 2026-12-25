@@ -2,7 +2,7 @@
 
 **Branch**: `000005-mysql-tenant-db`
 **Ngày tạo**: 2026-07-12
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (17/17 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Mô tả người dùng: "000005 Triển khai db mysql cho các tenant"

@@ -7,6 +7,7 @@ Ghi chú cú pháp: Codex gọi skill bằng `$speckit-*`; Antigravity IDE/CLI v
 ## Phân loại Track (trước bước 1)
 
 - **Light Track** — bug nhỏ đã có test, hoặc refactor không đổi hành vi: làm trực tiếp kèm test, không cần Speckit. Nếu phát hiện phải đổi hành vi nghiệp vụ, dừng và chuyển sang Spec Track.
+- Feature quá ~40 task: tách theo user story, hoặc chạy `speckit-implement` từng story.
 - **Compact Spec Track** — feature nhỏ–vừa nằm gọn trong 1 repo, không đổi DB schema dùng chung, không tạo breaking public contract: đi Speckit với `Chế độ Spec: Compact` (nhúng thẳng research, entity và quickstart ngay trong `plan.md`, tránh đẻ thêm các file rời `research.md`, `data-model.md`, `quickstart.md` không cần thiết).
 - **Full Spec Track** — feature lớn, chạm nhiều repo, có DB migration hoặc thay đổi domain/contract quan trọng: đi Speckit đầy đủ kèm trọn bộ artifact Phase 0/1.
 - Chưa rõ thuộc track nào thì hỏi người dùng.
@@ -25,7 +26,7 @@ flowchart TD
         specify["$speckit-specify hoặc /speckit-specify\n&lt;mô tả nghiệp vụ — chỉ WHAT + WHY&gt;\nGắn Chế độ Spec: Compact | Full"]
         clarify_gate{Còn mơ hồ?}
         clarify["$speckit-clarify hoặc /speckit-clarify\nTối đa 5 câu làm rõ spec"]
-        docbiz["$speckit-docbiz hoặc /speckit-docbiz\nDocumentation Impact Gate bắt buộc"]
+        docbiz["$speckit-docbiz hoặc /speckit-docbiz\nĐánh giá tác động tài liệu (bắt buộc)"]
         checklist_gate{Cần checklist\ndomain?}
         checklist["$speckit-checklist domain\nChecklist ux / security / api"]
         plan["$speckit-plan hoặc /speckit-plan\nTạo repos.md + thiết kế kỹ thuật\nCompact: inline | Full: Phase 0/1 files"]
@@ -35,9 +36,11 @@ flowchart TD
         analyze_gate{Cần quality\ngate?}
         analyze["$speckit-analyze\nCross-artifact consistency check"]
         implement["$speckit-implement\nThực thi tasks (Trạng thái: Đang triển khai)"]
-        converge["$speckit-converge\nKiểm tra gap code ↔ spec/plan/tasks"]
+        converge["$speckit-converge\nGap code ↔ spec/plan/tasks\n+ Specialist Review"]
         gap_check{Còn gap hoặc\nvi phạm specialist skill?}
-        closeout["Closeout trong speckit-converge\n1. Final Specialist Review (flex-using-agent-skills)\n2. Spec Reconciliation (Ngày reconcile cuối)\n3. Chốt Trạng thái: Hoàn thành"]
+        blocked_gate{Còn task OPS\nhoặc tài liệu chờ viết?}
+        unblock["Người dùng chạy task [OPS]\nhoặc $speckit-docbiz"]
+        closeout["Closeout trong speckit-converge\n1. validate --pre-close\n2. Spec Reconciliation\n3. Chốt Trạng thái: Hoàn thành"]
         done(["✅ Feature hoàn thành & sẵn sàng PR"])
     end
 
@@ -54,7 +57,9 @@ flowchart TD
     analyze_gate -->|Không| implement
     implement --> converge --> gap_check
     gap_check -->|Có — append tasks.md| implement
-    gap_check -->|Không — 0 gap| closeout --> done
+    gap_check -->|Không — 0 gap| blocked_gate
+    blocked_gate -->|Có| unblock --> converge
+    blocked_gate -->|Không| closeout --> done
 ```
 
 ## Bảng commands
@@ -64,14 +69,14 @@ flowchart TD
 | 0 | `$speckit-constitution` / `/speckit-constitution` | Core · Setup | Nguyên tắc dự án | `.specify/memory/constitution.md` |
 | 1 | `$speckit-specify` / `/speckit-specify` | Core | Mô tả nghiệp vụ (WHAT + WHY) | `specs/<id>/spec.md` (`Compact`/`Full`), `checklists/requirements.md` |
 | 2 | `$speckit-clarify` / `/speckit-clarify` | **Optional** | — | `spec.md` cập nhật (tối đa 5 câu hỏi) |
-| 2a | `$speckit-docbiz` / `/speckit-docbiz` | **Core · Documentation Impact Gate** (trước `plan`) | `spec.md` và `docs/` | Cập nhật `spec.md` §20; sửa có chọn lọc doc hiện hữu chỉ khi tác động đáng kể |
+| 2a | `$speckit-docbiz` / `/speckit-docbiz` | **Core · Documentation Impact Gate** (đánh giá trước `plan`; viết tài liệu sau khi code xong) | `spec.md` và `docs/` | Đánh giá: ghi `spec.md` §20. Áp dụng: sửa/tạo doc nghiệp vụ |
 | 3 | `$speckit-checklist [domain]` / `/speckit-checklist [domain]` | **Optional** | `ux` / `security` / `api` | `checklists/<domain>.md` |
 | 4 | `$speckit-plan` / `/speckit-plan` | Core | Tech stack + architecture | `repos.md` (nếu chạm sub-repo), `plan.md` (+ `research.md`, `data-model.md`, `contracts/`, `quickstart.md` ở chế độ `Full`) |
 | 5 | `$speckit-tasks` / `/speckit-tasks` | Core | — | `tasks.md` (đã qua kiểm tra tĩnh) |
 | 6 | `$speckit-taskstoissues` / `/speckit-taskstoissues` | **Optional** | — | GitHub Issues từ `tasks.md` |
 | 7 | `$speckit-analyze` / `/speckit-analyze` | **Optional** | — | Báo cáo cross-artifact read-only (ưu tiên `research` subagent) |
-| 8 | `$speckit-implement` / `/speckit-implement` | Core | — | Code, mark tasks `[X]`, `spec.md` `Trạng thái: Đang triển khai` |
-| 9 | `$speckit-converge` / `/speckit-converge` | Core · Convergence & Closeout | — | Còn gap → append `tasks.md`; 0 gap → Final Specialist Review + Spec Reconciliation (`Ngày reconcile cuối`) + `Trạng thái: Hoàn thành` |
+| 8 | `$speckit-implement` / `/speckit-implement` | Core | Lọc tùy chọn: `US1`, `Phase 3` | Code, mark tasks `[X]`, `Đang triển khai` hoặc `Chờ vận hành` |
+| 9 | `$speckit-converge` / `/speckit-converge` | Core · Convergence & Closeout | — | Còn gap/vi phạm → append `tasks.md`; còn `[OPS]` hoặc tài liệu chờ viết → `blocked`; sạch → Spec Reconciliation + `Trạng thái: Hoàn thành` |
 
 ## Ghi chú vận hành quan trọng
 
@@ -84,9 +89,10 @@ Thứ tự ưu tiên xác định thư mục feature trên cả Windows lẫn Li
 3. `.specify/feature.local.json` (đã gitignore — mọi lệnh Speckit gọi kèm `--feature` tự ghim vào đây khi feature có `spec.md`; `paths` và `validate` không ghim, trừ `paths --pin`).
 4. `.specify/feature.json` (fallback chung của Spec Kit; lệnh Speckit không tự ghi vào file này).
 
-Các lệnh kiểm tra tĩnh tự động (chạy <50ms, thay thế việc LLM đếm checkbox/placeholder bằng mắt):
+Các lệnh kiểm tra tĩnh tự động (thay thế việc LLM đếm checkbox/placeholder bằng mắt):
 ```bash
-node scripts/speckit-cli.js validate --feature <id> --stage specify|plan|tasks|implement|converge [--verify-closed]
+node scripts/speckit-cli.js validate --feature <id> --stage specify|plan|tasks|implement|converge [--stamp|--pre-close|--verify-closed]
+node scripts/speckit-cli.js status [--all]
 ```
 
 ### Tránh tạo trùng `short-name` khi chạy lại `/speckit-specify`
@@ -94,22 +100,29 @@ node scripts/speckit-cli.js validate --feature <id> --stage specify|plan|tasks|i
 - Khi cập nhật spec hiện có (`--feature <selected>`), `checklists/requirements.md` được giữ nguyên lịch sử review/ngoại lệ và chỉ đánh giá lại các mục `CHK###`; đồng thời `.specify/feature.local.json` được ghim vào feature đó.
 
 ### Documentation Impact Gate (`speckit-docbiz`) & Repo Scope Gate (`repos.md`)
-- Sau lần sửa cuối của `spec.md` và trước `speckit-plan`, bắt buộc chạy `speckit-docbiz` để điền `spec.md` §20 (`setup-plan` sẽ chặn tự động nếu §20 còn `CHƯA ĐÁNH GIÁ` hoặc `CẦN ĐÁNH GIÁ LẠI`).
-- `setup-tasks` và `check-prereqs --stage implement` cũng chạy `validate` và dừng khi có lỗi (gate §20 cũ, còn placeholder của template...). Spec cũ chưa có §20 chỉ bị cảnh báo. `setup-plan` ghi dấu vân tay §3/§5/§7/§8/§9/§15 vào cuối `plan.md`; nếu các mục này đổi sau đó, các lệnh sau sẽ cảnh báo trong `WARNINGS`.
+- Sau lần sửa cuối của `spec.md` và trước `speckit-plan`, bắt buộc chạy `speckit-docbiz` để đánh giá và điền `spec.md` §20 (`CẦN CẬP NHẬT` / `KHÔNG CẦN CẬP NHẬT`; tài liệu chỉ được viết sau khi code xong, lúc đó ghi `CÓ CẬP NHẬT`) (`setup-plan` sẽ chặn tự động nếu §20 còn `CHƯA ĐÁNH GIÁ` hoặc `CẦN ĐÁNH GIÁ LẠI`).
+- `setup-tasks` và `check-prereqs --stage implement` cũng chạy `validate` và dừng khi có lỗi (gate §20 cũ, còn placeholder của template...). Spec cũ chưa có §20 chỉ bị cảnh báo. `validate --stage plan --stamp` ghi dấu vân tay §3/§5/§7/§8/§9/§15 vào cuối `plan.md`; nếu các mục này đổi sau đó, các lệnh sau sẽ cảnh báo trong `WARNINGS`.
 - Khi `/speckit-specify` (chế độ cập nhật) hoặc `/speckit-clarify` sửa các mục nghiệp vụ trọng yếu (`§3`, `§5`, `§7`, `§8`, `§9`, `§15`) trên spec đã từng đánh giá §20, agent đặt lại `§20 **Trạng thái**` thành `CẦN ĐÁNH GIÁ LẠI` để tránh gate bị stale.
 - `/speckit-clarify` ưu tiên gom tối đa 3–5 câu hỏi độc lập vào một lượt interactive picker (khi runtime hỗ trợ) và ghi `spec.md` theo batch; chỉ hỏi tuần tự 1 câu/lượt khi câu sau phụ thuộc câu trước hoặc runtime không có picker.
 - Ngay đầu `/speckit-plan`, nếu feature chạm bất kỳ sub-repo nào trong `workstation.json` mà chưa có `specs/<id>/repos.md`, agent bắt buộc chạy `flex-repo-scope` để khởi tạo `repos.md` (`Edit`/`Read`/`Skip`).
 
 ### Quality Gates & Khử thiên kiến tự chấm (Self-Grading Bias)
-- `checklists/requirements.md` sinh từ template mặc định ở trạng thái `- [ ] ... [Status: Chưa kiểm]` để buộc đánh giá từng tiêu chí `CHK001–CHK016`. Quy ước checkbox: `Pass`, `Không áp dụng` và `Fail (ngoại lệ đã phê duyệt)` dùng `[x]`; `Fail` chưa duyệt hoặc `Chưa kiểm` dùng `[ ]` và chặn `/speckit-implement`.
+- `checklists/requirements.md` sinh từ template mặc định ở trạng thái `- [ ] ... [Status: Chưa kiểm]` để buộc đánh giá từng tiêu chí `CHK001–CHK006`. Quy ước checkbox: `Pass`, `Không áp dụng` và `Fail (ngoại lệ đã phê duyệt)` dùng `[x]`; `Fail` chưa duyệt hoặc `Chưa kiểm` dùng `[ ]` và chặn `/speckit-implement`.
 - Với `/speckit-analyze` và `/speckit-converge`, khi chạy nối tiếp trong cùng phiên vừa viết plan/code, ưu tiên ủy quyền bước dò lỗi cho subagent đọc độc lập (`research`) để tăng tính khách quan.
 
 ### Đóng vòng đời tại `/speckit-converge` (Convergence & Closeout)
 - **Khi còn gap hoặc vi phạm chuẩn kỹ thuật (`tasks_appended`)**: chỉ append `## Phase N: Convergence` vào cuối `tasks.md`, giữ `Trạng thái: Đang triển khai` để quay lại `/speckit-implement`.
-- **Khi 0 gap (`converged`)**:
-  1. Route các artifact đã sửa qua `flex-using-agent-skills` để kiểm tra checklist của các specialist skill tương ứng (`flex-dotnet-engineering`, `flex-database-engineering`, `flex-frontend-engineering`, `flex-naming-convention`, `flex-codebase-architect`...). Nếu phát hiện lỗi Blocker/High thì chuyển thành task append vào `tasks.md`.
-  2. Thực hiện **Spec Reconciliation**: đối chiếu hành vi thực tế với `spec.md`, cập nhật `spec.md` nếu có điều chỉnh nhỏ trong phạm vi duyệt (nhắc chạy lại `speckit-docbiz` nếu đổi nghiệp vụ trọng yếu), ghi `**Ngày reconcile cuối**: YYYY-MM-DD — không đổi | đã cập nhật` và chuyển `**Trạng thái**: Hoàn thành`.
-  3. Chạy `node scripts/speckit-cli.js validate --stage converge --verify-closed` để xác nhận khép kín.
+- **Specialist review** chạy cùng lượt với dò gap (route qua `flex-using-agent-skills`), lỗi Blocker/High vào chung `tasks.md`.
+- **Khi 0 gap nhưng chưa đóng được (`blocked`)**: còn task `[OPS]` mở hoặc §20 còn `CẦN CẬP NHẬT`; không ghi gì, báo việc người dùng cần làm.
+- **Khi đóng (`converged`)**:
+  1. `validate --stage converge --pre-close` (task, checklist, độ phủ ID, tài liệu) trước khi sửa `spec.md`.
+  2. **Spec Reconciliation**: đối chiếu hành vi thực tế, ghi `**Ngày reconcile cuối**` và `**Trạng thái**: Hoàn thành`.
+  3. `validate --stage converge --verify-closed` để xác nhận; fail thì trả lại trạng thái cũ.
+
+### Task vận hành, task được miễn và độ phủ yêu cầu
+- `[OPS]`: task cần server, credential, push/deploy, sự cho phép hoặc thao tác tay; gom ở phase `Vận hành`. Chỉ còn `[OPS]` thì spec chuyển `Chờ vận hành`.
+- `[Miễn: lý do, người duyệt, ngày]`: kiểm chứng người dùng chấp nhận bỏ; CLI đếm và liệt kê riêng.
+- ID `MVP`/`FR`/`BR`/`SEC`/`NFR`/`SC` không có trong `tasks.md` bị cảnh báo, và chặn khi đóng. ID hoãn ghi ở mục `Yêu cầu hoãn`.
 
 ## Artifacts sinh ra theo từng feature
 

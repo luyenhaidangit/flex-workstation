@@ -410,9 +410,8 @@ test('speckit-cli warns when business sections of spec.md changed after planning
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
   fs.rmSync(sb.file('specs/000001-a/plan.md'));
-  assert.equal(sb.cli('setup-plan', '--feature', '000001-a').status, 0);
-  const marker = sb.read('specs/000001-a/plan.md').match(/<!-- spec-business-hash: \w+ -->/)[0];
-  sb.write('specs/000001-a/plan.md', `# Plan đã điền\n${marker}\n`);
+  sb.write('specs/000001-a/plan.md', '# Plan đã điền\n');
+  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp').status, 0);
   const warnings =() => JSON.parse(sb.cli('setup-tasks', '--feature', '000001-a', '--json').stdout).WARNINGS.join();
   assert.doesNotMatch(warnings(), /sau khi lập plan/);
   sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
@@ -457,4 +456,83 @@ test('speckit-cli pins an explicit feature locally and never rewrites the shared
   assert.equal(sb.cli('setup-specify', '--feature', '000002-b').status, 0);
   assert.equal(local(), 'specs/000002-b');
   assert.equal(fs.existsSync(sb.file('.specify/feature.json')), false);
+});
+
+const gateSpec = (docBiz, extra = '') => `${specDoc(docBiz)}- **FR-001**: Một\n- **FR-002**: Hai\n${extra}`;
+
+test('validate flags requirement IDs without tasks: warning at tasks, error at closeout', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', gateSpec());
+  sb.write('specs/000001-a/tasks.md', `${tasksDoc}\n| FR-001 | T001 |\n`);
+  const open = sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks');
+  assert.equal(open.status, 0, open.stderr);
+  assert.match(open.stderr, /WARN:.*FR-002/);
+  const closed = sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--pre-close');
+  assert.equal(closed.status, 1);
+  assert.match(closed.stderr, /ERROR:.*FR-002/);
+});
+
+test('validate --pre-close ignores header status but blocks a pending business doc update', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', specDoc().replace('Hoàn thành', 'Đang triển khai'));
+  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--pre-close').status, 0);
+  sb.write('specs/000001-a/spec.md', specDoc('CẦN CẬP NHẬT'));
+  assert.equal(sb.cli('setup-tasks', '--feature', '000001-a').status, 0, 'pending doc update must not block planning');
+  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--pre-close').stderr, /speckit-docbiz/);
+});
+
+test('validate reports waived and [OPS] tasks separately', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/tasks.md', '## Phase 1\n\n- [x] T001 a [Miễn: không có server, Đăng, 2026-01-01]\n- [ ] T002 [OPS] b\n- [x] T003 c\n');
+  const res = JSON.parse(sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--json').stdout);
+  assert.deepEqual(res.info.waivedTasks, ['T001']);
+  assert.deepEqual(res.info.openOpsTasks, ['T002']);
+  assert.equal(res.info.openCodeTasks, 0);
+  assert.match(res.warnings.join(), /T001/);
+});
+
+test('business hash is stamped only by validate --stamp, and converge prereqs report drift', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  fs.rmSync(sb.file('specs/000001-a/plan.md'));
+  sb.cli('setup-plan', '--feature', '000001-a');
+  assert.doesNotMatch(sb.read('specs/000001-a/plan.md'), /spec-business-hash/);
+  sb.write('specs/000001-a/plan.md', '# Plan đã điền\n');
+  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp').status, 0);
+  sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
+  sb.cli('setup-plan', '--feature', '000001-a');
+  const res = sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'converge', '--json');
+  assert.match(JSON.parse(res.stdout).WARNINGS.join(), /sau khi lập plan/);
+});
+
+test('speckit-cli rejects a feature pointer to a missing directory', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', specDoc().replace('Hoàn thành', 'Đang triển khai'));
+  sb.write('.specify/feature.local.json', '{"feature_directory":"specs/000009-gone"}');
+  const res = sb.cli('check-prereqs', '--paths-only', '--json');
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /000009-gone/);
+  assert.match(res.stderr, /000001-a/);
+});
+
+test('status lists active features and hides closed ones unless --all', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  seedFeature(sb, '000002-b');
+  sb.write('specs/000002-b/spec.md', specDoc().replace('Hoàn thành', 'Đang triển khai'));
+  const names = (...a) => JSON.parse(sb.cli('status', '--json', ...a).stdout).FEATURES.map((f) => f.feature);
+  assert.deepEqual(names(), ['000002-b']);
+  assert.deepEqual(names('--all'), ['000001-a', '000002-b']);
+});
+
+test('setup-plan picks the compact template for Compact specs', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  fs.rmSync(sb.file('specs/000001-a/plan.md'));
+  sb.cli('setup-plan', '--feature', '000001-a');
+  assert.equal(sb.read('specs/000001-a/plan.md'), sb.read('.specify/templates/plan-template-compact.md'));
 });

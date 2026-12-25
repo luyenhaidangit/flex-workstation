@@ -2,7 +2,7 @@
 
 **Branch**: `[000025-agent-service-restructure]`
 **Ngày tạo**: 2026-07-30
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (41/41 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Tái cấu trúc `flex-agent-service` (hiện là 1 project phẳng) thành cấu trúc nhiều project (Domain / Infrastructures / API) tương tự `flex-auth-service`, không thay đổi hành vi nghiệp vụ hiện có.

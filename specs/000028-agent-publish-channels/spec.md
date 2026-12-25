@@ -2,7 +2,7 @@
 
 **Branch**: `000028-agent-publish-channels`
 **Ngày tạo**: 2026-08-05
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (26/26 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Tổ chức lại màn hình chi tiết agent thành các tab, đưa thông tin chính vào tab "Thiết lập thông tin chung", và bổ sung tab "Phát hành" để lưu cấu hình cho phép agent chat trên nhiều kênh (Website, ...).
