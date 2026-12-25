@@ -2,7 +2,7 @@
 
 **Branch**: `000013-trading-session-bots`
 **Ngày tạo**: 2026-07-18
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (26/38 task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Thêm vòng đời phiên giao dịch ảo open→continuous→close, WebSocket phát cập nhật realtime và một market-maker bot cung cấp thanh khoản hai chiều qua DemoBroker để thị trường ảo có sức sống và quan sát được.

@@ -19,6 +19,12 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 - `§19` chỉ giữ 3 cổng tham chiếu gọn (trỏ sang `checklists/requirements.md`, `§18` và `§20`) để không lặp lại tiêu chí của `requirements.md`.
 - `§20` lưu kết quả Documentation Impact Gate của `/speckit-docbiz` (mặc định `CHƯA ĐÁNH GIÁ`).
 
+## Template Compact cho Spec và Tasks
+
+- `spec-template-compact.md`: giữ đủ `§1–§20` như bản Full (validator, `clarify`, `docbiz` phụ thuộc số mục), mỗi mục tối thiểu.
+- `tasks-template-compact.md`: không có Traceability Matrix; mỗi task ghi ID yêu cầu ở cuối dòng.
+- Khi đổi cấu trúc bản Full, đối chiếu bản Compact tương ứng.
+
 ## Plan Template (`plan-template.md`)
 
 - Hai template theo `spec.md`: `plan-template-compact.md` và `plan-template.md` (`setup-plan` tự chọn):
@@ -32,7 +38,7 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 
 - `requirements-template.md` sinh `checklists/requirements.md` bắt buộc ở `/speckit-specify`. Toàn bộ 6 mục `CHK001–CHK006` (chỉ tiêu chí cần phán đoán; phần kiểm bằng máy thuộc `validate --stage specify`) mặc định khởi tạo ở `- [ ] ... [Status: Chưa kiểm]` để chống thiên kiến AI tự kế thừa trạng thái `Pass` sẵn.
 - Quy ước checkbox đồng nhất trên mọi checklist: `Pass`, `Không áp dụng` và `Fail (ngoại lệ đã phê duyệt)` dùng `[x]`; `Fail` chưa duyệt hoặc `Chưa kiểm` dùng `[ ]` và chặn gate `/speckit-implement`.
-- Đường dẫn bước tiếp theo trong template phải phản ánh đúng thứ tự `/speckit-clarify` → `/speckit-docbiz` → `/speckit-plan`.
+- Đường dẫn bước tiếp theo trong template phải phản ánh đúng thứ tự `/speckit-clarify` → `/speckit-plan`.
 
 ## Tasks Template (`tasks-template.md`) & Rules Reference
 

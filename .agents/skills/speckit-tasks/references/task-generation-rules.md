@@ -39,6 +39,7 @@ Story-specific DTOs, validators, handlers, UI components, and story tests belong
 
 - Cover every `MVP-###`, `US`, key `AC`, `FR` (`P1`/`P2` or code/data/API/permission-impacting), `BR`, `SEC`, `NFR`, entity, contract, rollout/rollback, feature flag, and observability item marked in `spec.md` / `plan.md`.
 - When an `FR` or `BR` has multiple clauses (e.g., "reject X; after Y do Z"), each clause must appear explicitly in at least one task description — listing the ID in `Traceability Matrix` alone is insufficient.
+- `Compact` specs have no `Traceability Matrix`: end each task with the requirement IDs it covers.
 - `Traceability Matrix` must list exact generated task IDs (e.g. `T012, T014`), never ranges (`T010-T018`) that span unrelated tasks.
 
 ## 6. Invalid Task Anti-Examples

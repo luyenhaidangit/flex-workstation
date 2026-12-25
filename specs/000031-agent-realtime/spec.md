@@ -2,7 +2,7 @@
 
 **Branch**: `000031-agent-realtime`  
 **Ngày tạo**: 2026-08-08  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (29/32 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Dựng một demo realtime tối thiểu để kiểm chứng việc FE gửi tin nhắn cho Agent Service, BE nhận và ghi log, đồng thời BE có thao tác test phát thông báo để FE nhận và hiển thị cảnh báo.

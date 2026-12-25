@@ -99,15 +99,5 @@ description: "Template danh sách task triển khai feature"
 
 ## Dependencies & Parallel Opportunities
 
-- **Thứ tự Phase**: `Setup` → `Foundational` → `User Stories (theo P1 → P2... hoặc song song nếu không đụng file tổng hợp)` → `Polish`.
+- **Thứ tự Phase**: `Setup` → `Foundational` → `User Stories (theo P1 → P2... hoặc song song nếu không đụng file tổng hợp)` → `Polish` → `Vận hành`.
 - **Cơ hội chạy song song (`[P]`)**: [Liệt kê các cụm task `[P]` khác file và cách xử lý nếu nhiều story chạm chung file đăng ký DI/routes].
-
----
-
-## Checklist chất lượng trước khi implement
-
-- [ ] Không còn placeholder (`[FeatureName]`, `[Entity]`, `TXXX`) hay story giả định ngoài `spec.md`.
-- [ ] Mọi task có ID tuần tự từ `T001`, có file path cụ thể (kèm tên class/method nếu sửa file cũ) hoặc command cụ thể.
-- [ ] Không có hai task `[P]` cùng phase sửa chung một file; các phụ thuộc đã ghi rõ `(phụ thuộc T###)`.
-- [ ] Mỗi User Story có `Independent Test`, `Definition of Done`, và test/validation task phủ rủi ro trong `plan.md`.
-- [ ] `Traceability Matrix` đã phủ đủ `MVP`/`US`/`FR`/`BR`/`SEC`/`NFR` (kể cả từng vế của FR đa điều kiện).

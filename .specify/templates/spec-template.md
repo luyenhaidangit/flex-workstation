@@ -193,7 +193,7 @@ Trong phiên bản đầu tiên, tính năng PHẢI bao gồm:
 
 ## 20. Đánh giá tác động tài liệu nghiệp vụ
 
-<!-- Gate bắt buộc: /speckit-docbiz đánh giá trước /speckit-plan (CẦN CẬP NHẬT / KHÔNG CẦN CẬP NHẬT), viết tài liệu sau khi code xong (CÓ CẬP NHẬT). -->
+<!-- Gate bắt buộc trước /speckit-plan: /speckit-specify và /speckit-clarify đánh giá (CẦN CẬP NHẬT / KHÔNG CẦN CẬP NHẬT); /speckit-docbiz viết tài liệu sau khi code xong (CÓ CẬP NHẬT). -->
 
 - **Trạng thái**: CHƯA ĐÁNH GIÁ
 - **Căn cứ**: [Section/spec fact chứng minh có hoặc không có tác động nghiệp vụ đáng kể]

@@ -33,6 +33,8 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 1. Run `node scripts/speckit-cli.js check-prereqs --stage implement --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `AVAILABLE_DOCS`, `CHECKLISTS`, and `HOOKS`. Dispatch `HOOKS.before` if non-empty. All paths must be absolute. If the command exits non-zero, stop before editing anything, show its errors and name the command that fixes them. Show every entry of `WARNINGS` to the user.
 
+1a. **Generate missing tasks (Compact only)**: If `TASKS_MISSING` is `true`, run `node scripts/speckit-cli.js setup-tasks --feature "<FEATURE_DIR>" --json`, then follow steps 2–5 of `.agents/skills/speckit-tasks/SKILL.md`, including its plan-readiness stop and `validate --stage tasks`. Stop on validation errors. Report the task count and IDs, then rerun step 1 and continue without a separate user command.
+
 2. **Check checklists status** (using `CHECKLISTS` returned by `speckit-cli.js`, or scanning `FEATURE_DIR/checklists/` if present):
    - For each checklist, inspect `total`, `completed`, `incomplete`, `uninspectedCount` (`[Status: Chưa kiểm]`), and `status`:
    - A checked item with `Status: Không áp dụng` is complete and MUST NOT block this gate. A checked `Status: Fail (ngoại lệ đã phê duyệt)` is also complete: the status keeps the risk visible, while its approved exception records the authorization. Unchecked `- [ ]` items or items left at `[Status: Chưa kiểm]` are incomplete.
@@ -117,7 +119,7 @@ You **MUST** consider the user input before proceeding (if not empty).
      `/speckit-converge` once 0 gaps, Spec Reconciliation, and Final Specialist
      Review closeout all pass per Constitution §8).
 
-Note: This command assumes a complete task breakdown exists in tasks.md. If tasks are incomplete or missing, suggest running `/speckit-tasks` first to regenerate the task list.
+Note: This command assumes a complete task breakdown exists in tasks.md (step 1a creates it for `Compact` specs). If tasks are incomplete, suggest running `/speckit-tasks` to regenerate the list.
 
 ## Mandatory Post-Execution Hooks
 

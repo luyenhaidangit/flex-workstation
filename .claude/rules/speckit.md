@@ -6,4 +6,4 @@ paths:
 
 # Artifact Speckit
 
-Đọc `core/speckit/workflow.md` khi thao tác với artifact Speckit để tra thứ tự, cú pháp và tiêu chí từng bước. Áp dụng các gate trong `AGENTS.md`.
+Áp dụng các gate trong `AGENTS.md`. Skill `speckit-*` đang chạy đã đủ hướng dẫn cho bước của nó; chỉ đọc `core/speckit/workflow.md` khi cần tra thứ tự bước hoặc khi sửa chính luồng Speckit.

@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Mục đích**: Xác nhận `spec.md` đủ rõ, đầy đủ và sẵn sàng trước khi chuyển sang `/speckit-clarify`, `/speckit-docbiz` và `/speckit-plan`.  
+**Mục đích**: Xác nhận `spec.md` đủ rõ, đầy đủ và sẵn sàng trước khi chuyển sang `/speckit-clarify` và `/speckit-plan`.  
 **Checklist ID**: `REQ-[NNNNNN]`  
 **Ngày tạo**: [NGÀY]  
 **Người review**: {{GIT_USER_NAME}}  
@@ -18,7 +18,7 @@
 
 **Trạng thái**: [Pass / Pass có điều kiện / Fail]  
 **Tổng số item**: 6 | **Pass**: [N] | **Fail**: [N] | **Không áp dụng**: [N] | **Blocker fail**: [N]  
-**Bước tiếp theo được phép**: `/speckit-clarify` (nếu còn mơ hồ) → `/speckit-docbiz` (bắt buộc nếu `spec.md §20` còn `CHƯA ĐÁNH GIÁ`) → `/speckit-plan`
+**Bước tiếp theo được phép**: `/speckit-clarify` (nếu còn mơ hồ) → `/speckit-plan`
 
 **Quy tắc kết luận & checkbox**:
 - `Pass` (không có `[Blocker]`/`[High]` fail), `Không áp dụng` (đã review và xác nhận không liên quan), và `Fail (ngoại lệ đã phê duyệt)` (có đủ thông tin ở bảng ngoại lệ bên dưới): dùng `[x]` và không chặn gate `/speckit-implement`.
@@ -55,4 +55,4 @@ Khi item có `Status: Fail`, ghi trực tiếp ngay bên dưới item đó các 
 
 **Kết quả checklist**: [Pass / Pass có điều kiện / Fail]  
 **Có được chuyển bước tiếp theo không**: [Có / Không]  
-**Bước tiếp theo được đề xuất**: [`/speckit-clarify` hoặc `/speckit-docbiz` trước khi sang `/speckit-plan`]
+**Bước tiếp theo được đề xuất**: [`/speckit-clarify` hoặc `/speckit-plan`]

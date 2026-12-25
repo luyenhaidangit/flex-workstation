@@ -2,7 +2,7 @@
 
 **Branch**: `000040-agent-creation-gating`  
 **Ngày tạo**: 2026-08-26  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (19/21 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Làm rõ màn hình tạo Agent chỉ cho nhập thông tin chung trước khi có `AgentId`, sau đó mới mở khóa các bước cấu hình và hiển thị hành động phù hợp với từng trạng thái.

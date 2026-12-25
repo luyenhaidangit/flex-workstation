@@ -50,7 +50,7 @@ of the code relative to the feature's artifacts — no git, no branch comparison
   - modify `spec.md` or `plan.md` in any way;
   - rewrite, renumber, reorder, or delete any existing task (including tasks from a prior Convergence phase);
   - modify, create, or delete any application code — completing the appended tasks is the job of `/speckit-implement`.
-- **When there are no gaps but the feature cannot close yet (`blocked`)**: open `[OPS]` tasks, or `spec.md` §20 still `CẦN CẬP NHẬT`. Write nothing; report what the user must do.
+- **When there are no gaps but the feature cannot close yet (`blocked`)**: open `[OPS]` tasks, or `spec.md` §20 still `CẦN CẬP NHẬT`. Write nothing except the converge-state marker; report what the user must do.
 - **When zero gaps remain AND Final Specialist Review passes (`converged` closeout)**: leave `tasks.md` **byte-for-byte unchanged** (no empty Convergence header), perform **Spec Reconciliation** against `spec.md`, record `**Ngày reconcile cuối**` and update `**Trạng thái**: Hoàn thành` in `spec.md` header so the feature closes cleanly in one step.
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
@@ -65,6 +65,8 @@ skip constitution checks gracefully rather than failing.
 Run `node scripts/speckit-cli.js check-prereqs --stage converge --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) once from repo root and parse `FEATURE_DIR`, `FEATURE_SPEC`, `IMPL_PLAN`, `TASKS`, `AVAILABLE_DOCS`, and `HOOKS`. Dispatch `HOOKS.before` if non-empty. Load `.specify/memory/constitution.md` if present.
 If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear, actionable message naming the prerequisite command to run (`/speckit-specify`, `/speckit-plan`, or `/speckit-tasks`). Do not produce partial output.
 When `/speckit-implement` ran earlier in the same conversation, prefer delegating the code inspection in Step 4 to a fresh read-only `research` subagent (when available) to avoid self-grading bias.
+
+**Skip re-assessment when nothing changed**: run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --json`. If `UNCHANGED` is `true`, intent and code are identical to the last pass that had zero gaps and green validation: skip Steps 2–6 and the validation commands, say so, and go to the pre-close check in Step 7. If the user asks for a full re-assessment, ignore it.
 
 ### 2. Load Artifacts (Progressive Disclosure)
 
@@ -196,11 +198,14 @@ Append to the **end** of `tasks.md`, per the append contract:
 **If there are no findings** (code, spec/plan/task coverage and specialist review all clean):
 
 1. Do **not** modify `tasks.md` — no empty phase header.
+1a. **Run the tests**: run the `Validation Commands` section of `tasks.md` (plus the quickstart/plan verification commands when it has none). A command that needs a server or credential belongs to an `[OPS]` task: do not run it, name it. If any command fails, this is not converged: append it as a finding (`tasks_appended`). If none can run here, report `blocked`. Report each command with its result.
+1b. When validation passed, run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --save` so a later run on unchanged code goes straight to the close check.
 2. **Pre-close check, before touching `spec.md`**: run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --pre-close`. If it fails (open tasks, incomplete checklist, requirement ID without task, business documentation still `CẦN CẬP NHẬT`), report `blocked` with each error and the command that resolves it (`[OPS]` tasks: list them; documentation: `/speckit-docbiz`; then `/speckit-converge` again). Do not change `**Trạng thái**`.
 3. **Spec Reconciliation & Header Closeout** (only when step 2 passes):
    - Compare actual implemented behavior against `spec.md`:
      - If minor implementation-time adjustments occurred within approved scope, update only the affected section(s) of `spec.md` and set `**Ngày reconcile cuối**: YYYY-MM-DD — đã cập nhật` (if business flow, role, entity, or scope changed materially, set `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI`, stop as `blocked` and ask for `/speckit-docbiz`).
      - If behavior matches `spec.md` without change, set `**Ngày reconcile cuối**: YYYY-MM-DD — không đổi`.
+     - Append `; kiểm thử: pass` to that line.
    - Update `**Trạng thái**` to `Hoàn thành` (ensuring the `**Ngày reconcile cuối**` line exists beneath it in an older spec).
    - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --verify-closed`. If it fails, restore the previous `**Trạng thái**` and report the errors.
    - Report: **"✅ Converged & Closed — implementation, spec reconciliation, and specialist review all passed."** Include summary counts, specialist skills verified, and waived task IDs.

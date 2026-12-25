@@ -361,7 +361,7 @@ function speckitSandbox(t) {
   const os = require('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speckit-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', '.specify/templates']) {
+  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', 'scripts/speckit-converge-state.js', '.specify/templates']) {
     fs.cpSync(path.join(REPO_ROOT, rel), path.join(dir, rel), { recursive: true });
   }
   const file = (...parts) => path.join(dir, ...parts);
@@ -535,4 +535,40 @@ test('setup-plan picks the compact template for Compact specs', (t) => {
   fs.rmSync(sb.file('specs/000001-a/plan.md'));
   sb.cli('setup-plan', '--feature', '000001-a');
   assert.equal(sb.read('specs/000001-a/plan.md'), sb.read('.specify/templates/plan-template-compact.md'));
+});
+
+test('setup-specify and setup-tasks pick the compact templates for Compact specs', (t) => {
+  const sb = speckitSandbox(t);
+  sb.cli('setup-specify', '--short-name', 'a', '--mode', 'Compact');
+  const template = sb.read('.specify/templates/spec-template-compact.md');
+  assert.equal(sb.read('specs/000001-a/spec.md').split('\n').length, template.split('\n').length);
+  sb.write('specs/000001-a/spec.md', specDoc());
+  sb.write('specs/000001-a/plan.md', '# Plan\n');
+  const res = sb.cli('setup-tasks', '--feature', '000001-a', '--json');
+  assert.match(JSON.parse(res.stdout).TASKS_TEMPLATE, /tasks-template-compact\.md$/);
+});
+
+test('implement may start without tasks.md only for Compact specs', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a', { tasks: false });
+  const args = ['check-prereqs', '--feature', '000001-a', '--stage', 'implement', '--require-tasks', '--json'];
+  assert.equal(JSON.parse(sb.cli(...args).stdout).TASKS_MISSING, true);
+  sb.write('specs/000001-a/spec.md', specDoc().replace('Compact', 'Full'));
+  assert.notEqual(sb.cli(...args).status, 0);
+});
+
+test('converge-state ignores task ticks and docs but detects code changes', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('a.js', '1');
+  assert.equal(spawnSync('git', ['init'], { cwd: sb.dir }).status, 0);
+  const state = (...extra) => JSON.parse(sb.cli('converge-state', '--feature', '000001-a', '--json', ...extra).stdout);
+  assert.equal(state().UNCHANGED, false);
+  state('--save');
+  sb.write('specs/000001-a/tasks.md', tasksDoc.replace('[x]', '[ ]'));
+  sb.write('specs/000001-a/spec.md', specDoc('CÓ CẬP NHẬT'));
+  sb.write('docs/business/a.md', 'doc');
+  assert.equal(state().UNCHANGED, true);
+  sb.write('a.js', '2');
+  assert.equal(state().UNCHANGED, false);
 });

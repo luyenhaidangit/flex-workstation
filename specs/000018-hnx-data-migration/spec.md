@@ -2,7 +2,7 @@
 
 **Branch**: `000018-hnx-data-migration`  
 **Ngày tạo**: 2026-07-20  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (7/32 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: `docs/mvp/01-matching-rules.md` và quyết định triển khai persistence DB cho MVP 1.

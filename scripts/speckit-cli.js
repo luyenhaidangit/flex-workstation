@@ -11,6 +11,7 @@
 //   node scripts/speckit-cli.js setup-plan [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js setup-tasks [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js validate [--feature <ref>] --stage <specify|plan|tasks|implement|converge> [--stamp] [--pre-close|--verify-closed] [--json]
+//   node scripts/speckit-cli.js converge-state [--feature <ref>] [--save] [--json]
 //   node scripts/speckit-cli.js status [--all] [--json]
 
 'use strict';
@@ -27,6 +28,7 @@ const {
   getBusinessHash,
   validateStage,
 } = require('./validate-speckit-artifact');
+const { convergeState } = require('./speckit-converge-state');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SPECIFY_DIR = path.join(REPO_ROOT, '.specify');
@@ -194,6 +196,9 @@ function resolveTemplate(templateName) {
   ];
   return candidates.find((c) => fs.existsSync(c)) || null;
 }
+
+const isCompactMode = (mode) => /^Compact\b/i.test(String(mode || '').trim());
+const specModeOf = (specText) => (specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i) || [])[1]?.trim();
 
 function unquoteYaml(val) {
   const s = String(val || '').trim();
@@ -481,7 +486,8 @@ function main() {
         }
       }
 
-      const specTpl = resolveTemplate('spec-template');
+      const specMode = args.mode ? String(args.mode).trim() : null;
+      const specTpl = resolveTemplate(isCompactMode(specMode) ? 'spec-template-compact' : 'spec-template');
       const reqTpl = resolveTemplate('requirements-template');
       if (!specTpl) throw new Error('spec-template.md not found under .specify/templates/.');
       if (!reqTpl) throw new Error('requirements-template.md not found under .specify/templates/.');
@@ -492,7 +498,6 @@ function main() {
       const checklistsDir = path.join(featureDir, 'checklists');
       const specFile = path.join(featureDir, 'spec.md');
       const reqFile = path.join(checklistsDir, 'requirements.md');
-      const specMode = args.mode ? String(args.mode).trim() : null;
 
       fs.mkdirSync(checklistsDir, { recursive: true });
 
@@ -564,17 +569,25 @@ function main() {
       if (!fs.existsSync(paths.IMPL_PLAN)) {
         throw new Error(`plan.md not found in ${paths.FEATURE_DIR}. Run /speckit-plan first.`);
       }
-      if (args['require-tasks'] && !fs.existsSync(paths.TASKS)) {
+      const compactImplement =
+        args.stage === 'implement' && isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
+      if (args['require-tasks'] && !compactImplement && !fs.existsSync(paths.TASKS)) {
         throw new Error(`tasks.md not found in ${paths.FEATURE_DIR}. Run /speckit-tasks first.`);
       }
+      // Compact specs have no separate tasks step: implement generates tasks.md itself.
+      const tasksMissing =
+        args.stage === 'implement' &&
+        !fs.existsSync(paths.TASKS) &&
+        isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
       let warnings = [];
-      if (args.stage === 'implement') warnings = enforceGate(paths, 'tasks');
+      if (args.stage === 'implement') warnings = enforceGate(paths, tasksMissing ? 'plan' : 'tasks');
       else if (args.stage === 'analyze' || args.stage === 'converge') {
         warnings = validateStage(paths, 'tasks', { allowLegacyDocBiz: true }).warnings;
       }
       const payload = {
         ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
         WARNINGS: warnings,
+        TASKS_MISSING: tasksMissing,
         FEATURE_DIR: paths.FEATURE_DIR,
         FEATURE_SPEC: paths.FEATURE_SPEC,
         IMPL_PLAN: paths.IMPL_PLAN,
@@ -600,11 +613,10 @@ function main() {
         process.exit(2);
       }
       fs.mkdirSync(paths.FEATURE_DIR, { recursive: true });
-      const trackMatch = specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i);
+      const specMode = specModeOf(specText);
       let copiedTemplate = false;
       if (!fs.existsSync(paths.IMPL_PLAN)) {
-        const compact = /^Compact\b/i.test(trackMatch ? trackMatch[1].trim() : '');
-        const tpl = resolveTemplate(compact ? 'plan-template-compact' : 'plan-template');
+        const tpl = resolveTemplate(isCompactMode(specMode) ? 'plan-template-compact' : 'plan-template');
         if (!tpl) throw new Error('plan-template.md not found under .specify/templates/.');
         fs.copyFileSync(tpl, paths.IMPL_PLAN);
         copiedTemplate = true;
@@ -617,7 +629,7 @@ function main() {
           SPECS_DIR: paths.FEATURE_DIR,
           REPOS_FILE: paths.REPOS_FILE,
           REPOS_EXISTS: fs.existsSync(paths.REPOS_FILE),
-          SPEC_MODE: trackMatch ? trackMatch[1].trim() : 'Full',
+          SPEC_MODE: specMode || 'Full',
           DOCBIZ_STATUS: docBizStatus,
           COPIED_TEMPLATE: copiedTemplate,
           BRANCH: paths.BRANCH,
@@ -636,7 +648,8 @@ function main() {
       if (!fs.existsSync(paths.IMPL_PLAN)) {
         throw new Error(`plan.md not found in ${paths.FEATURE_DIR}. Run /speckit-plan first.`);
       }
-      const tpl = resolveTemplate('tasks-template');
+      const compact = isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
+      const tpl = resolveTemplate(compact ? 'tasks-template-compact' : 'tasks-template');
       if (!tpl) throw new Error('tasks-template.md not found under .specify/templates/.');
       const warnings = enforceGate(paths, 'plan');
       const planText = fs.readFileSync(paths.IMPL_PLAN, 'utf8');
@@ -654,6 +667,12 @@ function main() {
         },
         asJson
       );
+      return;
+    }
+
+    if (sub === 'converge-state') {
+      const paths = resolveFeaturePaths({ feature: args.feature });
+      outputResult(convergeState(paths, { save: Boolean(args.save) }), asJson);
       return;
     }
 
@@ -678,7 +697,7 @@ function main() {
       process.exit(res.ok ? 0 : 1);
     }
 
-    console.error('Usage: node scripts/speckit-cli.js <status|paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|validate> [options]');
+    console.error('Usage: node scripts/speckit-cli.js <status|paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|converge-state|validate> [options]');
     process.exit(1);
   } catch (err) {
     console.error(`ERROR: ${err.message}`);

@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-07-07
 
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (chưa có task)
 
 **Đầu vào**: Mô tả người dùng: "Mong muốn xây dựng một nền tảng nhân sự AI, đề xuất xây dựng base bước đầu"
 

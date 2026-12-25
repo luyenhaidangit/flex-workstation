@@ -2,7 +2,7 @@
 
 **Branch**: `000008-agent-platform-mvp`
 **Ngày tạo**: 2026-07-12
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (chưa có task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Mô tả người dùng: "Mong muốn triển khai hệ thống như tài liệu phân tích docs/architecture/agent-platform-architecture.md tại MVP này"

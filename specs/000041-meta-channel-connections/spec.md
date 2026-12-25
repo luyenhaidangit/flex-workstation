@@ -2,7 +2,7 @@
 
 **Branch**: `000041-meta-channel-connections`  
 **Ngày tạo**: 2026-08-26  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (84/96 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Xây dựng luồng kết nối Instagram và Facebook với khả năng dùng chung các năng lực xác thực và khám phá tài khoản của Meta, đồng thời giữ ranh giới rõ giữa nghiệp vụ và implementation. MVP tập trung vào khởi tạo, callback, khám phá, hoàn tất và ngắt kết nối.

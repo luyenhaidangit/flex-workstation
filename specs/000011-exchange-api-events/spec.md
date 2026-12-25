@@ -2,7 +2,7 @@
 
 **Branch**: `000011-exchange-api-events`  
 **Ngày tạo**: 2026-07-18  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (37/40 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Đưa matching engine của MVP 01 thành dịch vụ có thể gọi, quan sát và replay ở mức cơ bản thông qua API và nhật ký sự kiện có thứ tự.

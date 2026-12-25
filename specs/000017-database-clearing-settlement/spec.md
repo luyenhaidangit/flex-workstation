@@ -2,7 +2,7 @@
 
 **Branch**: `000017-database-clearing-settlement`  
 **Ngày tạo**: 2026-07-19  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (36/75 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Xây dựng nền dữ liệu nghiệp vụ có thể phục hồi theo lộ trình MVP 01–08, bắt đầu từ order/trade của MVP 01 và mở rộng tuần tự đến broker, ledger, clearing, settlement và đối chiếu.

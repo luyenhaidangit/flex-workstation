@@ -9,6 +9,7 @@
 CLAUDE.local.md
 .claude/settings.local.json
 .specify/feature.local.json
+specs/*/converge-state.json
 
 # Per-machine, non-secret connection info (see scripts/windows/prod-access.env.example)
 .local/

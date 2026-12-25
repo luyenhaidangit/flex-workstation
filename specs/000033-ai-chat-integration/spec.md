@@ -2,7 +2,7 @@
 
 **Branch**: `[000033-ai-chat-integration]`  
 **Ngày tạo**: 2026-08-11  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (0/25 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Thay cuộc hội thoại giả lập giữa hai người tại màn Agent bằng cuộc trò chuyện thực tế giữa người dùng và AI Agent được cấu hình trên màn, để kiểm tra phản hồi của Agent.

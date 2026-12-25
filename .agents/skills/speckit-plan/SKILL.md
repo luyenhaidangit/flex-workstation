@@ -61,7 +61,7 @@ Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; othe
 
 Command ends after Phase 2 planning. Report branch, IMPL_PLAN path, and generated artifacts.
 
-Suggested next step: `/speckit-tasks` to generate the implementation task list from the design artifacts.
+Suggested next step: `/speckit-implement` for `Compact` specs (it generates `tasks.md` itself; `/speckit-tasks` stays available to review tasks first), otherwise `/speckit-tasks`.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-tasks` or any other command. Report completion and wait for the user to explicitly invoke the next step.
 

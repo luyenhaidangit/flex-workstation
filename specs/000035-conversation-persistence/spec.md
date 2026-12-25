@@ -2,7 +2,7 @@
 
 **Branch**: `000035-conversation-persistence`  
 **Ngày tạo**: 2026-08-13  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (28/51 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Xây dựng nền tảng lưu trữ hội thoại và message để FE/BE dùng chung, bảo đảm lịch sử có thứ tự ổn định, phân biệt đúng vai trò nội dung với tác nhân tạo message, và hỗ trợ các luồng user–AI hiện có.

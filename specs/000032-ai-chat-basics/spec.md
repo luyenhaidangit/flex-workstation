@@ -2,7 +2,7 @@
 
 **Branch**: `000032-ai-chat-basics`  
 **Ngày tạo**: 2026-08-11  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (25/26 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Cung cấp luồng chat AI tối thiểu để người dùng yêu cầu tóm tắt một hội thoại và nhận lại bản tóm tắt, đồng thời bảo đảm trải nghiệm nghiệp vụ không bị phụ thuộc vào nhà cung cấp mô hình AI.

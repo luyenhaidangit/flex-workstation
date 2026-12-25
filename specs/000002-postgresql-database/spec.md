@@ -2,7 +2,7 @@
 
 **Branch**: `000002-postgresql-database`
 **Ngày tạo**: 2026-07-12
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (9/12 task)
 **Người phụ trách**: Chưa xác định
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Mô tả người dùng: "sử dụng mã 000002, triển khai db postgree"

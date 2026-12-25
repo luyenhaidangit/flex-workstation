@@ -2,7 +2,7 @@
 
 **Branch**: `000023-api-gateway-review`
 **Ngày tạo**: 2026-07-29
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (chưa có task)
 **Người phụ trách**: Luyện Hải Đăng
 **Stakeholder xác nhận**: Luyện Hải Đăng
 **Đầu vào**: Review API Gateway hiện tại (flex-api-gateway) đối chiếu với checklist best practices, xác định các khoảng trống (gap) và đề xuất cải tiến cần thực hiện.

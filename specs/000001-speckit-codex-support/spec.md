@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-07-07
 
-**Trạng thái**: Bản nháp
+**Trạng thái**: Lưu trữ — chưa qua closeout (9/12 task)
 
 **Đầu vào**: Mô tả người dùng: "Mong muốn cập nhật workspace để bộ speckit hỗ trợ cả codex, cập nhật vào 000001"
 

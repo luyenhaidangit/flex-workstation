@@ -1,6 +1,6 @@
 ---
 name: "speckit-docbiz"
-description: "Use when a feature spec changes or a built feature is about to close: assess business-documentation impact before planning, then update or create the business documents after the code exists."
+description: "Use when a built feature is about to close and its business documents must be written, or when spec.md §20 (business-documentation impact) is missing or needs a manual re-assessment."
 argument-hint: "Optional notes or extra context for the business doc"
 compatibility: "Requires .specify/feature.json and a completed spec.md"
 metadata:
@@ -32,7 +32,7 @@ Extract the feature number prefix and short display name from the directory name
 
 ### 1b. Pick the phase
 
-- **Assess** (before `/speckit-plan`, the default): run steps 2, 3 and 6 only. Edit no document under `docs/`. Record `CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT` in §20, naming the target documents.
+- **Assess** (only when §20 is missing or pending, or the user asks; `/speckit-specify` and `/speckit-clarify` normally fill it): run steps 2, 3 and 6 only. Edit no document under `docs/`. Record `CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT` in §20, naming the target documents.
 - **Apply** (after the code exists): when §20 reads `CẦN CẬP NHẬT` and every task without `[OPS]` in `tasks.md` is checked, or the user asks to write the document now. Run steps 2–6 against what was actually built, then record `CÓ CẬP NHẬT`.
 
 State the chosen phase in the report. Documents describe behavior that exists, which is why writing waits for the code.

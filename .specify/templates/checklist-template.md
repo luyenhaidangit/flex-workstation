@@ -6,7 +6,7 @@
 **Checklist ID**: `[CL-YYYYMMDD-001]` | **Ngày tạo**: `[DATE]` | **Người review**: `[Tên/Team]`  
 **Trạng thái review**: `[Chưa bắt đầu / Đang review / Hoàn tất]` | **Lần review**: `[Lần 1 / Final]`  
 **Tính năng**: `[Link tới spec.md]` | **Loại checklist**: `[Requirement Quality / Plan Readiness / Task Quality / Release Readiness / Custom]`  
-**Bước hiện tại → Bước tiếp theo**: `[spec → /speckit-docbiz hoặc /speckit-plan | plan → /speckit-tasks | tasks → /speckit-implement]`  
+**Bước hiện tại → Bước tiếp theo**: `[spec → /speckit-plan | plan → /speckit-tasks | tasks → /speckit-implement]`  
 **Artifact chính được kiểm tra**: `[spec.md / plan.md / tasks.md]` | **Nguồn tham chiếu**: `[constitution.md, spec.md, plan.md...]`
 
 ---
@@ -58,5 +58,5 @@
 
 **Kết quả checklist**: `[Pass / Pass có điều kiện / Fail]`  
 **Có được chuyển bước tiếp theo không**: `[Có / Không]`  
-**Bước tiếp theo được đề xuất**: `[/speckit-clarify | /speckit-docbiz | /speckit-plan | /speckit-tasks | /speckit-implement]`  
+**Bước tiếp theo được đề xuất**: `[/speckit-clarify | /speckit-plan | /speckit-tasks | /speckit-implement]`  
 **Item cần xử lý trước**: `[CHK### hoặc "Không có"]`

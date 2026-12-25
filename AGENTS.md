@@ -76,14 +76,15 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 
 - Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`.
 - Chỉ `speckit-specify` bật model-invocation; 10 skill `speckit-*` còn lại đặt `disable-model-invocation: true` để giữ gate người dùng chủ động gọi. Không tạo workflow tự chạy toàn bộ vòng đời.
-- Thứ tự chuẩn: `specify` → (`clarify`) → **`docbiz` (đánh giá, gate bắt buộc trước `plan`)** → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge` (nếu §20 là `CẦN CẬP NHẬT`: `docbiz` viết tài liệu rồi `converge` lại để đóng). Bảng chi tiết từng bước xem `.claude/rules/speckit.md` và `core/speckit/workflow.md`.
+- Thứ tự chuẩn `Full`: `specify` → (`clarify`) → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. `Compact` bỏ lệnh `tasks` riêng: `specify` → `plan` → `implement` → `converge`.
+- `specify`/`clarify` tự đánh giá tác động tài liệu (§20). Nếu là `CẦN CẬP NHẬT`: sau khi code xong chạy `docbiz` để viết tài liệu rồi `converge` lại để đóng. Bảng chi tiết từng bước xem `core/speckit/workflow.md`.
 - Mọi bảng báo cáo và câu hỏi tương tác của lệnh Speckit đều xuất tiếng Việt có dấu.
 
 ### Gate bắt buộc giữa các bước
 
 **Mỗi lệnh Speckit là một bước riêng biệt do người dùng chủ động gọi.**
 
-- Không tự chuyển sang bước tiếp theo — "Suggested next step" chỉ là thông tin, không tự thực thi.
+- Không tự chuyển sang bước tiếp theo — "Suggested next step" chỉ là thông tin, không tự thực thi. Ngoại lệ duy nhất: `speckit-implement` tự sinh `tasks.md` cho spec `Compact` rồi code tiếp.
 - `speckit-implement` chỉ chạy khi được gọi trực tiếp.
 - "Implement X" hay "thực hiện X" thuộc Spec Track chỉ tương đương bước 1 (`speckit-specify`), không phải toàn pipeline.
 - Trạng thái spec: `Bản nháp` → `Đang triển khai` → `Chờ vận hành` (chỉ còn task `[OPS]`) → `Hoàn thành`.

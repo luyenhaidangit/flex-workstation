@@ -3,7 +3,7 @@
 **Branch**: `000052-migrate-systemdb-postgres`  
 **Ngày tạo**: 2026-12-07  
 **Chế độ Spec**: Full  
-**Trạng thái**: Đang triển khai
+**Trạng thái**: Chờ vận hành
 **Ngày reconcile cuối**: Chưa reconcile  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  

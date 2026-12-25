@@ -9,9 +9,9 @@ Muốn hiểu **luồng làm việc** (bước nào chạy trước/sau, khi nà
 [`core/speckit/workflow.md`](../core/speckit/workflow.md) — đó là tài liệu
 canonical, không phải thư mục này.
 
-Sau lần cập nhật cuối của `spec.md`, bắt buộc chạy `speckit-docbiz` trước
-`speckit-plan` để đánh giá tác động (Documentation Impact Gate). Tài liệu nghiệp vụ
-chỉ được viết sau khi code xong, trước khi đóng feature.
+`speckit-specify` và `speckit-clarify` đánh giá tác động tài liệu (`spec.md` §20)
+trước khi lập plan. Tài liệu nghiệp vụ chỉ được viết bằng `speckit-docbiz` sau khi
+code xong, trước khi đóng feature.
 
 ## Cấu trúc
 

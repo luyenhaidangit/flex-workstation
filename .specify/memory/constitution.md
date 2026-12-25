@@ -2,7 +2,7 @@
 
 | Phiên bản | Trạng thái | Phê chuẩn | Sửa đổi gần nhất | Chủ sở hữu |
 |-----------|-----------|-----------|-------------------|------------|
-| 1.5.0 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
+| 1.6.0 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
 
 ---
 
@@ -52,6 +52,8 @@ Khi có mâu thuẫn giữa các artifact, thứ tự ưu tiên PHẢI là:
 4. `tasks.md`
 5. Code implementation
 
+Thứ tự này áp dụng cho feature đang mở. Spec của feature đã `Hoàn thành` hoặc `Lưu trữ` là lịch sử: nguồn sự thật là code, test và `docs/business`; khi lệch thì tin code/test/docs và báo lệch.
+
 **Quy định**:
 - Nếu `plan.md` khác `spec.md`, PHẢI cập nhật `spec.md` hoặc ghi ngoại lệ được phê duyệt.
 - Nếu `tasks.md` khác `plan.md`, PHẢI cập nhật `plan.md` trước khi code.
@@ -92,7 +94,7 @@ Khi có mâu thuẫn giữa các artifact, thứ tự ưu tiên PHẢI là:
 - Chạy `speckit-specify` với mô tả nghiệp vụ trước bất kỳ implementation nào.
 - Tech stack và architecture chỉ được đưa vào `speckit-plan`, không đưa vào `speckit-specify`.
 - `spec.md` được lưu tại `specs/<feature-id>/spec.md` và được cập nhật khi scope thay đổi.
-- `speckit-implement` chỉ chạy sau khi `spec.md`, `plan.md` và `tasks.md` đầy đủ.
+- `speckit-implement` chỉ code sau khi `spec.md`, `plan.md` và `tasks.md` đầy đủ; với `Compact`, `speckit-implement` được tự sinh `tasks.md` trước khi code.
 - KHÔNG ĐƯỢC implement feature không có trong spec hoặc task list.
 
 **Ngoại lệ**:
@@ -260,66 +262,9 @@ Một feature chỉ được xem là hoàn thành khi:
 
 ---
 
-## 9. Checklist review tối thiểu
+## 9–11. Checklist review, ngoại lệ và quản trị
 
-Reviewer PHẢI kiểm tra:
-
-- Scope có khớp spec không?
-- Requirement P1/P2 có trace sang plan/task/test không?
-- Có còn câu hỏi `CẦN LÀM RÕ` chặn task/code/release không?
-- Có thay API/contract không? Consumer bị ảnh hưởng là ai?
-- Có thay dữ liệu/schema không? Migration/backfill/rollback thế nào?
-- Có permission/security impact không?
-- Có log/trace đủ debug không? Có lộ dữ liệu nhạy cảm không?
-- Có task/test cho rủi ro chính không?
-- Có over-engineering hoặc abstraction ngoài scope không?
-- Có chạm source code sub-repo khi yêu cầu chỉ thuộc workstation không?
-- Nếu feature có thay đổi database/schema/migration: `plan.md` đã xác định đúng database đích và repo chứa migration, có dẫn chứng `system-map.md` hoặc tiền lệ spec không? (Constitution VI)
-
----
-
-## 10. Ngoại lệ và biện minh độ phức tạp
-
-Mọi ngoại lệ với constitution PHẢI ghi rõ:
-
-- Nguyên tắc bị vi phạm
-- Lý do cần vi phạm
-- Phương án đơn giản hơn đã xem xét
-- Rủi ro chấp nhận
-- Người phê duyệt
-- Kế hoạch xử lý sau nếu có
-
-Mỗi ngoại lệ PHẢI có trạng thái:
-
-- `Proposed`: Đang đề xuất
-- `Approved`: Đã được phê duyệt
-- `Rejected`: Bị từ chối
-- `Expired`: Hết hiệu lực
-- `Resolved`: Đã xử lý xong
-
-Format ngoại lệ chuẩn:
-
-| ID | Nguyên tắc vi phạm | Lý do | Rủi ro | Người phê duyệt | Trạng thái | Hạn xử lý |
-|----|--------------------|-------|--------|------------------|------------|-----------|
-| EX-001 | Principle | Lý do | Rủi ro | Tên | Approved | 2026-07-11 |
-
-Nếu ngoại lệ ảnh hưởng release, ngoại lệ PHẢI được phản ánh trong `plan.md` và review/release note tương ứng.
-
----
-
-## 11. Quản trị
-
-- Constitution có hiệu lực cao hơn template, practice cá nhân và đề xuất tự động từ AI.
-- Mọi thay đổi constitution PHẢI có lý do, người phê duyệt và lịch sử thay đổi.
-- Thay đổi nguyên tắc cốt lõi PHẢI cập nhật các template liên quan: `spec-template.md`, `plan-template.md`, `tasks-template.md`.
-- Nếu plan hoặc task vi phạm constitution, PHẢI ghi ngoại lệ trong `plan.md`.
-- Mọi PR/review PHẢI xác minh các gate liên quan đã pass hoặc có ngoại lệ được phê duyệt.
-- Khi thay đổi hành vi Speckit/template/runtime, PHẢI cập nhật tài liệu tương ứng trong `core/speckit/`.
-- Khi thay đổi onboarding hoặc cấu trúc workspace, PHẢI cập nhật `core/setup/onboarding.md` hoặc `core/architecture/system-map.md`.
-- Version dùng SemVer:
-  - **MAJOR**: xóa hoặc tái định nghĩa nguyên tắc cốt lõi/gate bắt buộc theo cách không tương thích.
-  - **MINOR**: thêm nguyên tắc, section hoặc gate mới; mở rộng guidance có hiệu lực kiểm tra.
-  - **PATCH**: làm rõ, sửa diễn đạt, ví dụ, lỗi chính tả hoặc tinh chỉnh không đổi nghĩa.
+Xem [constitution-reference.md](constitution-reference.md): đọc khi review PR (§9), khi cần ghi ngoại lệ (§10) hoặc khi sửa constitution (§11).
 
 ---
 

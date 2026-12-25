@@ -39,7 +39,7 @@
 - [x] T007 [P] [US1] Tạo `flex-database/databases/flex_identity/changelog/releases/v1.0/db.changelog-v1.0.yaml` để include schema changeset trước seed changeset theo thứ tự phụ thuộc.
 - [x] T008 [US1] Tạo `flex-database/databases/flex_identity/changelog/releases/v1.0/001-create-identity-tables.sql` với `users`, `roles`, `user_roles`, `user_claims`, `role_claims`, `permissions`, `login_histories`, PK/unique/index/FK nội bộ theo `data-model.md`; giữ các trường password/security/MFA/lockout/active và không tạo bảng thuộc systemdb, messaging hay approval workflow.
 - [x] T009 [US1] Tạo `flex-database/databases/flex_identity/changelog/releases/v1.0/002-seed-identity-reference-data.sql` để seed role `Admin` và permission/role claims theo business key ổn định; không seed user, password hash, MFA secret, không hardcode identity ID và không dùng `TRUNCATE`.
-- [ ] T010 [US1] Chạy `liquibase validate` và `update-sql` theo `specs/000052-migrate-systemdb-postgres/quickstart.md`, sau đó fresh install trên PostgreSQL 16 test DB; xác nhận schema, seed, encoding tiếng Việt và Liquibase history.
+- [ ] T010 [US1] [OPS] Chạy `liquibase validate` và `update-sql` theo `specs/000052-migrate-systemdb-postgres/quickstart.md`, sau đó fresh install trên PostgreSQL 16 test DB; xác nhận schema, seed, encoding tiếng Việt và Liquibase history.
 
 **Definition of Done (US1)**: Schema được dựng trên DB test trống; unique identity và quan hệ nội bộ được kiểm tra; cờ bảo mật được lưu đúng kiểu; role Admin/reference permissions có đúng một bộ; không có credential mẫu.
 
@@ -52,7 +52,7 @@
 ### Tests / Validation cho User Story 2
 
 - [x] T011 [US2] Cập nhật `specs/000052-migrate-systemdb-postgres/quickstart.md` thêm fixture SQL tổng hợp cho user/role/claim/login history và các truy vấn snapshot trước/sau; dùng giá trị giả, không dùng password hash hay thông tin người dùng thật.
-- [ ] T012 [US2] Chạy `liquibase update` lần hai và các truy vấn so sánh trong `specs/000052-migrate-systemdb-postgres/quickstart.md` trên DB test; xác nhận không mất, đổi hoặc nhân đôi fixture và không còn changeset pending qua `liquibase status --verbose`.
+- [ ] T012 [US2] [OPS] Chạy `liquibase update` lần hai và các truy vấn so sánh trong `specs/000052-migrate-systemdb-postgres/quickstart.md` trên DB test; xác nhận không mất, đổi hoặc nhân đôi fixture và không còn changeset pending qua `liquibase status --verbose`.
 
 **Definition of Done (US2)**: Dữ liệu fixture giữ nguyên sau lần update lặp; seed không trùng; Liquibase tracking xác nhận toàn bộ changeset đã chạy.
 

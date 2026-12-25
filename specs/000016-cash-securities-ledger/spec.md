@@ -2,7 +2,7 @@
 
 **Branch**: `000016-cash-securities-ledger`  
 **Ngày tạo**: 2026-07-19  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (29/54 task)  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: MVP 07 — Ledger tiền và chứng khoán

@@ -11,7 +11,7 @@ const crypto = require('crypto');
 
 const STAGES = ['specify', 'plan', 'tasks', 'implement', 'converge'];
 const TASK_SOFT_LIMIT = 40;
-const COMPACT_PLAN_SOFT_LIMIT = 14000;
+const COMPACT_SOFT_LIMITS = { spec: 10000, plan: 14000, tasks: 10000 };
 const WAIVED_TASK = /\[Miễn:|Ngoại lệ đã phê duyệt/i;
 // Bracket tokens in templates that are real syntax, not placeholders to fill in.
 const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
@@ -190,6 +190,12 @@ function validateStage(paths, stage, options = {}) {
   const trackMatch = specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i);
   info.specMode = trackMatch ? trackMatch[1].trim() : 'Full';
 
+  const warnIfOversized = (kind, text) => {
+    if (/^Compact\b/i.test(info.specMode) && text.length > COMPACT_SOFT_LIMITS[kind]) {
+      warnings.push(`${kind}.md is ${text.length} characters; Compact ${kind}s should stay under ${COMPACT_SOFT_LIMITS[kind]}.`);
+    }
+  };
+
   if (stage === 'specify') {
     for (const token of [
       '[TÊN TÍNH NĂNG]',
@@ -204,6 +210,11 @@ function validateStage(paths, stage, options = {}) {
       }
     }
     checkPlaceholders('spec.md', specText, 'spec-template');
+    checkPlaceholders('spec.md', specText, 'spec-template-compact');
+    warnIfOversized('spec', specText);
+    if (isDocBizPending(docBizStatus)) {
+      errors.push(`spec.md §20 is "${docBizStatus}". Record CẦN CẬP NHẬT or KHÔNG CẦN CẬP NHẬT with its evidence.`);
+    }
     if (!/^(Full|Compact)\b/i.test(info.specMode)) {
       warnings.push(`spec.md **Chế độ Spec** should be "Compact" or "Full" (found "${info.specMode}").`);
     }
@@ -234,12 +245,7 @@ function validateStage(paths, stage, options = {}) {
         errors.push(`checklists/requirements.md still has ${uninspected} item(s) with [Status: Chưa kiểm]. Evaluate every CHK### item.`);
       }
     }
-    info.suggestedNextStep =
-      clarifications.length > 0
-        ? '/speckit-clarify'
-        : isDocBizPending(docBizStatus)
-          ? '/speckit-docbiz'
-          : '/speckit-plan';
+    info.suggestedNextStep = clarifications.length > 0 ? '/speckit-clarify' : '/speckit-plan';
   }
 
   if (stage === 'plan' || stage === 'tasks' || stage === 'implement' || stage === 'converge') {
@@ -259,9 +265,7 @@ function validateStage(paths, stage, options = {}) {
     }
     checkPlaceholders('plan.md', planText, 'plan-template');
     checkPlaceholders('plan.md', planText, 'plan-template-compact');
-    if (/^Compact\b/i.test(info.specMode) && planText.length > COMPACT_PLAN_SOFT_LIMIT) {
-      warnings.push(`plan.md is ${planText.length} characters; Compact plans should stay under ${COMPACT_PLAN_SOFT_LIMIT}.`);
-    }
+    warnIfOversized('plan', planText);
     const cleanedPlan = stripCodeFences(planText);
     for (const token of ['[TÍNH NĂNG]', '[NNNNNN-ten-tinh-nang]', '[NGÀY]', '[Full / Compact]']) {
       if (cleanedPlan.includes(token)) {
@@ -302,6 +306,8 @@ function validateStage(paths, stage, options = {}) {
     }
 
     checkPlaceholders('tasks.md', stripChecklistSection(tasksText), 'tasks-template');
+    checkPlaceholders('tasks.md', stripChecklistSection(tasksText), 'tasks-template-compact');
+    if (stage === 'tasks') warnIfOversized('tasks', tasksText);
 
     const cleanedTasks = stripChecklistSection(stripCodeFences(tasksText));
     const taskLines = cleanedTasks.split(/\r?\n/).filter((l) => /^\s*-\s*\[[ xX]\]\s+T\d{3,}\b/.test(l));

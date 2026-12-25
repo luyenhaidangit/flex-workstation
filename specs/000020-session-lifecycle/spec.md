@@ -2,7 +2,7 @@
 
 **Branch**: `000020-session-lifecycle`  
 **Ngày tạo**: 2026-07-26  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Lưu trữ — chưa qua closeout (26/27 task)  
 **Người phụ trách**: Admin  
 **Stakeholder xác nhận**: Admin  
 **Đầu vào**: Nâng cấp bộ máy Quản lý Phiên giao dịch chứng khoán chuẩn quy định Việt Nam (HOSE, HNX, UPCoM, Phái sinh), bao gồm máy trạng thái đa phiên (PreOpen, ATO, Continuous, Intermission, ATC, PLO, Close) và van chặn cấm sửa/hủy lệnh trong phiên định kỳ ATO/ATC.

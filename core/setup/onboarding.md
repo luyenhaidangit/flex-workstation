@@ -112,7 +112,7 @@ Trường `branch` là tùy chọn. Không đưa token hoặc credential vào UR
 - `OPEN_CODEX.cmd`: mở Codex tại workstation root; hành vi CLI lấy từ `.codex/config.toml`.
 - `OPEN_ANTIGRAVITY.cmd`: mở Antigravity CLI tại workstation root với permission prompt mặc định.
 
-Trong Antigravity, gọi `/skills` để xác nhận skill source đã được nạp, sau đó dùng `/speckit-specify`, `/speckit-docbiz`, `/speckit-plan` và các bước kế tiếp. Không dùng workflow tự chạy toàn bộ Speckit: từng gate vẫn cần được người dùng gọi tường minh.
+Trong Antigravity, gọi `/skills` để xác nhận skill source đã được nạp, sau đó dùng `/speckit-specify`, `/speckit-plan` và các bước kế tiếp. Không dùng workflow tự chạy toàn bộ Speckit: từng gate vẫn cần được người dùng gọi tường minh.
 
 ## Troubleshooting
 
