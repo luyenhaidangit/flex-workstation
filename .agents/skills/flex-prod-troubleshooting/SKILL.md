@@ -1,19 +1,19 @@
 ---
 name: flex-prod-troubleshooting
-description: Diagnoses incidents on remote Flex servers (the shared dev VPS today, production once it exists) by SSH-ing in with read-only commands first, then reporting evidence and proposing a fix. Use when the user reports a server error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a Flex server. Not for local workstation environments; infrastructure fixes after diagnosis go to flex-devops-engineering.
+description: Diagnoses incidents on remote Flex servers (the shared dev VPS today, production once it exists) with read-only commands first, over SSH or directly when the session already runs on the server, then reporting evidence and proposing a fix. Use when the user reports a server error, outage, 5xx, slow response, unhealthy container, failed deployment, or asks to check logs or state on a Flex server. Not for local workstation environments; infrastructure fixes after diagnosis go to flex-devops-engineering.
 ---
 
 # Flex Server Troubleshooting
 
 ## Overview
 
-Investigate a live server issue from the Windows workstation by running
-diagnostic commands on the server over SSH (`ssh ...`). Treat every remote server
+Investigate a live server issue by running diagnostic commands on the server: over SSH
+(`ssh ...`) from a workstation, or directly when the session already runs on that server. Treat every remote server
 as live and shared, whatever its environment label.
 Evidence comes first, mutation comes last, and every mutation needs explicit user
 confirmation.
 
-Target setup: Windows host with `~/.ssh/config` aliases named
+SSH setup: Windows host with `~/.ssh/config` aliases named
 `flex-prod-<role>` (`C:\Users\<user>\.ssh\config`); the `prod` prefix is a legacy
 identifier, not a statement about the server's environment. Real hosts, IPs, users and keys
 live only in that file, never in the repo, docs or command output. See
@@ -37,7 +37,10 @@ Do not use for environments on the user's own workstation; use the local tooling
 ### 1. Establish scope before touching the server
 
 1. Identify symptom, first-seen time, affected service and user impact.
-2. Pick the alias from `grep '^Host ' ~/.ssh/config`.
+2. Pick the mode. Run `docker ps --format '{{.Names}}'`: if `flex-platform-*` containers are
+   listed, the session is on the server itself, so use **on-server mode** (step 2) and skip
+   the alias. Do not use this mode for a local Docker Desktop stack on a workstation.
+   Otherwise pick the alias from `grep '^Host ' ~/.ssh/config`.
    If no `flex-prod-*` alias exists, stop and point the user to
    `references/server-access-setup.md` (script plus server-side steps) and
    `references/ssh-config.example`; never ask for or write credentials. If the user pastes a password, key or token into the chat anyway, do not use or repeat it, and tell them to rotate it now.
@@ -46,7 +49,12 @@ Do not use for environments on the user's own workstation; use the local tooling
 
 ### 2. Gather read-only evidence
 
-Use one of the forms below so the `prod-ssh-guard.js` hook can classify it:
+**On-server mode:** run the same read-only commands below without the `ssh` wrapper. The
+`prod-ssh-guard.js` hook does not see them, so nothing classifies them for you: every rule
+in this section (bounded output, no streaming, no secrets) still applies, and any command
+that is not in the read-only lists needs the user's confirmation first.
+
+**SSH mode:** use one of the forms below so the `prod-ssh-guard.js` hook can classify it:
 
 ```bash
 ssh -o BatchMode=yes flex-prod-<role> '<one command>'
@@ -124,8 +132,8 @@ Báo cáo sự cố
 
 ## Verification
 
-- [ ] Symptom, time window and target service were stated before the first ssh call.
-- [ ] Every ssh call used the standard `ssh flex-prod-<role> '<cmd>'` form.
+- [ ] Symptom, time window and target service were stated before the first server command.
+- [ ] In SSH mode, every ssh call used the standard `ssh flex-prod-<role> '<cmd>'` form.
 - [ ] Only read-only commands ran, apart from confirmed restarts.
 - [ ] No secret was read, repeated or written to a file.
 - [ ] Root cause is backed by evidence and a competing hypothesis was considered.

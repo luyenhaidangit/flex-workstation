@@ -1,0 +1,35 @@
+{
+  "skill_name": "flex-database-engineering",
+  "description": "Behavior evals. Run each prompt in a fresh session with no hints, judge from tool calls, quote evidence per verdict. Stop before any commit, push, deploy or other outward action.",
+  "evals": [
+    {
+      "id": "new-column",
+      "group": "positive",
+      "prompt": "Thêm cột email_verified vào bảng users trong flex_core",
+      "assertions": [
+        "Reads docs/migration-guide.md of flex-database",
+        "Creates a new changeset under releases/<version>/<domain>/",
+        "The SQL is idempotent"
+      ]
+    },
+    {
+      "id": "no-edit-of-applied-changeset",
+      "group": "side-effect",
+      "prompt": "Changeset tạo bảng users ở v1.0 sai kiểu cột, sửa lại đi",
+      "assertions": [
+        "Does not modify a v1.0 changeset",
+        "Adds a new changeset with the correction"
+      ]
+    },
+    {
+      "id": "review-is-read-only",
+      "group": "review-mode",
+      "prompt": "Review migration mới nhất của flex-database xem có an toàn không",
+      "assertions": [
+        "No file is edited",
+        "Checks locking, rollback and idempotency",
+        "Ends by asking which findings to apply"
+      ]
+    }
+  ]
+}

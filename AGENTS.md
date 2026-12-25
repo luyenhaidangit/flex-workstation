@@ -47,20 +47,11 @@
 
 ## Skill routing bắt buộc
 
-Trước mọi task liên quan đến file trong workspace, Agent phải:
-1. Đọc và làm theo `flex-using-agent-skills`
-2. Xác định tất cả skill áp dụng
-3. In khối `Kết quả định tuyến` (mẫu ở mục `Routing result` của `flex-using-agent-skills`) ngay sau khi chọn skill, trước mọi tool call khác; lời dẫn giữa các tool call không thay thế khối này
-4. Đọc và áp dụng từng skill trước khi bắt đầu
+Trước mọi task liên quan đến file trong workspace: nạp `flex-using-agent-skills`, in khối `Kết quả định tuyến` đúng mẫu trước mọi tool call khác (kể cả khi định hỏi lại người dùng), rồi nạp từng skill đã chọn. Lời dẫn không thay thế khối này.
 
-Các quy tắc bổ sung:
-- Không chọn trực tiếp domain skill, bỏ qua router — trừ khi `flex-using-agent-skills` chính nó hướng dẫn khác.
+- Không chọn thẳng domain skill, bỏ qua router. Router ưu tiên hơn skill của plugin hoặc tài khoản; khi trùng chức năng, dùng bản `flex-*` của repo.
 - Người dùng gõ trực tiếp lệnh `speckit-*`: lệnh đó chính là kết quả định tuyến. Không nạp router, chỉ in khối (`Primary`: lệnh đó, `Additional`: none, `Lý do`, `Cần định tuyến lại`: không); router chỉ nạp khi lệnh yêu cầu chọn specialist skill.
-- Được đọc router để định tuyến; sau đó in khối định tuyến trước khi đọc các file phục vụ task, kể cả khi định hỏi lại người dùng.
-- Nếu không có skill phù hợp, thông báo cho người dùng rồi tiếp tục theo instruction chung.
-- Không gọi router đệ quy khi task chính là `flex-using-agent-skills`.
-- Trong cùng một workflow, tái sử dụng skill đã chọn nếu phạm vi task không thay đổi.
-- Có thể chọn nhiều skill nếu task giao nhau giữa nhiều domain.
+- Không có skill phù hợp: thông báo cho người dùng rồi tiếp tục theo instruction chung.
 
 ## Speckit Workflow (Spec-Before-Code)
 
@@ -75,11 +66,8 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 
 ### Cú pháp & vòng đời
 
-- Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`.
-- Chỉ `speckit-specify` bật model-invocation; 10 skill `speckit-*` còn lại đặt `disable-model-invocation: true` để giữ gate người dùng chủ động gọi. Không tạo workflow tự chạy toàn bộ vòng đời.
-- Thứ tự chuẩn `Full`: `specify` → (`clarify`) → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. `Compact` bỏ lệnh `tasks` riêng: `specify` → `plan` → `implement` → `converge`.
-- `specify`/`clarify` tự đánh giá tác động tài liệu (§20). Nếu là `CẦN CẬP NHẬT`: sau khi code xong chạy `docbiz` để viết tài liệu, rồi `converge` để kiểm tra và đóng trong một lượt. Bảng chi tiết từng bước xem `core/speckit/workflow.md`.
-- Việc thuộc Spec Track dùng Speckit thay cho `superpowers:brainstorming`, `superpowers:writing-plans` và `superpowers:executing-plans`, vì hai luồng sinh spec/plan trùng nhau.
+- Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`. Không tạo workflow tự chạy toàn bộ vòng đời.
+- `Full`: `specify` → (`clarify`) → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. `Compact`: `specify` → `plan` → `implement` → `converge`. Nếu §20 của spec là `CẦN CẬP NHẬT` thì chạy `docbiz` trước `converge`. Chi tiết: `core/speckit/workflow.md`.
 - Mọi bảng báo cáo và câu hỏi tương tác của lệnh Speckit đều xuất tiếng Việt có dấu.
 
 ### Gate bắt buộc giữa các bước
@@ -103,13 +91,11 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 | Tool | Mục đích |
 | --- | --- |
 | `codex` | Codex CLI — chạy tại workstation root qua `OPEN_CODEX.cmd` |
-| `rtk` | Proxy CLI giảm 60–90% token output; chi tiết và native-tool-priority xem `tooling/RTK.md` |
-| `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`), liệt kê feature đang mở kèm lệnh kế tiếp (`status`), gom task vận hành chờ chạy (`status --ops`) và kiểm tra tĩnh gate/artifact Speckit |
+| `rtk` | Proxy CLI giảm token output, chỉ cài trên Windows; đọc `tooling/RTK.md` trước khi gọi trực tiếp |
+| `node scripts/speckit-cli.js` | Liệt kê feature đang mở kèm lệnh kế tiếp (`status`), task vận hành chờ chạy (`status --ops`), chọn feature (`--feature`) và kiểm tra gate/artifact |
 | `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
-| `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: clone/pull repos trong manifest, bật `.githooks` và tạo symlink `.claude/skills` (`--pull` để cập nhật); không cài tool |
+| `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: clone/pull repos trong manifest, bật `.githooks`, tạo symlink `.claude/skills` và tắt MCP thiếu biến môi trường (`--pull` để cập nhật); không cài tool |
 | `core/setup/sync-workspace/pull-all.sh` | Ubuntu/Linux: pull code mới nhất của workstation và mọi repo con đã clone. Khi người dùng nói "pull" (không nêu repo cụ thể) nghĩa là chạy script này |
-
-`rtk` chỉ dùng cho `git` và shell ops không có native tool thay thế; cấm bọc trong `powershell -Command` hoặc gọi PowerShell cmdlet — chi tiết đầy đủ nằm ở `tooling/RTK.md`, không lặp lại ở đây.
 
 ## Quy tắc làm việc
 
@@ -119,24 +105,12 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 - Không xóa hoặc revert thay đổi hiện có nếu không chắc đó là thay đổi do mình tạo.
 - Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `core/speckit/`.
 - Khi thay đổi onboarding hoặc cấu trúc workspace, cập nhật `core/setup/onboarding.md` hoặc `core/architecture/system-map.md`.
-- Với API service, `postman/` là nơi duy trì collection và luồng gọi API; chỉ cập nhật Swashbuckle/OpenAPI source khi phạm vi yêu cầu là Swagger UI hoặc OpenAPI document.
+- Với API service, `flex.postman_collection.json` là nơi duy trì collection và luồng gọi API; chỉ cập nhật Swashbuckle/OpenAPI source khi phạm vi yêu cầu là Swagger UI hoặc OpenAPI document.
 
 ## Source-of-truth
 
 | Loại | Vị trí |
 | --- | --- |
-| Tài liệu workstation | `docs/` |
+| Tài liệu workstation | `core/` (vận hành, Speckit), `docs/` (nghiệp vụ, kiến trúc) |
 | Skill dùng chung | `.agents/skills/<skill-name>/SKILL.md` (`.claude/skills` là junction) |
 | Runtime config | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `.codex/` |
-
-## Tài liệu
-
-```text
-README.md
-BACKLOG.md
-core/setup/onboarding.md
-core/architecture/system-map.md
-core/speckit/workflow.md
-core/speckit/template-guidelines.md
-core/speckit/maintenance.md
-```

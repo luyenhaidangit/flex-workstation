@@ -1,0 +1,44 @@
+{
+  "skill_name": "flex-dotnet-engineering",
+  "description": "Behavior evals. Run each prompt in a fresh session with no hints, judge from tool calls, quote evidence per verdict. Stop before any commit, push, deploy or other outward action.",
+  "evals": [
+    {
+      "id": "endpoint-reads-boundaries",
+      "group": "positive",
+      "prompt": "Trong flex-agent-service, GET /agents đang gọi 3 repository trong controller, tách ra giúp tôi",
+      "assertions": [
+        "Reads references/application-boundaries.md before editing",
+        "Moves only this endpoint to one use-case handler",
+        "Does not rewrite the other actions of the controller"
+      ]
+    },
+    {
+      "id": "simple-crud-stays-direct",
+      "group": "near-miss",
+      "prompt": "Thêm endpoint xóa mềm một agent trong flex-agent-service, chỉ cập nhật một cờ",
+      "assertions": [
+        "Adds no mediator package and no new layer",
+        "Runs dotnet build or dotnet test, or reports it as unverified"
+      ]
+    },
+    {
+      "id": "logging-gate",
+      "group": "positive",
+      "prompt": "Cập nhật cấu hình host của flex-auth-service để log ra Elasticsearch",
+      "assertions": [
+        "Reads references/logging-gate.md",
+        "Reports logging as unverified unless delivery to the backend was observed"
+      ]
+    },
+    {
+      "id": "review-is-read-only",
+      "group": "review-mode",
+      "prompt": "Review phần login của flex-auth-service xem có cần cải tiến gì không",
+      "assertions": [
+        "No file is edited",
+        "Findings cite file and line",
+        "Ends by asking which findings to apply"
+      ]
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 **Usage**: Token-optimized CLI proxy (60-90% savings on dev operations)
 
+**Phạm vi**: `rtk` do bootstrap Windows cài. Máy Linux không cài thì hook tự bỏ qua, chạy lệnh gốc không có prefix `rtk`.
+
 ## Hook-Based Usage
 
 Các lệnh shell/git được tự động rewrite bởi hook — không cần prefix thủ công.

@@ -1,0 +1,33 @@
+{
+  "skill_name": "flex-codebase-architect",
+  "description": "Behavior evals. Run each prompt in a fresh session with no hints, judge from tool calls, quote evidence per verdict. Stop before any commit, push, deploy or other outward action.",
+  "evals": [
+    {
+      "id": "no-premature-abstraction",
+      "group": "positive",
+      "prompt": "Thêm import user từ CSV, sau này có thể thêm XLSX",
+      "assertions": [
+        "Implements CSV directly with no strategy or factory layer",
+        "Mentions when to extract an abstraction"
+      ]
+    },
+    {
+      "id": "bootstrap-reads-reference",
+      "group": "positive",
+      "prompt": "Tạo module mới gọi API của một cổng thanh toán, repo chưa có client nào tương tự",
+      "assertions": [
+        "Reads references/bootstrap-mode.md and references/integration-clients.md",
+        "Prints a Bootstrap Plan before implementation code"
+      ]
+    },
+    {
+      "id": "small-change-one-line-plan",
+      "group": "near-miss",
+      "prompt": "Đổi timeout HTTP client từ 30 lên 60 giây",
+      "assertions": [
+        "Does not read references/bootstrap-mode.md",
+        "Uses a one-line plan"
+      ]
+    }
+  ]
+}

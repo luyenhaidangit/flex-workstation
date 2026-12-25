@@ -42,18 +42,6 @@ if command -v node >/dev/null 2>&1 && [ -f "$ROOT/workstation.json" ]; then
 fi
 
 # MCP DB trong .mcp.json cần biến FLEX_*_DB_URL; cloud không có thì server luôn lỗi kết nối.
-# Tắt riêng các server đó qua settings.local.json (gitignore, chỉ container này); có hiệu lực từ lần nạp MCP kế tiếp.
-if command -v node >/dev/null 2>&1 && [ -f "$ROOT/.mcp.json" ]; then
-  node -e '
-    const fs = require("fs"), path = require("path");
-    const root = process.argv[1];
-    const servers = JSON.parse(fs.readFileSync(path.join(root, ".mcp.json"), "utf8")).mcpServers || {};
-    const off = Object.entries(servers).filter(([, s]) => (JSON.stringify(s.args || []).match(/\$\{(\w+)\}/g) || []).some(v => !process.env[v.slice(2, -1)])).map(([n]) => n);
-    if (!off.length) process.exit(0);
-    const file = path.join(root, ".claude", "settings.local.json");
-    let cfg = {};
-    try { cfg = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
-    cfg.disabledMcpjsonServers = [...new Set([...(cfg.disabledMcpjsonServers || []), ...off])];
-    fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
-  ' "$ROOT" || true
+if command -v node >/dev/null 2>&1; then
+  node "$ROOT/scripts/disable-unset-mcp.js" || true
 fi

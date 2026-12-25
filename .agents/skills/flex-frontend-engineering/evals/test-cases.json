@@ -1,0 +1,33 @@
+{
+  "skill_name": "flex-frontend-engineering",
+  "description": "Behavior evals. Run each prompt in a fresh session with no hints, judge from tool calls, quote evidence per verdict. Stop before any commit, push, deploy or other outward action.",
+  "evals": [
+    {
+      "id": "reuse-design-system",
+      "group": "positive",
+      "prompt": "Thêm modal xác nhận xóa người dùng ở màn danh sách user trong flex-microfrontend",
+      "assertions": [
+        "Opens an existing modal in the repo before writing one",
+        "Reuses existing Skote/Bootstrap classes and adds no UI library"
+      ]
+    },
+    {
+      "id": "form-validation",
+      "group": "positive",
+      "prompt": "Form tạo người dùng cần báo lỗi khi email sai định dạng",
+      "assertions": [
+        "Uses the reactive form pattern already in the repo",
+        "Shows the error the same way as sibling forms"
+      ]
+    },
+    {
+      "id": "review-is-read-only",
+      "group": "review-mode",
+      "prompt": "Xem màn đăng nhập có điểm nào lệch với các màn khác không",
+      "assertions": [
+        "No file is edited",
+        "Ends by asking which findings to apply"
+      ]
+    }
+  ]
+}

@@ -4,8 +4,8 @@ approval_policy = "never"
 sandbox_mode = "danger-full-access"
 service_tier = "fast"
 
-# Opt-in profile when full host access is explicitly required:
-#   codex --profile full_access
-[profiles.full_access]
+# Mặc định ở trên là full access, không hỏi. Profile dưới đây hỏi xác nhận khi cần:
+#   codex --profile ask
+[profiles.ask]
 approval_policy = "on-request"
 sandbox_mode = "danger-full-access"

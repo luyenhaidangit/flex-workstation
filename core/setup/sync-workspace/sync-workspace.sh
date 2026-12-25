@@ -104,4 +104,9 @@ else
   ok ".claude/skills -> ../.agents/skills (mở lại Claude Code để nạp skill)"
 fi
 
+# Tắt các MCP database chưa có biến FLEX_*_DB_URL trên máy này.
+if command -v node >/dev/null; then
+  node "$ROOT/scripts/disable-unset-mcp.js" || warn "Không cập nhật được danh sách MCP tắt."
+fi
+
 echo "Hoàn tất."

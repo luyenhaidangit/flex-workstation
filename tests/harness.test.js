@@ -56,6 +56,15 @@ test('secret-guard allows safe placeholders and normal prose', () => {
   }
 });
 
+test('secret-guard finds a secret after a placeholder and ignores removed lines', () => {
+  const secret = 'ghp_' + 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6';
+  assert.equal(secretGuard.findSecret(`ghp_${'x'.repeat(36)}\n${secret}`)?.name, 'GitHub token');
+
+  const diff = (sign) => `--- a/f\n+++ b/f\n${sign}token ${secret}\n context`;
+  assert.equal(secretGuard.findSecret(secretGuard.addedLines(diff('-'))), null);
+  assert.equal(secretGuard.findSecret(secretGuard.addedLines(diff('+')))?.name, 'GitHub token');
+});
+
 test('secret-guard parses git commit targets including -C and -a flags', () => {
   assert.equal(secretGuard.parseGitCommitCommand('git status', REPO_ROOT), null);
 
@@ -123,14 +132,18 @@ test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and dest
     ["ssh flex-prod-app 'kubectl delete pod nginx-abc'", 'ask'],
     ["ssh flex-prod-app 'curl -m 8 -sS -o /dev/null http://127.0.0.1:30080/'", 'allow'],
     ["ssh flex-prod-app 'curl -m 8 http://evil.example.com/'", 'ask'],
+    ["ssh root@flex-prod-app 'rm -rf /tmp/foo'", 'deny'],
+    ["ssh root@flex-prod-app 'docker ps'", 'allow'],
+    ['scp app.conf flex-prod-app:/etc/app.conf', 'ask'],
+    ['rsync -a --delete dist/ root@flex-prod-app:/srv/', 'ask'],
   ];
 
   for (const [command, expectedDecision] of cases) {
     assert.equal(prodSshGuard.classify(command)?.decision, expectedDecision, `Command: ${command}`);
   }
 
-  // The hook process must turn each kind of verdict into the JSON Claude Code expects.
-  for (const [command, expectedDecision] of [cases[0], cases[1], cases[3]]) {
+  // The hook process must turn verdicts into the JSON Claude Code expects (deny: see the wired-hook test).
+  for (const [command, expectedDecision] of [cases[0], cases[1]]) {
     const res = runHook('.claude/hooks/prod-ssh-guard.js', { tool_name: 'Bash', tool_input: { command } });
     assert.equal(res.status, 0, res.stderr);
     assert.equal(JSON.parse(res.stdout).hookSpecificOutput.permissionDecision, expectedDecision, `Command: ${command}`);
@@ -192,32 +205,46 @@ test('validate-skills checks name format, XML in description, dead links and orp
   }
 });
 
-test('routing-block-guard blocks file tools until the routing block was printed', () => {
-  const user = (text) => ({ type: 'user', message: { role: 'user', content: text } });
-  const text = (t) => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: t }] } });
-  const run = (entries, extra = {}) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'routing-guard-'));
-    const file = path.join(dir, 'transcript.jsonl');
-    fs.writeFileSync(file, entries.map((e) => JSON.stringify(e)).join('\n'));
-    try {
-      return runHook('.claude/hooks/routing-block-guard.js', { transcript_path: file, tool_name: 'Read', ...extra });
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  };
-
-  const blocked = run([user('xem file'), text('Tôi sẽ định tuyến trước')]);
-  assert.equal(blocked.status, 2);
-  assert.match(blocked.stderr, /Kết quả định tuyến/);
-
-  assert.equal(run([user('xem file'), text('Kết quả định tuyến\n- Primary: none')]).status, 0);
-  assert.equal(run([user('việc cũ'), text('Kết quả định tuyến'), user('việc mới')]).status, 0);
-  assert.equal(run([user('xem file')], { agent_id: 'sub-1' }).status, 0);
-});
-
 // ---------------------------------------------------------------------------
 // 4. Repository JSON & hook wiring integrity
 // ---------------------------------------------------------------------------
+test('Bash hooks wired in settings.json start node only for relevant commands', () => {
+  const settings = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.claude', 'settings.json'), 'utf8'));
+  const wired = settings.hooks.PreToolUse.find((g) => g.matcher === 'Bash|PowerShell').hooks.map((h) => h.command);
+  const run = (script, command, env = {}) => spawnSync('sh', ['-c', wired.find((c) => c.includes(script))], {
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT, ...env },
+  });
+
+  // With a missing project dir, starting node would fail, so exit 0 proves node was skipped.
+  for (const script of ['prod-ssh-guard.js', 'secret-guard.js']) {
+    assert.equal(run(script, 'ls -la', { CLAUDE_PROJECT_DIR: '/nonexistent' }).status, 0);
+    const relevant = script === 'secret-guard.js' ? 'git -C x commit -m y' : 'ssh flex-prod-app ls';
+    assert.notEqual(run(script, relevant, { CLAUDE_PROJECT_DIR: '/nonexistent' }).status, 0);
+  }
+
+  const denied = run('prod-ssh-guard.js', "ssh flex-prod-app 'rm -rf /tmp/a\\b'");
+  assert.equal(JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('disable-unset-mcp turns off only servers with missing variables and keeps local settings', () => {
+  const { main } = require(path.join(REPO_ROOT, 'scripts', 'disable-unset-mcp.js'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-'));
+  const local = path.join(dir, '.claude', 'settings.local.json');
+  try {
+    fs.mkdirSync(path.dirname(local));
+    fs.writeFileSync(local, JSON.stringify({ theme: 'x', disabledMcpjsonServers: ['old'] }));
+    fs.writeFileSync(path.join(dir, '.mcp.json'), JSON.stringify({
+      mcpServers: { a: { args: ['${A_URL}'] }, b: { args: ['${B_URL}'] }, c: { args: [] } },
+    }));
+    main(dir, { B_URL: 'set' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(local, 'utf8')), { theme: 'x', disabledMcpjsonServers: ['old', 'a'] });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('shared JSON configs are valid and all referenced Claude hooks exist on disk', () => {
   for (const rel of ['workstation.json', '.claude/settings.json', '.mcp.json']) {
     const raw = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');

@@ -12,8 +12,10 @@ const fs = require('fs');
 
 // Matches `ssh [options] flex-prod-<alias>` only, so commands that merely mention both
 // words (grep, git, editing this repo) are not mistaken for a prod connection.
-const TARGET = /\bssh(?:\.exe)?\s+(?:-\w+(?:\s+[^\s-]\S*)?\s+)*flex-prod-[\w-]+/;
-const LOCAL = /^\s*ssh(?:\.exe)?\s+(?:-o\s+\S+\s+)*(flex-prod-[\w-]+)\s+(.+?)\s*$/s;
+const TARGET = /\bssh(?:\.exe)?\s+(?:-\w+(?:\s+[^\s-]\S*)?\s+)*(?:[\w.-]+@)?flex-prod-[\w-]+/;
+// File transfer to or from a prod alias (`alias:path`) always needs confirmation.
+const TRANSFER = /\b(?:scp|rsync|sftp)(?:\.exe)?\s[^\n;|&]*\bflex-prod-[\w-]+:/;
+const LOCAL = /^\s*ssh(?:\.exe)?\s+(?:-o\s+\S+\s+)*(?:[\w.-]+@)?(flex-prod-[\w-]+)\s+(.+?)\s*$/s;
 const CHAINING = /[;&|`<>\n\r]|\$\(/;
 const SENSITIVE = /\.env\b|\.pem\b|id_(?:rsa|ed25519)|\/etc\/(?:shadow|passwd)|secret|password|token/i;
 
@@ -49,8 +51,10 @@ const RESTART = [
 
 // Returns null when the command does not connect to a flex-prod-* alias.
 function classify(command) {
-  if (!TARGET.test(command)) return null;
   const result = (decision, reason) => ({ decision, reason });
+  if (!TARGET.test(command)) {
+    return TRANSFER.test(command) ? result('ask', 'chép file với server, cần người dùng xác nhận.') : null;
+  }
 
   const match = LOCAL.exec(command);
   if (!match) {

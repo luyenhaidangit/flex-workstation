@@ -42,12 +42,21 @@ function readStdin() {
 function findSecret(text) {
   if (typeof text !== 'string' || !text) return null;
   for (const { name, re } of PATTERNS) {
-    const match = text.match(re);
-    if (match && !PLACEHOLDER_RE.test(match[0])) {
-      return { name, snippet: match[0].slice(0, 12) + '…' };
+    // Check every match: a placeholder must not hide a real secret that follows it.
+    for (const [value] of text.matchAll(new RegExp(re.source, re.flags + 'g'))) {
+      if (!PLACEHOLDER_RE.test(value)) return { name, snippet: value.slice(0, 12) + '…' };
     }
   }
   return null;
+}
+
+// Only added lines matter: a commit that removes a leaked secret must not be blocked.
+function addedLines(diff) {
+  return diff
+    .split('\n')
+    .filter((line) => line.startsWith('+') && !line.startsWith('+++ '))
+    .map((line) => line.slice(1))
+    .join('\n');
 }
 
 function repoRoot() {
@@ -78,7 +87,7 @@ function scanGitCommit(command, baseDir) {
   } catch {
     return null; // not a git repo, or diff failed — don't block on that
   }
-  const hit = findSecret(diff);
+  const hit = findSecret(addedLines(diff));
   if (!hit) return null;
   return { hit, context: parsed.includesAll ? 'staged/unstaged changes (git commit -a)' : 'staged changes (git diff --cached)' };
 }
@@ -124,4 +133,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { PATTERNS, PLACEHOLDER_RE, findSecret, parseGitCommitCommand, scanGitCommit };
+module.exports = { PATTERNS, PLACEHOLDER_RE, findSecret, addedLines, parseGitCommitCommand, scanGitCommit };

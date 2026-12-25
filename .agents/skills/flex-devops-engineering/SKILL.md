@@ -250,38 +250,8 @@ Never say "deployed" when only configuration was written or rendered.
 
 ### Converting Compose to Kubernetes
 
-Convert incrementally and only on explicit request. Inventory first (image, ports, env,
-volumes, `depends_on`, healthcheck per service), then move one service at a time while
-the rest keeps running on Compose (hybrid), verifying each before the next.
-
-Map each Compose field to its Kubernetes object instead of translating line by line:
-
-| Compose | Kubernetes |
-| --- | --- |
-| `image` | `image:` in Deployment/StatefulSet, same pinned tag |
-| `ports` | `containerPort` plus a `ClusterIP` Service; public traffic via Ingress |
-| `environment` / `env_file` | ConfigMap for plain values, Secret for credentials (`envFrom`) |
-| Named volume | PVC (`volumeClaimTemplates` in a StatefulSet) |
-| Bind-mounted config file | ConfigMap mounted as a file |
-| `depends_on` | readiness probes, initContainer, or a Job that retries the real dependency |
-| `healthcheck` | split into `readinessProbe` and `livenessProbe` (+ `startupProbe` if slow) |
-| Reverse-proxy routes (e.g. Nginx) | Ingress rules |
-| One-shot init service (`*-init`, migrations) | Job, idempotent |
-
-Conversion order and rules:
-
-1. Stateless services first (APIs, gateway, web UI); stateful ones (database, broker,
-   search, object storage) last, or leave them on Compose or managed. Prefer a
-   maintained operator for databases and brokers over a hand-written StatefulSet.
-2. Services left on Compose are reached from the cluster through a Service without
-   selector or `ExternalName`, so application config keeps the same hostname.
-3. Keep Compose service names as Service names so connection strings do not change.
-4. Never copy secret values from Compose or `.env` into manifests; create Secrets at
-   deploy time and commit only names/keys.
-5. Do not delete the Compose definition until the converted service has passed a real
-   request and its rollback (`rollout undo` or restarting the Compose service) is known.
-6. Heavy single-node services (Jenkins, Elasticsearch, GPU/LLM runtimes) are poor early
-   candidates; defer them and say why.
+Only on explicit request, one service at a time. Read `references/compose-to-kubernetes.md`
+for the field mapping, conversion order and rules before starting.
 
 ### Nginx and network exposure
 
@@ -317,47 +287,8 @@ Conversion order and rules:
 
 #### Jenkins job descriptions
 
-For operator-facing infrastructure jobs, make the description scannable before
-**Build with Parameters**. Verify parameter names and defaults, validation, side
-effects, and dependencies against the Job DSL and pipeline or called scripts.
-Write a short summary followed by these sections, using short, action-led bullets:
-
-1. **Summary** — name the source and target in one sentence.
-2. **CÁCH CHẠY** — state the trigger, actual default and its effects, then name the
-   exact parameter or value that enables writes. Describe a dry-run only if supported.
-3. **KẾT QUẢ** — state the effects, what blocks execution or writes, and which
-   follow-up actions operators handle separately.
-4. **YÊU CẦU** — list upstream jobs, required roles or policies, and Jenkins
-   Credential IDs. Keep credential values out of descriptions.
-
-Use Safe HTML when the configured Markup Formatter supports it. Use `<p>`, `<b>`,
-`<code>`, `<ul>`, `<li>`, and `<hr>` to mark headings, lists, and technical identifiers.
-With Plain Text, use blank lines, short headings, and bullets. For seed-managed jobs,
-edit `description` in the Job DSL so reseeding preserves it. Use a multiline Groovy
-string with `.stripIndent().trim()`.
-
-Example Safe HTML description for `k8s-secret-sync`. Verify job-specific details
-against the source before applying the example.
-
-```html
-<p>Đồng bộ <b>4 mật khẩu PostgreSQL</b> từ OpenBao (<code>flex/postgres</code>) sang Secret <code>postgres-secret</code> trên <b>k3s</b>.</p>
-<hr>
-<p><b>Cách chạy</b></p>
-<ul>
-  <li><b>Mặc định (Dry-run)</b> — Kiểm tra từng key và báo <code>chưa có</code>, <code>khớp</code> hoặc <code>lệch</code>. Không ghi dữ liệu.</li>
-  <li><b>Bật <code>APPLY</code></b> — Tạo hoặc cập nhật Secret trên k3s.</li>
-</ul>
-<p><b>Kết quả</b></p>
-<ul>
-  <li><b>Chặn ghi</b> nếu giá trị rỗng hoặc chứa <code>CHANGE_ME</code>.</li>
-  <li><b>Thực hiện riêng</b> việc khởi động lại Pod hoặc đổi mật khẩu PostgreSQL qua <code>postgres-bootstrap</code> khi cần.</li>
-</ul>
-<p><b>Yêu cầu</b></p>
-<ul>
-  <li>Chạy <code>common/openbao-sync</code> (thư mục <b>Tools</b>) trước để khởi tạo OpenBao Reader <code>k8s-sync</code>.</li>
-  <li>Kiểm tra Jenkins Credential <code>k3s-secret-sync-kubeconfig</code>.</li>
-</ul>
-```
+Before writing or editing the description of an operator-facing job, read
+`references/jenkins-job-descriptions.md` (required sections and a Safe HTML example).
 
 ### Observability and operations
 

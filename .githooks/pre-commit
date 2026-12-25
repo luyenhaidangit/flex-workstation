@@ -18,9 +18,9 @@ node -e '
   const path = require("path");
   const { execSync } = require("child_process");
   const [repoRoot, hookRoot] = process.argv.slice(1);
-  const { findSecret } = require(path.join(hookRoot, ".claude", "hooks", "secret-guard.js"));
+  const { findSecret, addedLines } = require(path.join(hookRoot, ".claude", "hooks", "secret-guard.js"));
   const diff = execSync("git diff --cached", { cwd: repoRoot, encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
-  const hit = findSecret(diff);
+  const hit = findSecret(addedLines(diff));
   if (hit) {
     console.error(`[pre-commit] BLOCKED: looks like a ${hit.name} in staged diff (${hit.snippet}).`);
     console.error("Remove the secret (or use a placeholder like YOUR_API_KEY) before committing.");

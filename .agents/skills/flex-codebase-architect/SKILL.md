@@ -216,48 +216,10 @@ reason.
 
 ## Bootstrap mode — establishing conventions from zero
 
-Run these in order *before* writing implementation code. The output is a
-**Bootstrap Plan** (see Output Format).
-
-1. **Name the boundaries first.** What are the 2–5 top-level concerns, and what
-   is each one's single responsibility? If you cannot name a boundary's job in
-   one phrase, it isn't a boundary yet.
-
-2. **Decide the layer split and write it down.** Which package/namespace holds
-   contracts (interfaces + data shapes), which holds implementations, which
-   holds wiring. Domain code should be able to compile without the transport or
-   SDK layer present — if it can't, the split is wrong.
-
-3. **Fix the naming scheme once.** Method naming, async suffixes, file-per-type
-   vs grouped, test file location and naming, error type naming. Write one
-   example of each and make every subsequent file match it. Inconsistency
-   introduced in week one is permanent.
-
-4. **Identify seams before the first implementation.** Anything non-deterministic
-   or externally owned — clock, network, DB, third-party SDK, credentials — gets
-   an interface now, because retrofitting a seam after ten call sites exist is
-   expensive and always gets deferred.
-
-5. **Decide the error model before the first call site.** What exception/result
-   type crosses the boundary, what information it carries, and how a caller
-   distinguishes *retryable* from *fatal* from *needs-reauth*. This must exist
-   before the first unit ships, not after — every retry, circuit-breaker and
-   alerting decision upstream depends on it, and code written against a
-   structureless error type has to be rewritten, not patched.
-
-6. **Write the second unit before declaring the pattern good.** One unit proves
-   nothing. The second reveals what was accidental in the first; fold the shared
-   plumbing out then (see the standing exception above).
-
-7. **Record the conventions where the next person will find them** — a short
-   README beside the code, not a commit message. Include: the layer map, the
-   naming rules, what is deliberately not implemented yet.
-
-For building clients against an external API or SDK — including LLM/AI
-providers — read `references/integration-clients.md`; it turns the above into a
-concrete checklist and lists the failure modes specific to that shape of work.
-
----
+Read `references/bootstrap-mode.md` and run its steps in order *before* writing
+implementation code; the output is a **Bootstrap Plan** (see Output Format). For a client
+against an external API or SDK, including LLM/AI providers, also read
+`references/integration-clients.md`.
 
 ## Common Rationalizations
 
@@ -393,44 +355,8 @@ For Review mode, follow its own procedure and stop before the steps below.
 
 ## Worked Examples
 
-**Example 1 — Resisting a god service.** *(Change mode)*
-Request: "Add a method to `OrderService` to email the customer a receipt."
-Wrong: add `sendReceiptEmail()` to a 900-line `OrderService` that already does
-pricing, inventory, and fulfillment.
-Right: orders shouldn't own email transport. Create/locate a `Notifications`
-boundary, have `OrderService` depend on a `ReceiptNotifier` interface, and place
-the email logic there. Decision log notes: "Email is a separate concern;
-coupling kept via an interface so the channel (email/SMS) can change."
-
-**Example 2 — Resisting premature abstraction.** *(Change mode)*
-Request: "We need to import CSV users. We'll probably add XLSX and JSON later."
-Wrong: build a generic `ImporterFactory` + `ImportStrategy` interface now.
-Right: write a direct `importUsersFromCsv()`. Note in "Not abstracting yet":
-"Single format today; introduce a strategy interface when the 2nd real format
-lands." The abstraction arrives with evidence, not on speculation.
-
-**Example 3 — Resisting hardcoding + wrong placement.** *(Change mode)*
-Request: "Cache the dashboard for 5 minutes."
-Wrong: `setTimeout(refresh, 300000)` inline in a React component.
-Right: `CACHE_TTL` as a named, config-driven constant; caching concern handled
-in the data layer, not the view. View just renders. Decision log notes the TTL
-source and why the view stays presentation-only.
-
-**Example 4 — A new third-party client.** *(Bootstrap mode)*
-Request: "Build a client for the provider's API — we need messaging now,
-analytics later."
-Wrong: one `ProviderClient` class holding every endpoint, credentials read from
-config inside it, every failure wrapped in one generic exception, and wrapper
-methods written for endpoints nobody calls yet.
-Right: split contracts from implementation; one interface per provider domain
-with a façade over them; credentials behind a token-provider seam because their
-lifecycle differs from config's; a typed error that classifies retryable vs
-auth-expired vs fatal *before* the first call site exists; wrap only messaging,
-list analytics under Debt. When the second domain arrives, the shared transport
-comes out then — the standing plumbing exception — rather than being pasted a
-third time. See `references/integration-clients.md`.
-
----
+`references/worked-examples.md` shows a god service, a premature abstraction, hardcoding
+and a new third-party client. Read it only when one of those calls is unclear.
 
 ## When NOT to Use This Skill
 
