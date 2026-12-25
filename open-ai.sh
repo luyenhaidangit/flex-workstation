@@ -46,8 +46,9 @@ launch_tool() {
     claude)
       ensure_installed claude
       echo ">> Workspace: $WORKSTATION_ROOT"
-      # Tắt bắt chuột để terminal (kể cả qua SSH) bôi đen và copy được như bình thường.
-      export CLAUDE_CODE_DISABLE_MOUSE=1
+      # Dùng renderer classic để terminal (kể cả qua SSH) tự lo con lăn, bôi đen và copy.
+      export CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1
+      unset CLAUDE_CODE_DISABLE_MOUSE
       if [ "$(id -u)" -eq 0 ]; then
         echo ">> LƯU Ý: đang chạy bằng root nên dùng '--permission-mode auto' (Claude cấm --dangerously-skip-permissions với root)."
         exec claude --permission-mode auto "$@"
