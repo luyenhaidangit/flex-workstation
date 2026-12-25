@@ -2,10 +2,10 @@
 # Khởi động nhanh các công cụ AI (Codex, Antigravity, Claude Code) tại root flex-workstation.
 # Tất cả đều chạy ở mode FULL QUYỀN (không hỏi xác nhận) và mức effort medium nếu hỗ trợ.
 # Cách dùng:
-#   ./open-ai.sh                          # mở menu lựa chọn tương tác
-#   ./open-ai.sh codex [args...]          # mở thẳng Codex CLI
-#   ./open-ai.sh agy [args...]            # mở thẳng Antigravity CLI
-#   ./open-ai.sh claude [args...]         # mở thẳng Claude Code CLI
+#   bash open-ai.sh                       # mở menu lựa chọn tương tác
+#   bash open-ai.sh codex [args...]       # mở thẳng Codex CLI
+#   bash open-ai.sh agy [args...]         # mở thẳng Antigravity CLI
+#   bash open-ai.sh claude [args...]      # mở thẳng Claude Code CLI
 
 set -euo pipefail
 
