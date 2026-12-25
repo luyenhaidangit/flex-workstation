@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Khởi động nhanh các công cụ AI (Codex, Antigravity, Claude Code) tại root flex-workstation.
-# Tất cả đều chạy ở mode FULL QUYỀN (không hỏi xác nhận) và mức effort medium nếu hỗ trợ.
+# Tất cả đều chạy ở mode FULL QUYỀN (không hỏi xác nhận) và dùng cấu hình mặc định của từng công cụ.
 # Cách dùng:
 #   bash open-ai.sh                       # mở menu lựa chọn tương tác
 #   bash open-ai.sh codex [args...]       # mở thẳng Codex CLI
@@ -10,7 +10,6 @@
 set -euo pipefail
 
 WORKSTATION_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLAUDE_MODEL="${CLAUDE_MODEL:-claude-sonnet-5-6}"
 
 show_help() {
   sed -n '2,8s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
@@ -36,20 +35,19 @@ launch_tool() {
       ensure_installed codex
       echo ">> Workspace: $WORKSTATION_ROOT"
       echo ">> CẢNH BÁO: đang mở 'codex' ở mode FULL QUYỀN (bỏ qua mọi prompt xác nhận)."
-      exec codex --dangerously-bypass-approvals-and-sandbox -c 'model_reasoning_effort="medium"' "$@"
+      exec codex --dangerously-bypass-approvals-and-sandbox "$@"
       ;;
     agy|antigravity)
       ensure_installed agy
       echo ">> Workspace: $WORKSTATION_ROOT"
       echo ">> CẢNH BÁO: đang mở 'agy' ở mode FULL QUYỀN (bỏ qua mọi prompt xác nhận)."
-      exec agy --dangerously-skip-permissions --effort medium "$@"
+      exec agy --dangerously-skip-permissions "$@"
       ;;
     claude)
       ensure_installed claude
       echo ">> Workspace: $WORKSTATION_ROOT"
       echo ">> CẢNH BÁO: đang mở 'claude' ở mode FULL QUYỀN (bỏ qua mọi prompt xác nhận)."
-      echo ">> Model: $CLAUDE_MODEL (effort: medium)"
-      exec claude --dangerously-skip-permissions --model "$CLAUDE_MODEL" --effort medium "$@"
+      exec claude --dangerously-skip-permissions "$@"
       ;;
     *)
       echo "!! Công cụ không hợp lệ: '$tool' (chỉ nhận codex, agy, claude)." >&2
@@ -77,10 +75,10 @@ if [ ! -t 0 ]; then
   exit 2
 fi
 
-echo "Chọn công cụ AI (mode full quyền, effort medium):"
-echo "  1) Codex CLI (codex)          [model theo config]"
-echo "  2) Antigravity CLI (agy)      [model theo config, effort: medium]"
-echo "  3) Claude Code CLI (claude)   [model: $CLAUDE_MODEL, effort: medium]"
+echo "Chọn công cụ AI:"
+echo "  1) Codex CLI (codex)"
+echo "  2) Antigravity CLI (agy)"
+echo "  3) Claude Code CLI (claude)"
 echo "  0) Thoát"
 read -r -p "Lựa chọn [1]: " choice
 
