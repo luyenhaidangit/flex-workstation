@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Cài đặt và kiểm tra bộ công cụ AI (Antigravity CLI `agy`, Codex CLI `codex`) trên máy chủ Ubuntu (x86_64 / arm64).
+# Cài đặt và kiểm tra bộ công cụ AI (Antigravity CLI `agy`, Codex CLI `codex`, Claude Code CLI `claude`) trên máy chủ Ubuntu (x86_64 / arm64).
 # Cách dùng:
-#   bash scripts/server/install-ai-tools.sh            # interactive (TTY): hiện menu lựa chọn; non-interactive: cài cả hai
+#   bash scripts/server/install-ai-tools.sh            # interactive (TTY): hiện menu lựa chọn; non-interactive: cài tất cả
 #   bash scripts/server/install-ai-tools.sh --check    # chỉ kiểm tra, không thay đổi gì (exit 1 nếu còn thiếu)
 #   bash scripts/server/install-ai-tools.sh --force    # xóa binary công cụ AI hiện tại và cài lại bản mới nhất
-#   bash scripts/server/install-ai-tools.sh --tool agy|codex|all  # chỉ kiểm tra/cài một công cụ hoặc cả hai
+#   bash scripts/server/install-ai-tools.sh --tool agy|codex|claude|all  # chỉ kiểm tra/cài một công cụ hoặc tất cả
 # Biến môi trường tùy chọn:
-#   AGY_INSTALL_DIR   Thư mục đặt binary agy (mặc định: ~/.local/bin của user đích)
-#   AGY_INSTALL_URL   URL script cài đặt Antigravity CLI chính thức (mặc định: https://antigravity.google/cli/install.sh)
-#   AGY_LINK_PATH     Symlink để gõ 'agy' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/agy)
-#   CODEX_INSTALL_URL URL script cài đặt Codex CLI chính thức (mặc định: https://chatgpt.com/codex/install.sh)
-#   CODEX_VERSION     Phiên bản Codex CLI (vd. 0.180.0 hoặc rust-v0.180.0; mặc định: latest)
-#   CODEX_INSTALL_DIR Thư mục đặt binary codex (mặc định: cùng AGY_INSTALL_DIR / ~/.local/bin của user đích)
-#   CODEX_LINK_PATH   Symlink để gõ 'codex' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/codex)
+#   AGY_INSTALL_DIR    Thư mục đặt binary agy (mặc định: ~/.local/bin của user đích)
+#   AGY_INSTALL_URL    URL script cài đặt Antigravity CLI chính thức (mặc định: https://antigravity.google/cli/install.sh)
+#   AGY_LINK_PATH      Symlink để gõ 'agy' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/agy)
+#   CODEX_INSTALL_URL  URL script cài đặt Codex CLI chính thức (mặc định: https://chatgpt.com/codex/install.sh)
+#   CODEX_VERSION      Phiên bản Codex CLI (vd. 0.180.0 hoặc rust-v0.180.0; mặc định: latest)
+#   CODEX_INSTALL_DIR  Thư mục đặt binary codex (mặc định: cùng AGY_INSTALL_DIR / ~/.local/bin của user đích)
+#   CODEX_LINK_PATH    Symlink để gõ 'codex' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/codex)
+#   CLAUDE_INSTALL_URL URL script cài đặt Claude Code CLI chính thức (mặc định: https://claude.ai/install.sh)
+#   CLAUDE_VERSION     Kênh/phiên bản Claude Code CLI (vd. latest, stable hoặc 2.1.89; mặc định: latest)
+#   CLAUDE_LINK_PATH   Symlink để gõ 'claude' ngay không cần cấu hình PATH (mặc định: /usr/local/bin/claude)
 # Chạy lại nhiều lần an toàn (idempotent). Nếu gọi qua sudo từ user thường, công cụ vẫn được cài vào HOME của user đó.
 
 set -euo pipefail
@@ -22,6 +25,9 @@ AGY_LINK_PATH="${AGY_LINK_PATH:-/usr/local/bin/agy}"
 CODEX_INSTALL_URL="${CODEX_INSTALL_URL:-https://chatgpt.com/codex/install.sh}"
 CODEX_VERSION="${CODEX_VERSION:-latest}"
 CODEX_LINK_PATH="${CODEX_LINK_PATH:-/usr/local/bin/codex}"
+CLAUDE_INSTALL_URL="${CLAUDE_INSTALL_URL:-https://claude.ai/install.sh}"
+CLAUDE_VERSION="${CLAUDE_VERSION:-latest}"
+CLAUDE_LINK_PATH="${CLAUDE_LINK_PATH:-/usr/local/bin/claude}"
 SUPPORTED_ARCHS="x86_64 amd64 aarch64 arm64"
 
 CHECK_ONLY=""
@@ -34,15 +40,15 @@ while [ "$#" -gt 0 ]; do
     --force) FORCE_REINSTALL=1; HAS_EXPLICIT_ARGS=1 ;;
     --tool)
       shift
-      if [ "$#" -eq 0 ] || [[ ! "$1" =~ ^(all|agy|codex)$ ]]; then
-        echo "!! --tool chỉ nhận all, agy hoặc codex." >&2
+      if [ "$#" -eq 0 ] || [[ ! "$1" =~ ^(all|agy|codex|claude)$ ]]; then
+        echo "!! --tool chỉ nhận all, agy, codex hoặc claude." >&2
         exit 2
       fi
       SELECTED_TOOL="$1"
       HAS_EXPLICIT_ARGS=1
       ;;
     -h|--help)
-      sed -n '2,16s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+      sed -n '2,19s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
     *)
@@ -62,17 +68,19 @@ fi
 # Khi có cờ hoặc chạy non-interactive (CI/pipe/cron), bỏ qua menu để không treo chờ input.
 if [ -z "$HAS_EXPLICIT_ARGS" ] && [ -t 0 ]; then
   echo "Chọn thao tác:"
-  echo "  1) Cài / kiểm tra tất cả (agy + codex) [mặc định]"
+  echo "  1) Cài / kiểm tra tất cả (agy + codex + claude) [mặc định]"
   echo "  2) Chỉ Antigravity CLI (agy)"
   echo "  3) Chỉ Codex CLI (codex)"
-  echo "  4) Chỉ kiểm tra trạng thái (--check)"
+  echo "  4) Chỉ Claude Code CLI (claude)"
+  echo "  5) Chỉ kiểm tra trạng thái (--check)"
   echo "  0) Thoát"
   read -r -p "Lựa chọn [1]: " menu_choice
   case "${menu_choice:-1}" in
     1) SELECTED_TOOL="all" ;;
     2) SELECTED_TOOL="agy" ;;
     3) SELECTED_TOOL="codex" ;;
-    4) CHECK_ONLY=1; SELECTED_TOOL="all" ;;
+    4) SELECTED_TOOL="claude" ;;
+    5) CHECK_ONLY=1; SELECTED_TOOL="all" ;;
     0) echo "Đã thoát."; exit 0 ;;
     *)
       echo "!! Lựa chọn không hợp lệ: '$menu_choice'." >&2
@@ -243,6 +251,47 @@ ensure_codex_cli() {
   ok "Đã cài đặt Codex CLI đầy đủ: $current_ver ($binary_path)"
 }
 
+# --- 3c. Claude Code CLI (claude) -----------------------------------------
+ensure_claude_cli() {
+  local binary_path="$TARGET_HOME/.local/bin/claude"
+  local current_ver="" tmp_installer=""
+
+  if [ -n "$FORCE_REINSTALL" ] && { [ -f "$binary_path" ] || [ -L "$binary_path" ]; }; then
+    doing "Xóa binary cũ tại $binary_path để cài lại (--force)..."
+    run_as_target rm -f "$binary_path"
+  fi
+
+  if [ -x "$binary_path" ]; then
+    current_ver="$(run_as_target "$binary_path" --version 2>/dev/null | head -n 1 || true)"
+  fi
+
+  if [ -n "$current_ver" ]; then
+    ok "Claude Code CLI đã cài tại $binary_path ($current_ver)"
+    return 0
+  fi
+
+  if [ -n "$CHECK_ONLY" ]; then
+    todo "Claude Code CLI chưa cài tại $binary_path"
+    return 0
+  fi
+
+  doing "Tải và cài đặt Claude Code CLI ($CLAUDE_VERSION) bằng installer chính thức..."
+  tmp_installer="$(mktemp)"
+  trap 'rm -f "$tmp_installer"' RETURN
+  curl -fsSL "$CLAUDE_INSTALL_URL" -o "$tmp_installer"
+  chmod 0755 "$tmp_installer"
+  run_as_target bash "$tmp_installer" "$CLAUDE_VERSION"
+
+  if [ -x "$binary_path" ]; then
+    current_ver="$(run_as_target "$binary_path" --version 2>/dev/null | head -n 1 || true)"
+  fi
+  if [ -z "$current_ver" ]; then
+    echo "!! Đã chạy bộ cài nhưng không thực thi được '$binary_path --version'." >&2
+    exit 1
+  fi
+  ok "Đã cài đặt Claude Code CLI: $current_ver ($binary_path)"
+}
+
 # --- 4. Đảm bảo thư mục chứa CLI nằm trong PATH của shell -----------------
 ensure_user_path() {
   local bashrc="$TARGET_HOME/.bashrc"
@@ -300,6 +349,10 @@ if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "codex" ]; then
   ensure_codex_cli
   ensure_global_link "$CODEX_TARGET_DIR/codex" "$CODEX_LINK_PATH" "codex"
 fi
+if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "claude" ]; then
+  ensure_claude_cli
+  ensure_global_link "$TARGET_HOME/.local/bin/claude" "$CLAUDE_LINK_PATH" "claude"
+fi
 ensure_user_path
 
 # --- Kết quả & hướng dẫn đăng nhập trên server ----------------------------
@@ -322,6 +375,10 @@ if { [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "codex" ]; } && ! comm
   echo ">> Phiên shell đang mở chưa nhận 'codex'. Chạy lệnh sau (hoặc mở phiên SSH mới) rồi mới gõ 'codex':"
   echo "   source ~/.bashrc"
 fi
+if { [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "claude" ]; } && ! command -v claude >/dev/null 2>&1; then
+  echo ">> Phiên shell đang mở chưa nhận 'claude'. Chạy lệnh sau (hoặc mở phiên SSH mới) rồi mới gõ 'claude':"
+  echo "   source ~/.bashrc"
+fi
 if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "agy" ]; then
   echo
   echo ">> Đăng nhập Antigravity CLI lần đầu trên Ubuntu server (SSH không có trình duyệt):"
@@ -334,4 +391,11 @@ if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "codex" ]; then
   echo "   - Cách 1 (ChatGPT Plus/Pro/Team): chạy 'codex login --device-auth', mở URL và nhập mã trên trình duyệt máy cá nhân."
   echo "   - Cách 2 (OpenAI API Key): chạy 'printenv OPENAI_API_KEY | codex login --with-api-key' hoặc export OPENAI_API_KEY='<key>'."
   echo "   - Chạy tại thư mục gốc workspace để nạp AGENTS.md và .agents/skills/: 'cd ~/flex-workstation && codex'."
+fi
+if [ "$SELECTED_TOOL" = "all" ] || [ "$SELECTED_TOOL" = "claude" ]; then
+  echo
+  echo ">> Đăng nhập & sử dụng Claude Code CLI lần đầu trên Ubuntu server (SSH không có trình duyệt):"
+  echo "   - Cách 1 (Claude Pro/Max/Team/Enterprise): chạy 'claude', mở URL in ra trên trình duyệt máy cá nhân rồi dán mã xác thực vào terminal."
+  echo "   - Cách 2 (Anthropic API Key): export ANTHROPIC_API_KEY='<key>'."
+  echo "   - Chạy tại thư mục gốc workspace để nạp CLAUDE.md và .claude/skills/: 'cd ~/flex-workstation && claude'."
 fi
