@@ -57,7 +57,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 Command ends after Phase 2 planning. Report branch, IMPL_PLAN path, and generated artifacts.
 
-Suggested next step: `/speckit-implement` for `Compact` specs (it generates `tasks.md` itself; `/speckit-tasks` stays available to review tasks first), otherwise `/speckit-tasks`.
+Suggested next step: `/speckit-implement` for `Compact` specs (it generates `tasks.md` itself; `/speckit-tasks` stays available to review tasks first), otherwise `/speckit-tasks`. When `tasks.md` already exists, always suggest `/speckit-tasks`: it updates the affected tasks and keeps recorded progress.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-tasks` or any other command. Report completion and wait for the user to explicitly invoke the next step.
 

@@ -26,10 +26,12 @@ const {
   getDocBizStatus,
   isDocBizPending,
   getBusinessHash,
+  getPlanHash,
   getSpecBlockers,
   validateStage,
 } = require('./validate-speckit-artifact');
 const { convergeState } = require('./speckit-converge-state');
+const { parseTasks } = require('./speckit-task-list');
 const { listFeatures, nextStep, listOpsQueue, statusOf, isClosedStatus } = require('./speckit-status');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -164,6 +166,15 @@ function resolveFeaturePaths(options = {}) {
     if (isClosedStatus(status)) {
       const open = listFeatures(SPECS_DIR).filter((f) => !f.closed).map((f) => f.feature);
       throw new Error(`Feature ${toPosixRelative(featureDir)} (from ${source}) is already "${status}". Pass --feature <id>. Open features: ${open.join(', ') || 'none'}.`);
+    }
+  }
+
+  // The shared pointer comes with the clone and may name someone else's feature, so it only
+  // decides when there is nothing to choose from.
+  if (options.rejectClosedPointer && source === 'feature.json') {
+    const open = listFeatures(SPECS_DIR).filter((f) => !f.closed).map((f) => f.feature);
+    if (open.length > 1) {
+      throw new Error(`No feature selected on this machine and ${open.length} features are open. Pass --feature <id>. Open features: ${open.join(', ')}.`);
     }
   }
 
@@ -394,11 +405,19 @@ function scaffoldRequirements(reqFile, prefix, today, gitUser) {
   fs.writeFileSync(reqFile, content, 'utf8');
 }
 
-function stampBusinessHash(planFile, specText) {
-  const marker = `<!-- spec-business-hash: ${getBusinessHash(specText)} -->`;
-  const plan = fs.readFileSync(planFile, 'utf8');
-  const pattern = /<!-- spec-business-hash: [0-9a-f]+ -->/;
-  fs.writeFileSync(planFile, pattern.test(plan) ? plan.replace(pattern, marker) : `${plan.trimEnd()}\n\n${marker}\n`, 'utf8');
+function stampHash(file, name, hash) {
+  const marker = `<!-- ${name}: ${hash} -->`;
+  const text = fs.readFileSync(file, 'utf8');
+  const pattern = new RegExp(`<!-- ${name}: [0-9a-f]+ -->`);
+  fs.writeFileSync(file, pattern.test(text) ? text.replace(pattern, marker) : `${text.trimEnd()}\n\n${marker}\n`, 'utf8');
+}
+
+// Progress already recorded in tasks.md, so regenerating tasks cannot silently drop it.
+function describeExistingTasks(tasksFile) {
+  if (!fs.existsSync(tasksFile)) return null;
+  const tasks = parseTasks(fs.readFileSync(tasksFile, 'utf8'));
+  const lastNumber = Math.max(0, ...tasks.map((task) => Number(task.id.slice(1))));
+  return { total: tasks.length, done: tasks.filter((task) => task.done).length, nextId: `T${String(lastNumber + 1).padStart(3, '0')}` };
 }
 
 // Returns the exit code, so tests can run commands without starting a process.
@@ -687,6 +706,7 @@ function main(argv) {
           RESOLUTION_SOURCE: paths.RESOLUTION_SOURCE,
           FEATURE_DIR: paths.FEATURE_DIR,
           TASKS_TEMPLATE: tpl,
+          EXISTING_TASKS: describeExistingTasks(paths.TASKS),
           AVAILABLE_DOCS: paths.AVAILABLE_DOCS,
           PLAN_READINESS: readiness,
           WARNINGS: warnings,
@@ -711,8 +731,12 @@ function main(argv) {
         preClose: Boolean(args['pre-close']),
       });
       if (args.stamp && stage === 'plan' && res.ok) {
-        stampBusinessHash(paths.IMPL_PLAN, fs.readFileSync(paths.FEATURE_SPEC, 'utf8'));
+        stampHash(paths.IMPL_PLAN, 'spec-business-hash', getBusinessHash(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
         res.warnings = res.warnings.filter((w) => !w.includes('sau khi lập plan'));
+      }
+      if (args.stamp && stage === 'tasks' && res.ok) {
+        stampHash(paths.TASKS, 'plan-hash', getPlanHash(fs.readFileSync(paths.IMPL_PLAN, 'utf8')));
+        res.warnings = res.warnings.filter((w) => !w.includes('sau khi sinh tasks'));
       }
       if (asJson) {
         process.stdout.write(JSON.stringify(res) + '\n');

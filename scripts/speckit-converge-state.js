@@ -36,8 +36,12 @@ function intentText(paths) {
   const docBiz = extractSection(spec, /^20\./);
   if (docBiz) spec = spec.replace(docBiz, '');
   spec = spec.replace(/^\*\*(Trạng thái|Ngày reconcile cuối)\*\*:.*$/gm, '');
-  // Ticking or waiving a task is not a change of intent.
-  const tasks = read(paths.TASKS).replace(/\[[xX]\]/g, '[ ]').replace(/\s*(—\s*)?\[Miễn:[^\]]*\]/g, '');
+  // Ticking or waiving a task, recording its evidence or stamping the file is not a change of intent.
+  const tasks = read(paths.TASKS)
+    .replace(/\[[xX]\]/g, '[ ]')
+    .replace(/\s*(—\s*)?\[(Miễn|Bằng chứng):[^\]]*\]/g, '')
+    .replace(/\s*<!-- plan-hash: [0-9a-f]+ -->\s*/g, '\n')
+    .trimEnd();
   return [spec, read(paths.IMPL_PLAN), tasks].join('\0');
 }
 

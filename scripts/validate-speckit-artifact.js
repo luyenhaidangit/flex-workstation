@@ -173,6 +173,16 @@ function getBusinessHash(specText) {
   return crypto.createHash('sha1').update(sections.replace(/\s+/g, ' ')).digest('hex').slice(0, 12);
 }
 
+// Fingerprint of the plan content that invalidates tasks.md when it changes. Ticks and
+// stamps are progress, not design.
+function getPlanHash(planText) {
+  const content = planText.replace(/<!-- spec-business-hash: [0-9a-f]+ -->/g, '').replace(/\[[xX]\]/g, '[ ]');
+  return crypto.createHash('sha1').update(content.replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12);
+}
+
+// Commands sit in inline code, which the generic placeholder check skips on purpose.
+const hasUnfilledCommand = (text) => /`\[command thật[^\]`]*\]`/.test(text);
+
 // Requirement IDs declared in spec.md that tasks.md never mentions (deferred IDs
 // count as mentioned when tasks.md lists them under "Yêu cầu hoãn").
 function findUncoveredIds(specText, tasksText) {
@@ -318,6 +328,9 @@ function validateStage(paths, stage, options = {}) {
         errors.push(`plan.md still contains unfilled placeholder: ${token}`);
       }
     }
+    if (hasUnfilledCommand(planText)) {
+      errors.push('plan.md still contains an unfilled `[command thật]`. Replace it with the real validation command.');
+    }
     if (planText.includes('# [XÓA NẾU KHÔNG DÙNG]')) {
       errors.push('plan.md still contains sample directory tree marker "# [XÓA NẾU KHÔNG DÙNG]". Replace with real project paths.');
     }
@@ -358,6 +371,16 @@ function validateStage(paths, stage, options = {}) {
     checkPlaceholders('tasks.md', stripChecklistSection(tasksText), 'tasks-template');
     checkPlaceholders('tasks.md', stripChecklistSection(tasksText), 'tasks-template-compact');
     if (stage === 'tasks') warnIfOversized('tasks', tasksText);
+    const validationCommands = extractSection(tasksText, /^Validation Commands\b/i);
+    if (!validationCommands || !validationCommands.replace(/<!--[\s\S]*?-->|^\s*-{3,}\s*$/gm, '').trim()) {
+      errors.push('tasks.md has no "## Validation Commands". List the real commands, or "Không áp dụng — <lý do>".');
+    } else if (hasUnfilledCommand(validationCommands)) {
+      errors.push('tasks.md "Validation Commands" still contains an unfilled `[command thật]`.');
+    }
+    const tasksStamp = tasksText.match(/<!-- plan-hash: ([0-9a-f]+) -->/);
+    if (tasksStamp && tasksStamp[1] !== getPlanHash(fs.readFileSync(paths.IMPL_PLAN, 'utf8'))) {
+      warnings.push('plan.md đã đổi sau khi sinh tasks. Chạy /speckit-tasks để cập nhật (giữ tiến độ), hoặc validate --stage tasks --stamp nếu task vẫn đúng.');
+    }
 
     const cleanedTasks = stripChecklistSection(stripCodeFences(tasksText));
     const taskLines = cleanedTasks.split(/\r?\n/).filter((l) => /^\s*-\s*\[[ xX]\]\s+T\d{3,}\b/.test(l));
@@ -471,6 +494,7 @@ module.exports = {
   getDocBizStatus,
   isDocBizPending,
   getBusinessHash,
+  getPlanHash,
   getSpecBlockers,
   findOpenQuestions,
   findReferencedRepos,

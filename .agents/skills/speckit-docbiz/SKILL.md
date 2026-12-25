@@ -41,19 +41,9 @@ State the chosen phase in the report. Documents describe behavior that exists, w
 
 ### 2. Run the Documentation Impact Assessment
 
-This assessment is mandatory even when no document will be changed. Compare the
-feature's business scope with the existing documentation and classify the result:
-
-- **Material — update required**: the spec adds or changes an end-to-end business
-  flow, actor responsibility or hand-off, business rule, business entity/lifecycle,
-  business scope, or a stakeholder-facing compliance obligation.
-- **Not material — no update required**: the change is implementation-only,
-  refactoring, test/observability/performance work, or does not alter the business
-  meaning already documented.
-
-Do not treat a new feature number, a new API, or a technical design decision alone
-as evidence of material documentation impact. State the concrete spec sections and
-business facts that support the decision.
+This assessment is mandatory even when no document will be changed. Read
+`.agents/skills/speckit-docbiz/references/impact-criteria.md` and classify the
+feature with it.
 
 ### 3. Find the right document before creating anything
 

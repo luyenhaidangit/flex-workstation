@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseTasks, findOpsBlocked } = require('./speckit-task-list');
+const { convergeState } = require('./speckit-converge-state');
 const { getDocBizStatus, isDocBizPending, findOpenQuestions, validateStage } = require('./validate-speckit-artifact');
 
 const SUMMARY_LENGTH = 160;
@@ -54,10 +55,11 @@ function nextStep(paths) {
   const openCode = tasks.filter((t) => !t.done && !t.ops);
   if (openCode.length > blocked.length) return '/speckit-implement';
   if (blocked.length > 0) return 'chạy [OPS]';
-  // Converge writes this file at zero gaps, so review the code before running [OPS] tasks.
-  if (!fs.existsSync(path.join(paths.FEATURE_DIR, 'converge-state.json'))) return '/speckit-converge';
-  if (tasks.some((t) => !t.done)) return 'chạy [OPS]';
-  return /^CẦN CẬP NHẬT$/i.test(docBiz) ? '/speckit-docbiz' : '/speckit-converge';
+  // Documents come first so that one converge pass can both review the code and close.
+  if (/^CẦN CẬP NHẬT$/i.test(docBiz)) return '/speckit-docbiz';
+  // Review the code before running [OPS] tasks, unless converge already passed on this exact code.
+  if (tasks.some((t) => !t.done) && convergeState(paths).UNCHANGED) return 'chạy [OPS]';
+  return '/speckit-converge';
 }
 
 function summarize(text) {

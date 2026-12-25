@@ -130,7 +130,7 @@ Execution steps:
        - Append `- Q: <question> → A: <final answer>` under `### Session YYYY-MM-DD`.
        - Apply the clarification to the target section(s) (Functional Requirements, User Stories/Actors, Data Model, Success Criteria, Edge Cases, or Terminology), replacing invalidated ambiguous text instead of duplicating.
        - If an answer resolves an item in `## 18. Câu hỏi mở`, remove its `[CẦN LÀM RÕ]` marker or replace it with `[ĐÃ LÀM RÕ → Clarifications / Session YYYY-MM-DD]`.
-    - **Documentation Impact Gate re-assessment**: If any accepted answer materially changes `§3`, `§5`, `§7`, `§8`, `§9` or `§15`, or `§20` is still pending, re-assess `§20` in the same write using the criteria in step 2 of `.agents/skills/speckit-docbiz/SKILL.md` (`CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, with evidence). Edit nothing under `docs/`.
+    - **Documentation Impact Gate re-assessment**: If any accepted answer materially changes `§3`, `§5`, `§7`, `§8`, `§9` or `§15`, or `§20` is still pending, re-assess `§20` in the same write using the criteria in `.agents/skills/speckit-docbiz/references/impact-criteria.md` (`CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, with evidence). Edit nothing under `docs/`.
     - Save `FEATURE_SPEC` once per batch (atomic overwrite), preserving heading hierarchy and unrelated formatting.
 
 7. Validation (performed after EACH write plus final pass):

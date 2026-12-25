@@ -61,7 +61,7 @@ Given that feature description, do this:
      - **Success Criteria (`§13`)**: measurable, technology-agnostic outcomes (quantitative + qualitative).
      - **Key Entities (`§9`)**: business meaning and relationships only (no DB tables/API payloads).
    - **Clarification markers**: Make informed guesses using context and standards. Use `[NEEDS CLARIFICATION: ...]` or `[CẦN LÀM RÕ: ...]` **only** when a choice significantly impacts scope, security/privacy, or UX with no reasonable default (**max 3 total**; prioritize scope > security/privacy > UX > technical details).
-   - **Documentation Impact Gate (`§20`)**: Assess it now using the criteria in step 2 of `.agents/skills/speckit-docbiz/SKILL.md`, and write `**Trạng thái**` (`CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`), `**Căn cứ**` and the target documents. Edit nothing under `docs/`. In update mode, re-assess when this edit changes `§3`, `§5`, `§7`, `§8`, `§9` or `§15`; a `CÓ CẬP NHẬT` that no longer matches goes back to `CẦN CẬP NHẬT`.
+   - **Documentation Impact Gate (`§20`)**: Assess it now using the criteria in `.agents/skills/speckit-docbiz/references/impact-criteria.md`, and write `**Trạng thái**` (`CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`), `**Căn cứ**` and the target documents. Edit nothing under `docs/`. In update mode, re-assess when this edit changes `§3`, `§5`, `§7`, `§8`, `§9` or `§15`; a `CÓ CẬP NHẬT` that no longer matches goes back to `CẦN CẬP NHẬT`.
    - **Compact specs**: the scaffold comes from the compact template. Keep `spec.md` under ~10,000 characters, state each fact once, and give a non-applicable section one line.
 
 5. **Specification Quality Validation (`checklists/requirements.md`)**:

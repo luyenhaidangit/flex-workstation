@@ -14,7 +14,7 @@ description: "Template danh sách task triển khai feature"
 
 - **`T###`**: Mã tăng tuần tự (`T001`, `T002`...).
 - **`[P]`**: Chạy song song được (khác file, không phụ thuộc task chưa xong trong cùng phase; không liên quan priority `P1`/`P2`).
-- **`[OPS]`**: Cần server thật, credential, push/deploy, sự cho phép hoặc thao tác tay của người dùng; đặt ở phase `Vận hành`. Kiểm chứng được người dùng miễn ghi `[Miễn: lý do, người duyệt, ngày]`.
+- **`[OPS]`**: Cần server thật, credential, push/deploy, sự cho phép hoặc thao tác tay của người dùng; đặt ở phase `Vận hành`. Chạy xong ghi `[Bằng chứng: kết quả, ngày]` cùng dòng. Kiểm chứng được người dùng miễn ghi `[Miễn: lý do, người duyệt, ngày]`.
 - **`[US#]`**: Bắt buộc cho các phase User Story (`[US1]`, `[US2]`...); không gắn cho Setup, Foundational, Polish.
 
 ---

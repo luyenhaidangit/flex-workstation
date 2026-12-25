@@ -75,7 +75,8 @@ const specDoc = (docBiz = 'KHÔNG CẦN CẬP NHẬT', business = 'Luồng cũ')
   '## 20. Đánh giá tác động tài liệu nghiệp vụ', `- **Trạng thái**: ${docBiz}`, '',
 ].join('\n');
 const checklistDoc = '- [x] CHK001 `[Status: Pass]` ok\n';
-const tasksDoc = '# Tasks\n\n## Phase 1\n\n- [x] T001 Sửa `a.js`\n';
+const validationDoc = '\n## Validation Commands\n\n- `node --test`\n';
+const tasksDoc = `# Tasks\n\n## Phase 1\n\n- [x] T001 Sửa \`a.js\`\n${validationDoc}`;
 
 const openSpec = (docBiz) => specDoc(docBiz).replace('Hoàn thành', 'Đang triển khai');
 
@@ -186,7 +187,7 @@ test('validate --pre-close ignores header status but blocks a pending business d
 test('validate reports waived and [OPS] tasks separately', (t) => {
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/tasks.md', '## Phase 1\n\n- [x] T001 a [Miễn: không có server, Đăng, 2026-01-01]\n- [ ] T002 [OPS] b\n- [x] T003 c\n');
+  sb.write('specs/000001-a/tasks.md', '## Phase 1\n\n- [x] T001 a [Miễn: không có server, Đăng, 2026-01-01]\n- [ ] T002 [OPS] b\n- [x] T003 c\n' + validationDoc);
   const res = JSON.parse(sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--json').stdout);
   assert.equal(res.ok, true, res.errors.join());
   assert.deepEqual(res.info.waivedTasks, ['T001']);
@@ -270,6 +271,9 @@ test('converge-state ignores task ticks and docs but detects code changes', (t) 
   sb.write('specs/000001-a/spec.md', specDoc('CÓ CẬP NHẬT'));
   sb.write('docs/business/a.md', 'doc');
   assert.equal(state().UNCHANGED, true);
+  sb.write('specs/000001-a/tasks.md', tasksDoc.replace('`a.js`', '`a.js` — [Bằng chứng: build #12 pass, 2026-01-01]'));
+  sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--stamp');
+  assert.equal(state().UNCHANGED, true);
   sb.write('a.js', '2');
   assert.equal(state().UNCHANGED, false);
 });
@@ -348,7 +352,7 @@ test('validate rejects waivers without reason, approver and date', (t) => {
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
   const check = (waiver) => {
-    sb.write('specs/000001-a/tasks.md', `## Phase 1\n\n- [x] T001 a ${waiver}\n`);
+    sb.write('specs/000001-a/tasks.md', `## Phase 1\n\n- [x] T001 a ${waiver}\n${validationDoc}`);
     return sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks').status;
   };
   for (const bad of ['[Miễn: ]', '[Miễn]', '[Miễn: không có server]', '[Miễn: lý do, Đăng]', '[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]']) {
@@ -405,8 +409,72 @@ test('code tasks that wait for an [OPS] task are reported by validate and status
   assert.equal(next(), '/speckit-implement');
   sb.write('specs/000001-a/tasks.md', '- [x] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n');
   assert.equal(next(), '/speckit-converge', 'review the code before running [OPS] tasks');
-  sb.write('specs/000001-a/converge-state.json', '{}');
+  sb.write('specs/000001-a/converge-state.json', '{"fingerprint":"cũ"}');
+  assert.equal(next(), '/speckit-converge', 'a stale converge result does not count');
+  assert.equal(spawnSync('git', ['init'], { cwd: sb.dir }).status, 0);
+  sb.cli('converge-state', '--feature', '000001-a', '--save');
   assert.equal(next(), 'chạy [OPS]');
+  sb.write('specs/000001-a/spec.md', openSpec('CẦN CẬP NHẬT'));
+  assert.equal(next(), '/speckit-docbiz', 'documents are written before the closing converge');
+});
+
+test('validate rejects missing or unfilled validation commands', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const check = (section) => {
+    sb.write('specs/000001-a/tasks.md', `## Phase 1\n\n- [x] T001 a\n${section}`);
+    return sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks');
+  };
+  assert.match(check('').stderr, /Validation Commands/);
+  assert.match(check('\n## Validation Commands\n\n---\n').stderr, /Validation Commands/);
+  assert.match(check('\n## Validation Commands\n\n- **Tests**: `[command thật]`\n').stderr, /unfilled/);
+  assert.match(check('\n## Validation Commands\n\n- `[command thật hoặc Không áp dụng]`\n').stderr, /unfilled/);
+  assert.equal(check('\n## Validation Commands\n\nKhông áp dụng — chỉ sửa tài liệu\n').status, 0);
+  assert.equal(check(validationDoc).status, 0);
+  sb.write('specs/000001-a/plan.md', '- **Tự động**: `[command thật]`\n');
+  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan').stderr, /plan\.md.*unfilled/);
+});
+
+test('tasks.md reports a plan that changed after it was stamped', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const validate = (...extra) => sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', ...extra).stderr;
+  assert.doesNotMatch(validate(), /sau khi sinh tasks/, 'tasks.md without a stamp stays silent');
+  validate('--stamp');
+  sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp');
+  assert.doesNotMatch(validate(), /sau khi sinh tasks/, 'stamping the plan is not a design change');
+  sb.write('specs/000001-a/plan.md', '# Plan\n\nThiết kế mới\n');
+  assert.match(validate(), /sau khi sinh tasks/);
+  const implement = sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'implement', '--json');
+  assert.match(JSON.parse(implement.stdout).WARNINGS.join(), /sau khi sinh tasks/);
+  assert.doesNotMatch(validate('--stamp'), /sau khi sinh tasks/);
+  assert.equal(sb.read('specs/000001-a/tasks.md').match(/plan-hash/g).length, 1);
+});
+
+test('setup-tasks reports progress already recorded in tasks.md', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a', { tasks: false });
+  const existing = () => JSON.parse(sb.cli('setup-tasks', '--feature', '000001-a', '--json').stdout).EXISTING_TASKS;
+  assert.equal(existing(), null);
+  sb.write('specs/000001-a/tasks.md', '- [x] T001 a\n- [ ] T007 b\n');
+  assert.deepEqual(existing(), { total: 2, done: 1, nextId: 'T008' });
+});
+
+test('the shared pointer is refused when several features are open', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  seedFeature(sb, '000002-b');
+  sb.write('.specify/feature.json', '{"feature_directory":"specs/000001-a"}');
+  sb.write('specs/000001-a/spec.md', openSpec());
+  assert.equal(sb.cli('setup-tasks').status, 0, 'a single open feature is unambiguous');
+  sb.write('specs/000002-b/spec.md', openSpec());
+  for (const args of [['setup-plan'], ['setup-tasks'], ['check-prereqs', '--paths-only']]) {
+    const res = sb.cli(...args);
+    assert.equal(res.status, 1, args.join(' '));
+    assert.match(res.stderr, /000001-a, 000002-b/);
+  }
+  assert.equal(sb.cli('setup-tasks', '--feature', '000002-b').status, 0);
+  assert.equal(JSON.parse(sb.cli('setup-tasks', '--json').stdout).ACTIVE_FEATURE_DIRECTORY, 'specs/000002-b', 'the pinned local pointer still works');
 });
 
 test('commands refuse a stored pointer to a closed feature unless it is named', (t) => {

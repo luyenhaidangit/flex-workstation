@@ -47,15 +47,27 @@ const RESTART = [
   /^systemctl\s+restart\s+\S+$/,
 ];
 
-function respond(decision, reason) {
-  process.stdout.write(JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      permissionDecision: decision,
-      permissionDecisionReason: `prod-ssh-guard: ${reason}`,
-    },
-  }));
-  process.exit(0);
+// Returns null when the command does not connect to a flex-prod-* alias.
+function classify(command) {
+  if (!TARGET.test(command)) return null;
+  const result = (decision, reason) => ({ decision, reason });
+
+  const match = LOCAL.exec(command);
+  if (!match) {
+    return result('deny', 'dùng đúng dạng `ssh [-o opt] flex-prod-<alias> \'<lệnh>\'`.');
+  }
+
+  let remote = match[2];
+  const quoted = /^(['"])(.*)\1$/s.exec(remote);
+  if (quoted) remote = quoted[2];
+  remote = remote.trim();
+
+  if (CHAINING.test(remote)) return result('ask', 'lệnh remote chứa ký tự nối/redirect, cần người dùng xác nhận.');
+  if (DENY.some((re) => re.test(remote))) return result('deny', `lệnh bị chặn trên server: ${remote}`);
+  if (SENSITIVE.test(remote)) return result('ask', 'lệnh có thể đọc secret, cần người dùng xác nhận.');
+  if (RESTART.some((re) => re.test(remote))) return result('ask', `restart service trên server: ${remote}`);
+  if (ALLOW.some((re) => re.test(remote))) return result('allow', `lệnh chẩn đoán read-only: ${remote}`);
+  return result('ask', `lệnh chưa nằm trong allowlist read-only: ${remote}`);
 }
 
 function main() {
@@ -66,25 +78,17 @@ function main() {
     process.exit(0);
   }
 
-  const command = (payload.tool_input && payload.tool_input.command) || '';
-  if (!TARGET.test(command)) process.exit(0);
-
-  const match = LOCAL.exec(command);
-  if (!match) {
-    respond('deny', 'dùng đúng dạng `ssh [-o opt] flex-prod-<alias> \'<lệnh>\'`.');
-  }
-
-  let remote = match[2];
-  const quoted = /^(['"])(.*)\1$/s.exec(remote);
-  if (quoted) remote = quoted[2];
-  remote = remote.trim();
-
-  if (CHAINING.test(remote)) respond('ask', 'lệnh remote chứa ký tự nối/redirect, cần người dùng xác nhận.');
-  if (DENY.some((re) => re.test(remote))) respond('deny', `lệnh bị chặn trên server: ${remote}`);
-  if (SENSITIVE.test(remote)) respond('ask', 'lệnh có thể đọc secret, cần người dùng xác nhận.');
-  if (RESTART.some((re) => re.test(remote))) respond('ask', `restart service trên server: ${remote}`);
-  if (ALLOW.some((re) => re.test(remote))) respond('allow', `lệnh chẩn đoán read-only: ${remote}`);
-  respond('ask', `lệnh chưa nằm trong allowlist read-only: ${remote}`);
+  const verdict = classify((payload.tool_input && payload.tool_input.command) || '');
+  if (!verdict) process.exit(0);
+  process.stdout.write(JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: verdict.decision,
+      permissionDecisionReason: `prod-ssh-guard: ${verdict.reason}`,
+    },
+  }));
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { classify };

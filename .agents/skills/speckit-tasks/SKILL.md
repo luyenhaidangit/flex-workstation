@@ -31,7 +31,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 ## Outline
 
-1. **Setup**: Run `node scripts/speckit-cli.js setup-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `TASKS_TEMPLATE`, `AVAILABLE_DOCS`, and `PLAN_READINESS`. If the command exits non-zero, stop, show its errors and name the command that fixes them. Show every entry of `WARNINGS` to the user before generating tasks.
+1. **Setup**: Run `node scripts/speckit-cli.js setup-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `TASKS_TEMPLATE`, `AVAILABLE_DOCS`, `EXISTING_TASKS`, and `PLAN_READINESS`. If the command exits non-zero, stop, show its errors and name the command that fixes them. Show every entry of `WARNINGS` to the user before generating tasks.
 
 2. **Load design documents & rules**:
    - Read `.agents/skills/speckit-tasks/references/task-generation-rules.md` for atomic task sizing, Foundational scope boundaries, `[P]` file-conflict handling, Data/Migration safety, Contract rules, and multi-clause requirement coverage.
@@ -47,6 +47,8 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
      - **STOP** and ask: "Plan chưa đủ sẵn sàng cho `/speckit-tasks` (còn N item chưa tick). Bạn muốn tiếp tục sinh tasks hay quay lại `/speckit-plan`? (tiếp tục/quay lại)"
      - Wait for user response before continuing; halt if user chooses to go back.
    - **If `PLAN_READINESS.incomplete == 0`**: proceed to step 4 automatically.
+
+3a. **Update mode**: If `EXISTING_TASKS` is not null, `tasks.md` already holds progress. Do not regenerate it: read it and apply "Updating an existing tasks.md" in `task-generation-rules.md`, changing only what the current plan and spec require. Steps 4 and 5 then apply to the added or changed tasks only. Regenerate from scratch only when the user explicitly asks, after telling them how many done tasks (`EXISTING_TASKS.done`) lose their record.
 
 4. **Execute task generation workflow**:
    - Load plan.md and extract tech stack, libraries, project structure
@@ -73,12 +75,12 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
    - All tasks must follow the strict checklist format (see Task Generation Rules below)
    - Clear file paths for each task
    - Dependencies section showing story completion order and parallel opportunities
-   - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage tasks` to verify zero leftover template tokens, unique sequential `T###` IDs, and zero `[P]` same-file conflicts before reporting completion.
+   - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage tasks --stamp` (`--stamp` records the plan fingerprint, so later commands warn when `plan.md` changes) to verify zero leftover template tokens, real `Validation Commands`, unique sequential `T###` IDs, and zero `[P]` same-file conflicts before reporting completion.
 
 ## Completion Report
 
 Output path to generated tasks.md and summary:
-- Total task count
+- Total task count; in update mode, also the IDs added, changed and removed, and the done count before and after
 - Task count per user story
 - Parallel opportunities identified
 - Independent test criteria for each story

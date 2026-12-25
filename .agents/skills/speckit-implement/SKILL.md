@@ -31,9 +31,9 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 ## Outline
 
-1. Run `node scripts/speckit-cli.js check-prereqs --stage implement --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `AVAILABLE_DOCS`, `CHECKLISTS`, and `HOOKS`. Dispatch `HOOKS.before` if non-empty. All paths must be absolute. If the command exits non-zero, stop before editing anything, show its errors and name the command that fixes them. Show every entry of `WARNINGS` to the user.
+1. Run `node scripts/speckit-cli.js check-prereqs --stage implement --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse `FEATURE_DIR`, `AVAILABLE_DOCS`, `CHECKLISTS`, and `HOOKS`. Dispatch `HOOKS.before` if non-empty. All paths must be absolute. If the command exits non-zero, stop before editing anything, show its errors and name the command that fixes them. Show every entry of `WARNINGS` to the user. If one says `plan.md` changed after tasks were generated, stop and recommend `/speckit-tasks`; continue only when the user confirms the tasks still hold.
 
-1a. **Generate missing tasks (Compact only)**: If `TASKS_MISSING` is `true`, run `node scripts/speckit-cli.js setup-tasks --feature "<FEATURE_DIR>" --json`, then follow steps 2–5 of `.agents/skills/speckit-tasks/SKILL.md`, including its plan-readiness stop and `validate --stage tasks`. Stop on validation errors. Report the task count and IDs, then rerun step 1 and continue without a separate user command.
+1a. **Generate missing tasks (Compact only)**: If `TASKS_MISSING` is `true`, run `node scripts/speckit-cli.js setup-tasks --feature "<FEATURE_DIR>" --json`, then follow steps 2–5 of `.agents/skills/speckit-tasks/SKILL.md`, including its plan-readiness stop and `validate --stage tasks --stamp`. Stop on validation errors. Report the task count and IDs, then rerun step 1 and continue without a separate user command.
 
 2. **Check checklists status** (using `CHECKLISTS` returned by `speckit-cli.js`, or scanning `FEATURE_DIR/checklists/` if present):
    - For each checklist, inspect `total`, `completed`, `incomplete`, `uninspectedCount` (`[Status: Chưa kiểm]`), and `status`:
@@ -75,7 +75,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 **Task filter**: If `$ARGUMENTS` names a user story, phase or task IDs (`US1`, `Phase 3`, `T010-T020`), execute only those plus their unfinished prerequisites, then report what remains. For a `tasks.md` with more than ~40 open tasks and no filter, recommend running one user story at a time before starting.
 
-**Operational tasks (`[OPS]`)**: Finish every non-`[OPS]` task that is not waiting for one first. Run an `[OPS]` task only when the user has authorized that action in this session; otherwise leave it `[ ]`. Waive a task only on the user's explicit decision, using `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`.
+**Operational tasks (`[OPS]`)**: Finish every non-`[OPS]` task that is not waiting for one first. Run an `[OPS]` task only when the user has authorized that action in this session; otherwise leave it `[ ]`. When it is done, mark it `[X]` and append `[Bằng chứng: <kết quả>, <YYYY-MM-DD>]` on the same line, without secrets. Waive a task only on the user's explicit decision, using `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`.
 
 5. Parse tasks.md structure and extract:
    - **Task phases**: Setup, Tests, Core, Integration, Polish
@@ -109,7 +109,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
    - Verify all required tasks are completed
    - Check that implemented features match the original specification
    - Run the `Validation Commands` of `tasks.md` and report each command with its result. Leave commands that need a server or credential to their `[OPS]` task
-   - Confirm the implementation follows the technical plan
+   - Confirm the implementation follows the technical plan. If you had to edit `plan.md` and the tasks still match it, rerun `validate --stage tasks --stamp`
    - Check the changed files against the `Verification` checklist of every selected
      specialist skill. Fix violations now, within task scope, and rerun the affected
      commands; do not leave them for `/speckit-converge`. Record any approved exception
@@ -127,9 +127,9 @@ Note: This command assumes a complete task breakdown exists in tasks.md (step 1a
 
 Report final status with summary of completed work, tasks completed vs remaining, and any blockers encountered.
 
-Suggested next step: `/speckit-converge` to check for remaining gaps between the implementation and the spec/plan.
+Suggested next step: when no code task is open and `spec.md` §20 reads `CẦN CẬP NHẬT`, `/speckit-docbiz` first, so one `/speckit-converge` can both review and close. Otherwise `/speckit-converge` to check for remaining gaps between the implementation and the spec/plan.
 
-**HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-converge` or any other command. Report completion and wait for the user to explicitly invoke the next step.
+**HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-docbiz`, `/speckit-converge` or any other command. Report completion and wait for the user to explicitly invoke the next step.
 
 ## Done When
 

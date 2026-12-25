@@ -5,9 +5,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
+const prodSshGuard = require(path.join(REPO_ROOT, '.claude', 'hooks', 'prod-ssh-guard.js'));
 const secretGuard = require(path.join(REPO_ROOT, '.claude', 'hooks', 'secret-guard.js'));
 const validateSkills = require(path.join(REPO_ROOT, 'scripts', 'validate-skills.js'));
 
@@ -17,19 +18,6 @@ function runHook(relPath, payload) {
     input: JSON.stringify(payload),
     encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT },
-  });
-}
-
-function runHookAsync(relPath, payload) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(REPO_ROOT, relPath)], {
-      env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT },
-    });
-    let stdout = '';
-    child.stdout.on('data', (chunk) => (stdout += chunk));
-    child.on('error', reject);
-    child.on('close', (status) => resolve({ status, stdout }));
-    child.stdin.end(JSON.stringify(payload));
   });
 }
 
@@ -104,7 +92,7 @@ test('secret-guard CLI exits 2 on Write with secret and 0 on clean Write', () =>
 // ---------------------------------------------------------------------------
 // 2. prod-ssh-guard.js
 // ---------------------------------------------------------------------------
-test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and destructive commands', async () => {
+test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and destructive commands', () => {
   const nonProd = runHook('.claude/hooks/prod-ssh-guard.js', {
     tool_name: 'Bash',
     tool_input: { command: 'git status' },
@@ -137,20 +125,16 @@ test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and dest
     ["ssh flex-prod-app 'curl -m 8 http://evil.example.com/'", 'ask'],
   ];
 
-  const checkCase = async ([command, expectedDecision]) => {
-    const res = await runHookAsync('.claude/hooks/prod-ssh-guard.js', {
-      tool_name: 'Bash',
-      tool_input: { command },
-    });
-    assert.equal(res.status, 0, `Hook should exit 0 with JSON decision for: ${command}`);
-    const out = JSON.parse(res.stdout);
-    assert.equal(out.hookSpecificOutput.permissionDecision, expectedDecision, `Command: ${command}`);
-  };
-  // One worker per core: every case still runs in its own hook process.
-  const queue = [...cases];
-  await Promise.all(os.cpus().map(async () => {
-    while (queue.length > 0) await checkCase(queue.shift());
-  }));
+  for (const [command, expectedDecision] of cases) {
+    assert.equal(prodSshGuard.classify(command)?.decision, expectedDecision, `Command: ${command}`);
+  }
+
+  // The hook process must turn each kind of verdict into the JSON Claude Code expects.
+  for (const [command, expectedDecision] of [cases[0], cases[1], cases[3]]) {
+    const res = runHook('.claude/hooks/prod-ssh-guard.js', { tool_name: 'Bash', tool_input: { command } });
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(JSON.parse(res.stdout).hookSpecificOutput.permissionDecision, expectedDecision, `Command: ${command}`);
+  }
 });
 
 // ---------------------------------------------------------------------------

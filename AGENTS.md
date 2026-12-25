@@ -78,7 +78,8 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 - Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`.
 - Chỉ `speckit-specify` bật model-invocation; 10 skill `speckit-*` còn lại đặt `disable-model-invocation: true` để giữ gate người dùng chủ động gọi. Không tạo workflow tự chạy toàn bộ vòng đời.
 - Thứ tự chuẩn `Full`: `specify` → (`clarify`) → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. `Compact` bỏ lệnh `tasks` riêng: `specify` → `plan` → `implement` → `converge`.
-- `specify`/`clarify` tự đánh giá tác động tài liệu (§20). Nếu là `CẦN CẬP NHẬT`: sau khi code xong chạy `docbiz` để viết tài liệu rồi `converge` lại để đóng. Bảng chi tiết từng bước xem `core/speckit/workflow.md`.
+- `specify`/`clarify` tự đánh giá tác động tài liệu (§20). Nếu là `CẦN CẬP NHẬT`: sau khi code xong chạy `docbiz` để viết tài liệu, rồi `converge` để kiểm tra và đóng trong một lượt. Bảng chi tiết từng bước xem `core/speckit/workflow.md`.
+- Việc thuộc Spec Track dùng Speckit thay cho `superpowers:brainstorming`, `superpowers:writing-plans` và `superpowers:executing-plans`, vì hai luồng sinh spec/plan trùng nhau.
 - Mọi bảng báo cáo và câu hỏi tương tác của lệnh Speckit đều xuất tiếng Việt có dấu.
 
 ### Gate bắt buộc giữa các bước
