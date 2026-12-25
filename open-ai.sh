@@ -46,8 +46,13 @@ launch_tool() {
     claude)
       ensure_installed claude
       echo ">> Workspace: $WORKSTATION_ROOT"
-      echo ">> CẢNH BÁO: đang mở 'claude' ở mode FULL QUYỀN (bỏ qua mọi prompt xác nhận)."
-      exec claude --dangerously-skip-permissions "$@"
+      if [ "$(id -u)" -eq 0 ]; then
+        echo ">> LƯU Ý: đang chạy bằng root nên dùng '--permission-mode auto' (Claude cấm --dangerously-skip-permissions với root)."
+        exec claude --permission-mode auto "$@"
+      else
+        echo ">> CẢNH BÁO: đang mở 'claude' ở mode FULL QUYỀN (bỏ qua mọi prompt xác nhận)."
+        exec claude --dangerously-skip-permissions "$@"
+      fi
       ;;
     *)
       echo "!! Công cụ không hợp lệ: '$tool' (chỉ nhận codex, agy, claude)." >&2
