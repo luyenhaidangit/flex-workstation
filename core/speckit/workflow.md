@@ -40,6 +40,8 @@ flowchart TD
         implement["$speckit-implement\nThực thi tasks (Trạng thái: Đang triển khai)"]
         converge["$speckit-converge\nGap code ↔ spec/plan/tasks\n+ Specialist Review"]
         gap_check{Còn gap hoặc\nvi phạm specialist skill?}
+        fix_gate{Gọi với fix và\nmọi gap đều nhỏ?}
+        fix["Sửa một lượt, chạy test, dò lại"]
         blocked_gate{Còn task OPS\nhoặc tài liệu chưa viết?}
         unblock["Người dùng chạy task [OPS]\nhoặc $speckit-docbiz"]
         closeout["Closeout trong speckit-converge\n1. validate --pre-close\n2. Spec Reconciliation\n3. Chốt Trạng thái: Hoàn thành"]
@@ -62,7 +64,9 @@ flowchart TD
     docs_gate -->|Có| docbiz --> converge
     docs_gate -->|Không| converge
     converge --> gap_check
-    gap_check -->|Có — append tasks.md| implement
+    gap_check -->|Có — append tasks.md| fix_gate
+    fix_gate -->|Không, hoặc sửa xong vẫn còn gap| implement
+    fix_gate -->|Có| fix -->|Sạch| blocked_gate
     gap_check -->|Không — 0 gap| blocked_gate
     blocked_gate -->|Có| unblock --> converge
     blocked_gate -->|Không| closeout --> done
@@ -82,7 +86,7 @@ flowchart TD
 | 6 | `$speckit-taskstoissues` / `/speckit-taskstoissues` | **Optional** | — | GitHub Issues từ `tasks.md` |
 | 7 | `$speckit-analyze` / `/speckit-analyze` | **Optional** | — | Báo cáo cross-artifact read-only (ưu tiên subagent độc lập) |
 | 8 | `$speckit-implement` / `/speckit-implement` | Core | Lọc tùy chọn: `US1`, `Phase 3` | Code, mark tasks `[X]`, `Đang triển khai` hoặc `Chờ vận hành` |
-| 9 | `$speckit-converge` / `/speckit-converge` | Core · Convergence & Closeout | — | Còn gap/vi phạm → append `tasks.md`; còn `[OPS]` hoặc tài liệu chờ viết → `blocked`; sạch → Spec Reconciliation + `Trạng thái: Hoàn thành` |
+| 9 | `$speckit-converge` / `/speckit-converge` | Core · Convergence & Closeout | Tùy chọn: `fix` | Còn gap/vi phạm → append `tasks.md`; còn `[OPS]` hoặc tài liệu chờ viết → `blocked`; sạch → Spec Reconciliation + `Trạng thái: Hoàn thành` |
 
 ## Ghi chú vận hành quan trọng
 
@@ -99,8 +103,12 @@ Các lệnh kiểm tra tĩnh tự động (thay thế việc LLM đếm checkbox
 ```bash
 node scripts/speckit-cli.js validate --feature <id> --stage specify|plan|tasks|implement|converge [--stamp|--pre-close|--verify-closed]
 node scripts/speckit-cli.js status [--all]                 # tiến độ và lệnh kế tiếp của từng feature
+node scripts/speckit-cli.js archive --feature <id> --reason "<lý do>"  # lưu trữ feature đã ngừng, chỉ khi người dùng quyết định
 node scripts/speckit-cli.js status --ops [--feature <id>]  # task [OPS] chưa chạy: đang chờ task nào, mở khóa task nào
 ```
+
+- Cờ lạ, cờ thiếu giá trị, `--mode` hoặc `--stage` sai thì CLI dừng với exit 1 trước khi ghi file.
+- `status` gợi ý lệnh kế tiếp theo kết quả kiểm tra nội dung: plan lỗi thì `/speckit-plan` (sau khi spec hết câu hỏi mở, §20 đã đánh giá và checklist đạt), tasks lỗi thì `/speckit-tasks`. Lệnh cũng hiện ngày đổi cuối và đánh dấu `bị bỏ quên` khi feature đang mở không đổi quá 14 ngày. Bản clone nông không đủ lịch sử nên ghi `chưa xác định`.
 
 Khi không truyền `--feature`, lệnh Speckit dừng nếu con trỏ đã lưu trỏ tới feature đã đóng, hoặc khi máy chỉ có con trỏ chung `.specify/feature.json` mà đang mở từ 2 feature (máy hoặc phiên cloud mới), và trả `RESOLUTION_SOURCE` để agent báo feature đang chọn ngay đầu phiên.
 
@@ -110,7 +118,8 @@ Khi không truyền `--feature`, lệnh Speckit dừng nếu con trỏ đã lưu
 
 ### Documentation Impact Gate (`speckit-docbiz`) & Repo Scope Gate (`repos.md`)
 - `speckit-specify` và `speckit-clarify` đánh giá và điền `spec.md` §20 (`CẦN CẬP NHẬT` / `KHÔNG CẦN CẬP NHẬT`); tài liệu chỉ được viết bằng `speckit-docbiz` sau khi code xong và trước `speckit-converge` (để converge kiểm tra và đóng trong một lượt), lúc đó ghi `CÓ CẬP NHẬT`. Tiêu chí đánh giá dùng chung: `.agents/skills/speckit-docbiz/references/impact-criteria.md`. `setup-plan` chặn nếu §20 còn `CHƯA ĐÁNH GIÁ` hoặc `CẦN ĐÁNH GIÁ LẠI`, còn `[CẦN LÀM RÕ: ...]`, hoặc `checklists/requirements.md` còn mục mở. Lần lập plan đầu còn phải pass `validate --stage specify` (đủ §1–§20, có checklist, không còn placeholder); lập lại plan cho spec cũ thì các lỗi đó chỉ là cảnh báo.
-- `setup-tasks` và `check-prereqs --stage implement` cũng chạy `validate` và dừng khi có lỗi (gate §20 cũ, còn placeholder của template...). Spec cũ chưa có §20 chỉ bị cảnh báo. `validate --stage plan --stamp` ghi dấu vân tay §3/§5/§7/§8/§9/§15 vào cuối `plan.md`; nếu các mục này đổi sau đó, các lệnh sau sẽ cảnh báo trong `WARNINGS`.
+- `validate --stage specify` cũng fail khi `checklists/requirements.md` còn mục mở, cùng điều kiện với `setup-plan`. Spec còn câu hỏi mở thì kết quả này là đúng, chạy `/speckit-clarify`.
+- `setup-tasks`, `check-prereqs --stage implement` và `--stage converge` cũng chạy `validate` và dừng khi có lỗi (gate §20 cũ, còn placeholder của template...). Spec cũ chưa có §20 chỉ bị cảnh báo. `validate --stage plan --stamp` ghi dấu vân tay §3/§5/§7/§8/§9/§15 vào cuối `plan.md`; nếu các mục này đổi sau đó, các lệnh sau sẽ cảnh báo trong `WARNINGS`.
 - Khi `/speckit-specify` (chế độ cập nhật) hoặc `/speckit-clarify` sửa `§3`, `§5`, `§7`, `§8`, `§9`, `§15`, agent đánh giá lại §20 ngay trong lần sửa đó.
 - `/speckit-clarify` ưu tiên gom câu hỏi độc lập vào interactive picker, tối đa 4 câu mỗi lượt và 5 câu mỗi phiên (khi runtime hỗ trợ) và ghi `spec.md` theo batch; chỉ hỏi tuần tự 1 câu/lượt khi câu sau phụ thuộc câu trước hoặc runtime không có picker.
 - Ngay đầu `/speckit-plan`, nếu feature chạm bất kỳ sub-repo nào trong `workstation.json` mà chưa có `specs/<id>/repos.md`, agent bắt buộc chạy `flex-repo-scope` để khởi tạo `repos.md` (`Edit`/`Read`/`Skip`).
@@ -134,15 +143,16 @@ Khi `tasks.md` đã có tiến độ mà yêu cầu hoặc thiết kế đổi, 
 - **Phải chạy test**: khi 0 gap, chạy `Validation Commands` của `tasks.md`; fail thì thành finding, không đóng. `validate --stage tasks` báo lỗi khi thiếu mục này hoặc còn `[command thật]`.
 - **Không dò lại khi không đổi**: `converge-state --save` ghi dấu vân tay ý định và code (các repo `Edit` cùng file workstation được nêu tên trong `plan.md`/`tasks.md`; nếu không có repo `Edit` thì toàn bộ workstation trừ `specs/`, `docs/`; tick task, `[Miễn: ...]` và `[Bằng chứng: ...]` không tính là thay đổi) vào `specs/<id>/converge-state.json` (gitignore). Lần sau `UNCHANGED` thì chỉ kiểm tra điều kiện đóng. Plan nhắc repo con mà thiếu `repos.md` thì luôn dò lại.
 - **Khi còn gap hoặc vi phạm chuẩn kỹ thuật (`tasks_appended`)**: chỉ append `## Phase N: Convergence` vào cuối `tasks.md`, giữ `Trạng thái: Đang triển khai` để quay lại `/speckit-implement`.
+- **Sửa gap nhỏ trong cùng lượt (`/speckit-converge fix`)**: chỉ khi có tối đa 3 gap, không gap nào CRITICAL, và việc sửa không đổi spec, plan, dữ liệu, contract, phân quyền hay cần thao tác vận hành. Sửa một lượt, chạy test, dò lại rồi mới đóng; không commit, push hay chạy `[OPS]`. Còn gap thì dừng ở `tasks_appended`.
 - **Specialist review** chạy cùng lượt với dò gap (route qua `flex-using-agent-skills`), lỗi Blocker/High vào chung `tasks.md`.
 - **Khi 0 gap nhưng chưa đóng được (`blocked`)**: còn task `[OPS]` mở hoặc §20 còn `CẦN CẬP NHẬT`; không ghi gì, báo việc người dùng cần làm.
 - **Khi đóng (`converged`)**:
   1. `validate --stage converge --pre-close` (task, checklist, độ phủ ID, tài liệu) trước khi sửa `spec.md`.
   2. **Spec Reconciliation**: đối chiếu hành vi thực tế, ghi `**Ngày reconcile cuối**` và `**Trạng thái**: Hoàn thành`.
-  3. `validate --stage converge --verify-closed` để xác nhận (bắt buộc có `; kiểm thử: pass` ở dòng reconcile); fail thì trả lại trạng thái cũ.
+  3. `validate --stage converge --verify-closed` để xác nhận (bắt buộc có `; kiểm thử: pass` ở dòng reconcile); fail thì trả lại trạng thái cũ. Kết quả liệt kê repo trong phạm vi còn thay đổi chưa commit (`UNCOMMITTED`), không tự commit.
 
 ### Chế độ Compact
-- `setup-specify`, `setup-plan`, `setup-tasks` dùng template `*-compact.md`; `validate` cảnh báo khi `spec.md`/`tasks.md` vượt ~10.000 ký tự, `plan.md` vượt ~14.000.
+- `setup-specify`, `setup-plan`, `setup-tasks` dùng template `*-compact.md`; `validate` cảnh báo khi `spec.md`/`tasks.md` vượt ~10.000 ký tự, `plan.md` vượt ~14.000. Lệnh tạo artifact phải rút gọn trước khi báo xong; vẫn vượt vì nội dung cần thiết thì ghi `<!-- Vượt ngưỡng: <lý do> -->` trong file và nêu đề xuất.
 - Không cần gọi `speckit-tasks`: `check-prereqs --stage implement` trả `TASKS_MISSING` và `speckit-implement` tự sinh, kiểm tra `tasks.md` rồi code.
 
 ### Task vận hành, task được miễn và độ phủ yêu cầu

@@ -10,198 +10,81 @@ user-invocable: true
 disable-model-invocation: true
 ---
 
-
 ## User Input
 
 ```text
 $ARGUMENTS
 ```
 
-## Active Feature Reporting
+Consider this input before proceeding (if not empty).
 
-In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
+## Shared Protocol
 
-Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
-
-You **MUST** consider the user input before proceeding (if not empty).
-
-## Extension Hooks Protocol
-
-The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (before Step 2) and `HOOKS.after` (before the Completion Report).
+- Right after setup, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`). Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` as the first line of the Completion Report.
+- Setup returns `HOOKS`. Skip empty lists silently; otherwise follow `core/speckit/extension-hooks.md`: `HOOKS.before` before Step 2, `HOOKS.after` after reporting.
 
 ## Goal
 
-Identify inconsistencies, duplications, ambiguities, and underspecified items across the three core artifacts (`spec.md`, `plan.md`, `tasks.md`) before implementation. This command MUST run only after `tasks.md` is complete; a `Compact` spec needs an explicit `/speckit-tasks` first.
+Find inconsistencies, duplications, ambiguities and gaps across `spec.md`, `plan.md` and `tasks.md` before implementation. Run it only after `tasks.md` is complete; a `Compact` spec needs an explicit `/speckit-tasks` first.
 
-## Operating Constraints
+**STRICTLY READ-ONLY**: do **not** modify any file. Remediation needs explicit user approval and a separate command.
 
-**STRICTLY READ-ONLY**: Do **not** modify any files. Output a structured analysis report. Offer an optional remediation plan (user must explicitly approve before any follow-up editing commands would be invoked manually).
-
-**Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is **non-negotiable** within this analysis scope. Constitution conflicts are automatically CRITICAL and require adjustment of the spec, plan, or tasks—not dilution, reinterpretation, or silent ignoring of the principle. If a principle itself needs to change, that must occur in a separate, explicit constitution update outside `/speckit-analyze`.
+**Constitution Authority**: `.specify/memory/constitution.md` is **non-negotiable** here. A conflict is always CRITICAL and is fixed in the spec, plan or tasks, never by diluting or reinterpreting the principle. Changing a principle is a separate, explicit constitution update.
 
 ## Execution Steps
 
-### 1. Initialize Analysis Context
+### 1. Initialize
 
-Run `node scripts/speckit-cli.js check-prereqs --stage analyze --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`), then run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage tasks --json` from repo root. Parse JSON for `FEATURE_DIR`, `FEATURE_SPEC`, `IMPL_PLAN`, `TASKS`, `AVAILABLE_DOCS`, `HOOKS`, and deterministic validation issues. Dispatch `HOOKS.before` if non-empty.
+Run `node scripts/speckit-cli.js check-prereqs --stage analyze --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature), then `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage tasks --json`, from repo root. Include the deterministic errors and warnings in the findings. If a required file is missing, abort and name the command that creates it.
 
-Abort with an error message if any required file is missing (instruct the user to run the missing prerequisite command). When `speckit-plan` or `speckit-tasks` ran earlier in the same conversation, prefer delegating the semantic detection pass (Step 4) to a fresh read-only subagent (Claude Code: `general-purpose`; Antigravity: `research`; tell it to edit nothing) to avoid author confirmation bias. Without subagents, say the pass is a self-review.
+When `speckit-plan` or `speckit-tasks` ran earlier in the same conversation, prefer delegating Step 3 to a fresh read-only subagent (Claude Code: `general-purpose`; Antigravity: `research`; tell it to edit nothing) to avoid author confirmation bias. Without subagents, say the pass is a self-review.
 
-### 2. Load Artifacts (Progressive Disclosure)
+### 2. Build the Inventory
 
-Load only the minimal necessary context from each artifact:
+Load only what is needed and keep the inventory internal:
 
-**From spec.md:**
+- **Requirements**: one key per `MVP`, `MT`, `FR`, `BR`, `SEC`, `NFR` and buildable `SC`, using the explicit ID. Exclude post-launch metrics and business KPIs. `MT` must trace to FR/SC/validation but needs no direct task. Each `MVP` must trace to at least one FR and one task: this is the scope-creep guard.
+- **Stories**: user actions with their acceptance criteria.
+- **Task coverage**: each task mapped to requirements or stories by ID or key phrase.
+- **Constitution**: principle names and MUST/SHOULD statements.
 
-- Overview/Context
-- Objectives (MT-###)
-- Functional Requirements
-- Business Rules (BR-###)
-- Security Requirements (SEC-###)
-- Non-Functional Requirements (NFR-###)
-- Success Criteria (measurable outcomes — e.g., performance, security, availability, user success, business impact)
-- User Stories
-- Edge Cases (if present)
+### 3. Detection Passes
 
-**From plan.md:**
+Limit to 50 findings; summarize the overflow. Cite specific locations and never invent missing content.
 
-- Architecture/stack choices
-- Data Model references
-- Phases
-- Technical constraints
+- **Duplication**: near-duplicate requirements; mark the weaker phrasing for consolidation.
+- **Ambiguity**: vague adjectives (fast, scalable, secure, intuitive, robust) without a measure; unresolved placeholders (TODO, TKTK, ???, `<placeholder>`).
+- **Underspecification**: requirements without an object or measurable outcome; stories without matching acceptance criteria; tasks naming files or components absent from spec/plan.
+- **Constitution**: conflicts with a MUST; missing mandated sections or gates.
+- **Coverage**: requirements, `BR`/`SEC`/`NFR` obligations, `MVP` items or buildable `SC` without a task; tasks without a requirement or story.
+- **Inconsistency**: terminology drift; entities in only one of spec and plan; task order contradicting dependencies; conflicting requirements.
 
-**From tasks.md:**
+### 4. Severity
 
-- Task IDs
-- Descriptions
-- Phase grouping
-- Parallel markers [P]
-- Referenced file paths
+- **CRITICAL**: violates a constitution MUST, a core artifact is missing, or an uncovered requirement blocks baseline functionality
+- **HIGH**: duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion
+- **MEDIUM**: terminology drift, missing non-functional coverage, underspecified edge case
+- **LOW**: wording, minor redundancy
 
-**From constitution:**
+### 5. Report
 
-- Load `.specify/memory/constitution.md` for principle validation
-
-### 3. Build Semantic Models
-
-Create internal representations (do not include raw artifacts in output):
-
-- **Requirements inventory**: Record a stable key for every MVP Scope item (MVP-###), Objective (MT-###), Functional Requirement (FR-###), Business Rule (BR-###), Security Requirement (SEC-###), Non-Functional Requirement (NFR-###), and buildable Success Criterion (SC-###). Use the explicit identifier as the primary key when present, and optionally derive an imperative-phrase slug for readability (e.g., "User can upload file" → `user-can-upload-file`). Include MT-### to verify traceability to FR-/SC-/validation, but do not require a direct task for a pure business KPI. Include only SC-### items that require buildable work (e.g., load-testing infrastructure, security audit tooling), and exclude post-launch outcome metrics and business KPIs (e.g., "Reduce support tickets by 50%"). Include MVP-### to verify each MVP scope item traces to at least one FR and task — this is the scope-creep guard the spec's "Phạm vi MVP" section exists for.
-- **User story/action inventory**: Discrete user actions with acceptance criteria
-- **Task coverage mapping**: Map each task to one or more requirements or stories (inference by keyword / explicit reference patterns like IDs or key phrases)
-- **Constitution rule set**: Extract principle names and MUST/SHOULD normative statements
-
-### 4. Detection Passes (Token-Efficient Analysis)
-
-Focus on high-signal findings. Limit to 50 findings total; aggregate remainder in overflow summary.
-
-#### A. Duplication Detection
-
-- Identify near-duplicate requirements
-- Mark lower-quality phrasing for consolidation
-
-#### B. Ambiguity Detection
-
-- Flag vague adjectives (fast, scalable, secure, intuitive, robust) lacking measurable criteria
-- Flag unresolved placeholders (TODO, TKTK, ???, `<placeholder>`, etc.)
-
-#### C. Underspecification
-
-- Requirements with verbs but missing object or measurable outcome
-- User stories missing acceptance criteria alignment
-- Tasks referencing files or components not defined in spec/plan
-
-#### D. Constitution Alignment
-
-- Any requirement or plan element conflicting with a MUST principle
-- Missing mandated sections or quality gates from constitution
-
-#### E. Coverage Gaps
-
-- Requirements with zero associated tasks
-- BR-/SEC-/NFR-### obligations with zero associated implementation, test, or validation task
-- MVP-### scope items with zero associated FR or task (scope-creep / unimplemented-MVP guard)
-- Tasks with no mapped requirement/story
-- Success Criteria requiring buildable work (performance, security, availability) not reflected in tasks
-
-#### F. Inconsistency
-
-- Terminology drift (same concept named differently across files)
-- Data entities referenced in plan but absent in spec (or vice versa)
-- Task ordering contradictions (e.g., integration tasks before foundational setup tasks without dependency note)
-- Conflicting requirements (e.g., one requires Next.js while other specifies Vue)
-
-### 5. Severity Assignment
-
-Use this heuristic to prioritize findings:
-
-- **CRITICAL**: Violates constitution MUST, missing core spec artifact, or requirement with zero coverage that blocks baseline functionality
-- **HIGH**: Duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion
-- **MEDIUM**: Terminology drift, missing non-functional task coverage, underspecified edge case
-- **LOW**: Style/wording improvements, minor redundancy not affecting execution order
-
-### 6. Produce Compact Analysis Report
-
-Output a Markdown report (no file writes) with the following structure:
-
-## Specification Analysis Report
+Output Markdown, no file writes. IDs are stable and prefixed by category initial, so a rerun without changes gives the same IDs and counts.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
 | A1 | Duplication | HIGH | spec.md:L120-134 | Two similar requirements ... | Merge phrasing; keep clearer version |
 
-(Add one row per finding; generate stable IDs prefixed by category initial.)
+- **Coverage**: `Requirement Key | Has Task or Validation? | Task IDs | Notes`, for `MVP`/`MT`/`US`/`FR`/`BR`/`SEC`/`NFR`/`SC`.
+- **Constitution issues** and **unmapped tasks**, if any.
+- **Metrics**: total requirements, total tasks, coverage % (requirements with >=1 task), ambiguity, duplication and critical counts.
 
-**Coverage Summary Table:**
+With zero issues, still report the coverage statistics.
 
-| Requirement Key (`MVP`/`MT`/`US`/`FR`/`BR`/`SEC`/`NFR`/`SC`) | Has Task or Validation? | Task IDs | Notes |
-|-----------------|-----------|----------|-------|
+### 6. Next Actions
 
-**Constitution Alignment Issues:** (if any)
-
-**Unmapped Tasks:** (if any)
-
-**Metrics:**
-
-- Total Requirements
-- Total Tasks
-- Coverage % (requirements with >=1 task)
-- Ambiguity Count
-- Duplication Count
-- Critical Issues Count
-
-### 7. Provide Next Actions
-
-At end of report, output a concise Next Actions block:
-
-- If CRITICAL issues exist: Recommend resolving before `/speckit-implement`; list the specific fix commands to run first (e.g., `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`).
-- If only LOW/MEDIUM: User may proceed; provide improvement suggestions then explicitly state: "Next step: `/speckit-implement`".
-- If zero issues: Explicitly state: "All clear — next step: `/speckit-implement`".
-- Always end with one concrete command for the user to run next.
-
-### 8. Offer Remediation
-
-Ask the user: "Would you like me to suggest concrete remediation edits for the top N issues?" (Do NOT apply them automatically.)
-
-### 9. Post-Execution Hooks
-
-Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
-
-## Operating Principles
-
-### Context Efficiency
-
-- **Minimal high-signal tokens**: Focus on actionable findings, not exhaustive documentation
-- **Progressive disclosure**: Load artifacts incrementally; don't dump all content into analysis
-- **Token-efficient output**: Limit findings table to 50 rows; summarize overflow
-- **Deterministic results**: Rerunning without changes should produce consistent IDs and counts
-
-### Analysis Guidelines
-
-- **NEVER modify files** (this is read-only analysis)
-- **NEVER hallucinate missing sections** (if absent, report them accurately)
-- **Prioritize constitution violations** (these are always CRITICAL)
-- **Use examples over exhaustive rules** (cite specific instances, not generic patterns)
-- **Report zero issues gracefully** (emit success report with coverage statistics)
+- CRITICAL issues: recommend resolving them before `/speckit-implement` and name the commands to run (`/speckit-specify`, `/speckit-plan`, `/speckit-tasks`).
+- Only LOW/MEDIUM: list improvements, then "Next step: `/speckit-implement`".
+- None: "All clear — next step: `/speckit-implement`".
+- Always end with one concrete command, and ask whether the user wants concrete remediation edits for the top issues. Do NOT apply them.
 
 **HARD STOP**: This command is complete after all steps above (including extension hooks). Do NOT auto-invoke `/speckit-implement` or any other command — even if no CRITICAL issues were found. Report completion and wait for the user to explicitly invoke the next step.

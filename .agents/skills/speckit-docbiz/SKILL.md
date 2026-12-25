@@ -16,21 +16,17 @@ disable-model-invocation: true
 $ARGUMENTS
 ```
 
-## Active Feature Reporting
+Consider this input before proceeding (if not empty).
 
-In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
+## Shared Protocol
 
-Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
-
-You **MUST** consider the user input before proceeding (if not empty).
+Right after setup, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`). Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` as the first line of the Completion Report.
 
 ## Outline
 
 ### 1. Locate the current feature spec
 
-Run `node scripts/speckit-cli.js check-prereqs --paths-only --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) to resolve `FEATURE_DIR` across `--feature`, `SPECIFY_FEATURE_DIRECTORY`, `.specify/feature.local.json`, and `.specify/feature.json`. Load `<FEATURE_DIR>/spec.md`; if it does not exist, stop with: "spec.md not found in {FEATURE_DIR}. Run /speckit-specify first."
-
-Extract the feature number prefix and short display name from the directory name.
+Run `node scripts/speckit-cli.js check-prereqs --paths-only --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) to resolve `FEATURE_DIR`. Load `<FEATURE_DIR>/spec.md`; if it does not exist, stop with: "spec.md not found in {FEATURE_DIR}. Run /speckit-specify first."
 
 ### 1b. Pick the phase
 
@@ -39,11 +35,10 @@ Extract the feature number prefix and short display name from the directory name
 
 State the chosen phase in the report. Documents describe behavior that exists, which is why writing waits for the code.
 
-### 2. Run the Documentation Impact Assessment
+### 2. Assess documentation impact
 
-This assessment is mandatory even when no document will be changed. Read
-`.agents/skills/speckit-docbiz/references/impact-criteria.md` and classify the
-feature with it.
+Mandatory even when no document will change. Classify the feature with
+`.agents/skills/speckit-docbiz/references/impact-criteria.md`.
 
 ### 3. Find the right document before creating anything
 
@@ -70,7 +65,7 @@ evidence for every selected candidate.
 ### 4. Extract only the business content needed for the change
 
 Read `spec.md` and extract only the business-relevant elements below. Skip
-implementation details, technical constraints, and acceptance-criteria mechanics.
+implementation details and acceptance-criteria mechanics.
 
 | Spec section | What to extract |
 |---|---|
@@ -96,60 +91,8 @@ the whole document with a fresh feature narrative, duplicate an existing flow, o
 invent a new document just to match the current feature number. Add or adjust the
 spec trace link where appropriate.
 
-For `MODE = create`, generate one business narrative using this structure:
-
-- Explain the real-world business domain being simulated — not just the system behavior.
-- Use plain, concrete language. Prefer examples over abstractions.
-- For each business rule, state the real-world origin or rationale if available in spec, not just the rule.
-- Do NOT mention framework names, database types, API endpoints, or code-level terms.
-
-Use this document structure:
-
-```markdown
-# Nghiệp vụ MVP [NN] — [Feature name from spec]
-
-## Mục đích và phạm vi
-
-[2-4 sentences: business problem, what this MVP simulates, what it deliberately excludes, how it fits the FlexSim roadmap. Reference the spec file path.]
-
-## Bối cảnh nghiệp vụ
-
-[Explain the real-world business domain this MVP simulates — who the real actors are, what they do, how they interact. Use concrete terms. If applicable include a simple ASCII flow.]
-
-## Vai trò trong thị trường thực tế
-
-```text
-[ASCII flow showing actor chain, e.g.: Actor A → Actor B → Actor C]
-[Mark which segment is the scope of this MVP]
-```
-
-[Table: Vai trò | Trách nhiệm thực tế | Trong FlexSim MVP này]
-
-## Luồng nghiệp vụ đầu-cuối
-
-[Numbered list of steps in the full business flow. Mark which steps are IN SCOPE for this MVP and which steps are handled by other actors/MVPs.]
-
-## Đối tượng nghiệp vụ và đầu ra
-
-[Table: Đối tượng | Ý nghĩa trong MVP này]
-
-## Quy tắc nghiệp vụ
-
-[List of BR-* rules in plain language. For each rule, if it has a real-world origin (e.g. exchange regulation), mention it briefly.]
-
-## Kịch bản và ngoại lệ
-
-[Table: Tình huống | Kết quả nghiệp vụ mong đợi]
-
-## Ngoài phạm vi
-
-[Bullet list of what this MVP explicitly does NOT do. For each item, note which future MVP covers it if known from the spec.]
-
-## Truy vết và nguồn tham khảo
-
-- [Đặc tả tính năng](<FEATURE_DIR>/spec.md): user stories, acceptance criteria và ràng buộc kỹ thuật.
-[+ any external regulation links or dependency docs extracted from spec Section 17]
-```
+For `MODE = create`, write one business narrative with the structure and writing
+rules in `.agents/skills/speckit-docbiz/references/business-doc-template.md`.
 
 ### 6. Record the gate decision and update the index when needed
 
@@ -175,13 +118,3 @@ Report to the user:
 - Next step if applicable (assess: `/speckit-plan`; apply: `/speckit-converge` to close)
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-plan` or any other command. Report completion and wait for the user to explicitly invoke the next step.
-
-## Done When
-
-- [ ] `FEATURE_DIR` resolved via `speckit-cli.js` (`--feature`, `SPECIFY_FEATURE_DIRECTORY`, `.specify/feature.local.json`, or `.specify/feature.json`)
-- [ ] `spec.md` loaded from the feature directory
-- [ ] Documentation impact assessed against concrete business changes
-- [ ] Existing documentation scanned and selected by evidence before any creation
-- [ ] `spec.md` documentation-impact section updated
-- [ ] Apply phase only: existing document updated minimally, or a new document and its index entry created only when required
-- [ ] Completion reported with the assessment and affected paths

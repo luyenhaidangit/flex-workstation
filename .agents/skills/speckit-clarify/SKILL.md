@@ -10,191 +10,75 @@ user-invocable: true
 disable-model-invocation: true
 ---
 
-
 ## User Input
 
 ```text
 $ARGUMENTS
 ```
 
-## Active Feature Reporting
+Consider this input before proceeding (if not empty).
 
-In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
+## Shared Protocol
 
-Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
+- Right after setup, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`). Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` as the first line of the Completion Report.
+- Setup returns `HOOKS`. Skip empty lists silently; otherwise follow `core/speckit/extension-hooks.md`: `HOOKS.before` before Step 2, `HOOKS.after` before the Completion Report.
 
-You **MUST** consider the user input before proceeding (if not empty).
+## Goal
 
-## Extension Hooks Protocol
+Reduce ambiguity in the active spec and record the answers in the spec file. Run it BEFORE `/speckit-plan`. If the user explicitly skips clarification (e.g. an exploratory spike), proceed but warn that rework risk increases.
 
-The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (before Step 2) and `HOOKS.after` (before the Completion Report).
+## Execution Steps
 
-## Outline
+1. Run `node scripts/speckit-cli.js check-prereqs --paths-only --stage clarify --json` (adding `--feature "<feature-ref>"` if the user named a feature) from repo root **once** and parse `FEATURE_DIR`, `FEATURE_SPEC`, `HOOKS`. If it fails or the spec is missing, tell the user to run `/speckit-specify` or fix the feature reference; never create a spec here.
 
-Goal: Detect and reduce ambiguity or missing decision points in the active feature specification and record the clarifications directly in the spec file.
+2. **IF EXISTS**: load `.specify/memory/constitution.md`.
 
-Note: This clarification workflow is expected to run (and be completed) BEFORE invoking `/speckit-plan`. If the user explicitly states they are skipping clarification (e.g., exploratory spike), you may proceed, but must warn that downstream rework risk increases.
+3. Read the spec and mark each category Clear / Partial / Missing (internal map; output it only when no question will be asked):
+   - Functional scope: goals, success criteria, out-of-scope, roles
+   - Data: entities, identity and uniqueness, lifecycle, volume
+   - UX flow: critical journeys, error/empty/loading states, accessibility, localization
+   - Quality: performance, scalability, reliability, observability, security and privacy, compliance
+   - Integration: external services and their failure modes, formats, versioning
+   - Edge cases: negative scenarios, throttling, concurrent edits
+   - Constraints: technical limits, tradeoffs, rejected alternatives
+   - Terminology: canonical terms, avoided synonyms
+   - Completion: testable acceptance criteria, measurable done signals
+   - Placeholders: TODO markers, unquantified adjectives ("robust", "intuitive")
 
-Execution steps:
+   Each Partial/Missing category is a candidate question unless the answer would not change implementation or validation, or belongs to planning (note it internally).
 
-1. Run `node scripts/speckit-cli.js check-prereqs --paths-only --stage clarify --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root **once**. Parse JSON payload fields:
-   - `FEATURE_DIR`, `FEATURE_SPEC`, `HOOKS` (and optionally `IMPL_PLAN`, `TASKS`).
-   - Dispatch `HOOKS.before` if non-empty.
-   - If resolution fails, abort and instruct user to re-run `/speckit-specify` or pass the feature ID explicitly.
+4. Build an internal queue of **at most 5 questions for the whole session**, ranked by Impact × Uncertainty:
+   - Each is answerable by 2–5 mutually exclusive options or a short phrase (<=5 words).
+   - Ask only what materially affects architecture, data, tasks, tests, UX, operations or compliance. Exclude answered questions, style preferences, plan-level details and speculative tech-stack questions, unless they block correctness.
+   - Cover the highest-impact categories first; do not spend two questions on low-impact areas while a high-impact one is open.
 
-2. **IF EXISTS**: Load `.specify/memory/constitution.md` for project principles and governance constraints.
+5. Ask:
+   - **Interactive picker (preferred when `ask_question` / `AskUserQuestion` exists)**: group independent questions in one call, at most 4 per call; a 5th goes in a second call. Put the best option first, marked `(Recommended)`, with a brief rationale. Ask a dependent follow-up in a later turn, within the limit of 5.
+   - **Text fallback (no picker, or each question depends on the previous answer)**: ONE question at a time. Multiple choice: `**Recommended:** Option [X] - <reasoning>` plus an `Option | Description` table; accept the letter, `"yes"`/`"recommended"` or a short answer. Short answer: `**Suggested:** <answer> - <reasoning>`; accept `"yes"`/`"suggested"` or custom text.
+   - Retrying the same question does not count as a new one. Stop when critical ambiguities are resolved, the user signals completion (`"stop"`, `"done"`, `"proceed"`), or 5 questions were asked.
+   - With no valid question, answer "No critical ambiguities detected worth formal clarification.", show the coverage summary and suggest proceeding.
 
-3. Load the current spec file. Perform a structured ambiguity & coverage scan using this taxonomy. For each category, mark status: Clear / Partial / Missing. Produce an internal coverage map used for prioritization (do not output raw map unless no questions will be asked).
+6. After each answered batch (or each answer in text mode), write the spec once:
+   - Keep `## Clarifications` immediately after `## 18. Câu hỏi mở` and before `## 19. Điều kiện sẵn sàng để lập plan kỹ thuật` (create it there if missing), with `### Session YYYY-MM-DD` for today and exactly one `- Q: <question> → A: <final answer>` per accepted answer. Add no other heading.
+   - Apply each answer to the sections it affects, replacing the invalidated text instead of duplicating it, and use one canonical term everywhere.
+   - In §18, remove the resolved `[CẦN LÀM RÕ]` marker or replace it with `[ĐÃ LÀM RÕ → Clarifications / Session YYYY-MM-DD]`.
+   - **Documentation Impact Gate**: if an answer materially changes `§3`, `§5`, `§7`, `§8`, `§9` or `§15`, or `§20` is still pending, re-assess `§20` in the same write with `.agents/skills/speckit-docbiz/references/impact-criteria.md` (`CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, with evidence). Edit nothing under `docs/`.
+   - Preserve heading hierarchy and unrelated formatting. Then check that no contradictory statement, vague placeholder or resolved `[CẦN LÀM RÕ]` remains.
 
-   Functional Scope & Behavior:
-   - Core user goals & success criteria
-   - Explicit out-of-scope declarations
-   - User roles / personas differentiation
+7. **Re-validate `checklists/requirements.md`** (skip silently if missing) against the saved spec, for every checkbox outside code fences:
+   - `Status: Pass` uses `[x]`; an unapproved `Status: Fail` uses `[ ]`.
+   - `Status: Không áp dụng` stays `[x]`; re-evaluate it only when an answer makes the criterion applicable.
+   - `Status: Fail (ngoại lệ đã phê duyệt)` stays `[x]` while its exception is valid. Change it to `Pass` when the condition is resolved, or to unapproved `Fail` and `[ ]` when approval is withdrawn.
+   - Change only `Status:` text and `[ ]`/`[x]` markers that are wrong. Preserve everything else: metadata, fail evidence, exceptions, order and whitespace.
+   - Note the checked/total count before and after, and items newly checked, regressed, changed in `Status:` only, or still open.
 
-   Domain & Data Model:
-   - Entities, attributes, relationships
-   - Identity & uniqueness rules
-   - Lifecycle/state transitions
-   - Data volume / scale assumptions
-
-   Interaction & UX Flow:
-   - Critical user journeys / sequences
-   - Error/empty/loading states
-   - Accessibility or localization notes
-
-   Non-Functional Quality Attributes:
-   - Performance (latency, throughput targets)
-   - Scalability (horizontal/vertical, limits)
-   - Reliability & availability (uptime, recovery expectations)
-   - Observability (logging, metrics, tracing signals)
-   - Security & privacy (authN/Z, data protection, threat assumptions)
-   - Compliance / regulatory constraints (if any)
-
-   Integration & External Dependencies:
-   - External services/APIs and failure modes
-   - Data import/export formats
-   - Protocol/versioning assumptions
-
-   Edge Cases & Failure Handling:
-   - Negative scenarios
-   - Rate limiting / throttling
-   - Conflict resolution (e.g., concurrent edits)
-
-   Constraints & Tradeoffs:
-   - Technical constraints (language, storage, hosting)
-   - Explicit tradeoffs or rejected alternatives
-
-   Terminology & Consistency:
-   - Canonical glossary terms
-   - Avoided synonyms / deprecated terms
-
-   Completion Signals:
-   - Acceptance criteria testability
-   - Measurable Definition of Done style indicators
-
-   Misc / Placeholders:
-   - TODO markers / unresolved decisions
-   - Ambiguous adjectives ("robust", "intuitive") lacking quantification
-
-   For each category with Partial or Missing status, add a candidate question opportunity unless:
-   - Clarification would not materially change implementation or validation strategy
-   - Information is better deferred to planning phase (note internally)
-
-4. Generate (internally) a prioritized queue of candidate clarification questions (maximum 5). Apply these constraints:
-    - Maximum of 5 total questions across the whole session.
-    - Each question must be answerable with EITHER:
-       - A short multiple‑choice selection (2–5 distinct, mutually exclusive options), OR
-       - A one-word / short‑phrase answer (explicitly constrain: "Answer in <=5 words").
-    - Only include questions whose answers materially impact architecture, data modeling, task decomposition, test design, UX behavior, operational readiness, or compliance validation.
-    - Ensure category coverage balance: attempt to cover the highest impact unresolved categories first; avoid asking two low-impact questions when a single high-impact area (e.g., security posture) is unresolved.
-    - Exclude questions already answered, trivial stylistic preferences, or plan-level execution details (unless blocking correctness).
-    - Favor clarifications that reduce downstream rework risk or prevent misaligned acceptance tests.
-    - If more than 5 categories remain unresolved, select the top 5 by (Impact * Uncertainty) heuristic.
-
-5. Questioning loop (batch interactive picker preferred, sequential fallback):
-    - **Batch mode with interactive picker (preferred when `ask_question` / `AskUserQuestion` is available and queued questions are independent)**:
-       - Group all independent high-impact questions into one picker call, at most 4 per call (the `AskUserQuestion` limit); a 5th goes in a second call.
-       - For each question, put the best option first prefixed with `(Recommended)` and include a brief rationale in the option text or lead-in.
-       - If a follow-up question depends on an earlier answer, ask it in a second turn only if total asked questions remain ≤ 5.
-    - **Sequential text mode (fallback when no interactive picker exists, or when each question depends on the previous answer)**:
-       - Present ONE question at a time.
-       - For multiple-choice: state `**Recommended:** Option [X] - <reasoning>`, render a Markdown table (`Option | Description` for A–E + optional `Short <=5 words`), and let the user reply with the letter, `"yes"`/`"recommended"`, or a short answer.
-       - For short-answer: state `**Suggested:** <answer> - <reasoning>` (`<=5 words`) and accept `"yes"`/`"suggested"` or custom text.
-    - Stop asking further questions when all critical ambiguities are resolved, the user signals completion (`"done"`, `"good"`, `"no more"`), or 5 questions have been asked.
-    - If no valid questions exist at start, immediately report no critical ambiguities.
-
-6. Integration after each answered batch (or single answer in sequential mode):
-    - Maintain in-memory representation of the spec plus the raw file contents.
-    - Ensure a `## Clarifications` section exists immediately after `## 18. Câu hỏi mở` and before `## 19. Điều kiện sẵn sàng để lập plan kỹ thuật`; create it at that exact position if missing, with a `### Session YYYY-MM-DD` subheading for today.
-    - For every accepted answer in the batch:
-       - Append `- Q: <question> → A: <final answer>` under `### Session YYYY-MM-DD`.
-       - Apply the clarification to the target section(s) (Functional Requirements, User Stories/Actors, Data Model, Success Criteria, Edge Cases, or Terminology), replacing invalidated ambiguous text instead of duplicating.
-       - If an answer resolves an item in `## 18. Câu hỏi mở`, remove its `[CẦN LÀM RÕ]` marker or replace it with `[ĐÃ LÀM RÕ → Clarifications / Session YYYY-MM-DD]`.
-    - **Documentation Impact Gate re-assessment**: If any accepted answer materially changes `§3`, `§5`, `§7`, `§8`, `§9` or `§15`, or `§20` is still pending, re-assess `§20` in the same write using the criteria in `.agents/skills/speckit-docbiz/references/impact-criteria.md` (`CẦN CẬP NHẬT` or `KHÔNG CẦN CẬP NHẬT`, with evidence). Edit nothing under `docs/`.
-    - Save `FEATURE_SPEC` once per batch (atomic overwrite), preserving heading hierarchy and unrelated formatting.
-
-7. Validation (performed after EACH write plus final pass):
-   - Clarifications session contains exactly one bullet per accepted answer (no duplicates).
-   - Total asked (accepted) questions ≤ 5.
-   - Updated sections contain no lingering vague placeholders the new answer was meant to resolve.
-    - No contradictory earlier statement remains (scan for now-invalid alternative choices removed).
-    - Every question resolved from `## 18. Câu hỏi mở` is removed or explicitly marked `[ĐÃ LÀM RÕ → Clarifications / Session YYYY-MM-DD]`; no resolved item retains `[CẦN LÀM RÕ]`.
-   - Markdown structure valid; only allowed new headings: `## Clarifications`, `### Session YYYY-MM-DD`.
-   - Terminology consistency: same canonical term used across all updated sections.
-
-8. Write the updated spec back to `FEATURE_SPEC`.
-
-9. **Re-validate Spec Quality Checklist** (if it exists):
-   - Check if `FEATURE_DIR/checklists/requirements.md` exists.
-   - If it does NOT exist, skip this step silently.
-   - If it exists:
-     1. Read the checklist file.
-     2. Identify all GitHub task-list checkbox lines — lines matching `- [ ]`, `- [x]`, or `- [X]` (case-insensitive, tolerant of leading whitespace for nested items) outside of code fences. Ignore all other content (headings, notes, non-checkbox bullets, metadata).
-      3. For each checkbox line, record its current marker state (checked or unchecked), inline `Status:`, and item text into a before-snapshot list.
-     4. Re-evaluate each checkbox item against the **updated** spec (the version just saved in step 7).
-      5. For each checkbox item, read and update its inline `Status:` together with its checkbox when the evaluation changes:
-         - `Status: Pass` uses `[x]`; if an item now passes, set both status and marker accordingly.
-         - An unapproved `Status: Fail` uses `[ ]`; if an item now fails without an approved exception, set both status and marker accordingly.
-         - `Status: Không áp dụng` remains `[x]` and must not be unchecked merely because it is not a pass. Change it only when the clarification makes the criterion applicable; then re-evaluate it as Pass or Fail.
-         - `Status: Fail (ngoại lệ đã phê duyệt)` remains `[x]` while its approved exception remains valid. If clarification resolves the condition, change it to `Status: Pass`; if approval is withdrawn, change it to unapproved `Status: Fail` and `[ ]`.
-         - If status and marker are already correct, leave them as-is (preserve marker case to avoid cosmetic diffs).
-      6. Save the updated checklist file. Change only the status text and `[ ]`/`[x]` marker portions needed by re-validation; preserve all other content — headings, metadata, fail evidence, approved exceptions, line ordering, and whitespace — to avoid losing review history or creating noisy diffs.
-      7. Compare the before-snapshot with the current state to compute three lists for the Completion Report:
-         - **Newly gate-complete**: items that changed from unchecked to checked.
-         - **Regressions**: items that changed from checked to unchecked.
-         - **Status changes**: items whose inline `Status:` changed even if their checkbox did not.
-         - **Still unchecked**: items that remain unchecked.
-      8. Record the before/after gate-complete counts as checked/total checkbox items (e.g., "4/6 → 5/6 items complete").
-
-10. **Re-check domain checklists**: re-evaluate the open `[ ]` items of every other file in `FEATURE_DIR/checklists/` against the updated spec, with the same `Status:` rules as step 9.
-
-Behavior rules:
-
-- If no meaningful ambiguities found (or all potential questions would be low-impact), respond: "No critical ambiguities detected worth formal clarification." and suggest proceeding.
-- If spec file missing, instruct user to run `/speckit-specify` first (do not create a new spec here).
-- Never exceed 5 total asked questions (clarification retries for a single question do not count as new questions).
-- Avoid speculative tech stack questions unless the absence blocks functional clarity.
-- Respect user early termination signals ("stop", "done", "proceed").
-- If no questions asked due to full coverage, output a compact coverage summary (all categories Clear) then suggest advancing.
-- If quota reached with unresolved high-impact categories remaining, explicitly flag them under Deferred with rationale.
-
-Context for prioritization: $ARGUMENTS
+8. **Re-check domain checklists**: re-evaluate the open `[ ]` items of every other file in `FEATURE_DIR/checklists/` with the same rules.
 
 ## Completion Report
 
-Report completion (after questioning loop ends or early termination):
-- Number of questions asked & answered.
-- Path to updated spec.
-- Sections touched (list names).
-- Spec quality checklist status (if `FEATURE_DIR/checklists/requirements.md` was re-validated): show before/after gate-complete counts (e.g., "Spec Quality Checklist: 4/6 → 5/6 items complete") and list any checkbox or `Status:` changes, including newly checked, regressions, and approved exceptions. If any items remain unchecked, list them as areas needing attention.
-- Coverage summary table listing each taxonomy category with Status: Resolved (was Partial/Missing and addressed), Deferred (exceeds question quota or better suited for planning), Clear (already sufficient), Outstanding (still Partial/Missing but low impact).
-- If any Outstanding or Deferred remain, recommend whether to run `/speckit-clarify` again or proceed to `/speckit-plan`. State the `§20` result if it changed.
-- Suggested next command: `/speckit-plan`.
+- Questions asked and answered, path to the spec, sections touched.
+- Requirements checklist before/after (e.g. "4/6 → 5/6") with the changes from step 7; list open items as needing attention.
+- Coverage table by category: Resolved, Deferred (over quota or better suited to planning, with the reason), Clear, Outstanding (low impact).
+- With Outstanding or Deferred items, recommend `/speckit-clarify` again or `/speckit-plan`; otherwise `/speckit-plan`. State the `§20` result if it changed.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-plan`, or any other command. Report completion and wait for the user to explicitly invoke the next step.
-
-## Done When
-
-- [ ] Spec ambiguities identified and clarifications integrated into spec file
-- [ ] Spec quality checklist re-validated against updated spec (if `FEATURE_DIR/checklists/requirements.md` exists)
-- [ ] Completion reported to user with questions answered, sections touched, checklist status, and coverage summary

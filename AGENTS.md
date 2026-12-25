@@ -75,7 +75,7 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 **Mỗi lệnh Speckit là một bước riêng biệt do người dùng chủ động gọi.**
 
 - Không tự chuyển sang bước tiếp theo — "Suggested next step" chỉ là thông tin, không tự thực thi. Ngoại lệ duy nhất: `speckit-implement` tự sinh `tasks.md` cho spec `Compact` rồi code tiếp.
-- `speckit-implement` chỉ chạy khi được gọi trực tiếp.
+- `speckit-implement` chỉ chạy khi được gọi trực tiếp. `/speckit-converge fix` cho phép sửa gap nhỏ ngay trong đúng lần gọi đó; không có `fix` thì converge không sửa code.
 - "Implement X" hay "thực hiện X" thuộc Spec Track chỉ tương đương bước 1 (`speckit-specify`), không phải toàn pipeline.
 - Trạng thái spec: `Bản nháp` → `Đang triển khai` → `Chờ vận hành` (chỉ còn task `[OPS]` hoặc task code đang chờ `[OPS]`) → `Hoàn thành`.
 - Spec của feature đã `Hoàn thành` hoặc `Lưu trữ` là lịch sử; nguồn sự thật là code, test và `docs/business`. Khi spec mâu thuẫn với chúng, tin code/test/docs và báo lệch, không làm theo spec.
@@ -92,7 +92,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 | --- | --- |
 | `codex` | Codex CLI — chạy tại workstation root qua `OPEN_CODEX.cmd` |
 | `rtk` | Proxy CLI giảm token output, chỉ cài trên Windows; đọc `tooling/RTK.md` trước khi gọi trực tiếp |
-| `node scripts/speckit-cli.js` | Liệt kê feature đang mở kèm lệnh kế tiếp (`status`), task vận hành chờ chạy (`status --ops`), chọn feature (`--feature`) và kiểm tra gate/artifact |
+| `node scripts/speckit-cli.js` | Liệt kê feature đang mở kèm lệnh kế tiếp (`status`), task vận hành chờ chạy (`status --ops`), lưu trữ feature đã ngừng theo quyết định của người dùng (`archive`), chọn feature (`--feature`) và kiểm tra gate/artifact |
 | `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
 | `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: clone/pull repos trong manifest, bật `.githooks`, tạo symlink `.claude/skills` và tắt MCP thiếu biến môi trường (`--pull` để cập nhật); không cài tool |
 | `core/setup/sync-workspace/pull-all.sh` | Ubuntu/Linux: pull code mới nhất của workstation và mọi repo con đã clone. Khi người dùng nói "pull" (không nêu repo cụ thể) nghĩa là chạy script này |
