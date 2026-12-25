@@ -58,9 +58,9 @@ $protectedPaths = @(
     ".specify\scripts",
     ".specify\extensions.yml",
     ".specify\memory\constitution.md",
+    ".specify\memory\constitution-reference.md",
     ".specify\feature.json",
     ".specify\feature.local.json",
-    ".specify\workflows",
     ".specify\integrations\claude.manifest.json",
     ".specify\integrations\speckit.manifest.json"
 )

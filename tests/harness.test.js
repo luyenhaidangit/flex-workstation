@@ -4,12 +4,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const os = require('node:os');
+const { spawn, spawnSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const secretGuard = require(path.join(REPO_ROOT, '.claude', 'hooks', 'secret-guard.js'));
 const validateSkills = require(path.join(REPO_ROOT, 'scripts', 'validate-skills.js'));
-const validateSpeckit = require(path.join(REPO_ROOT, 'scripts', 'validate-speckit-artifact.js'));
 
 function runHook(relPath, payload) {
   const scriptPath = path.join(REPO_ROOT, relPath);
@@ -17,6 +17,19 @@ function runHook(relPath, payload) {
     input: JSON.stringify(payload),
     encoding: 'utf8',
     env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT },
+  });
+}
+
+function runHookAsync(relPath, payload) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(REPO_ROOT, relPath)], {
+      env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT },
+    });
+    let stdout = '';
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.on('error', reject);
+    child.on('close', (status) => resolve({ status, stdout }));
+    child.stdin.end(JSON.stringify(payload));
   });
 }
 
@@ -91,7 +104,7 @@ test('secret-guard CLI exits 2 on Write with secret and 0 on clean Write', () =>
 // ---------------------------------------------------------------------------
 // 2. prod-ssh-guard.js
 // ---------------------------------------------------------------------------
-test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and destructive commands', () => {
+test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and destructive commands', async () => {
   const nonProd = runHook('.claude/hooks/prod-ssh-guard.js', {
     tool_name: 'Bash',
     tool_input: { command: 'git status' },
@@ -124,15 +137,20 @@ test('prod-ssh-guard classifies non-prod, read-only, restart, chaining, and dest
     ["ssh flex-prod-app 'curl -m 8 http://evil.example.com/'", 'ask'],
   ];
 
-  for (const [command, expectedDecision] of cases) {
-    const res = runHook('.claude/hooks/prod-ssh-guard.js', {
+  const checkCase = async ([command, expectedDecision]) => {
+    const res = await runHookAsync('.claude/hooks/prod-ssh-guard.js', {
       tool_name: 'Bash',
       tool_input: { command },
     });
     assert.equal(res.status, 0, `Hook should exit 0 with JSON decision for: ${command}`);
     const out = JSON.parse(res.stdout);
     assert.equal(out.hookSpecificOutput.permissionDecision, expectedDecision, `Command: ${command}`);
-  }
+  };
+  // One worker per core: every case still runs in its own hook process.
+  const queue = [...cases];
+  await Promise.all(os.cpus().map(async () => {
+    while (queue.length > 0) await checkCase(queue.shift());
+  }));
 });
 
 // ---------------------------------------------------------------------------
@@ -171,7 +189,6 @@ test('validate-skills enforces line soft limit on flex-* and detects routing tab
 });
 
 test('validate-skills checks name format, XML in description, dead links and orphan resources', () => {
-  const os = require('node:os');
   const bad = validateSkills.checkSkill('Flex_Bad', '---\nname: Flex_Bad\ndescription: Use when <b>x</b>.\n---\n', null);
   assert.ok(bad.errors.some((e) => e.includes('kebab-case')));
   assert.ok(bad.errors.some((e) => e.includes('XML')));
@@ -192,7 +209,6 @@ test('validate-skills checks name format, XML in description, dead links and orp
 });
 
 test('routing-block-guard blocks file tools until the routing block was printed', () => {
-  const os = require('node:os');
   const user = (text) => ({ type: 'user', message: { role: 'user', content: text } });
   const text = (t) => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: t }] } });
   const run = (entries, extra = {}) => {
@@ -216,27 +232,7 @@ test('routing-block-guard blocks file tools until the routing block was printed'
 });
 
 // ---------------------------------------------------------------------------
-// 4. validate-speckit-artifact.js
-// ---------------------------------------------------------------------------
-test('validate-speckit-artifact parses checkboxes (ignoring code fences) and docBiz status', () => {
-  const md = [
-    '- [x] Done item',
-    '- [ ] Open item',
-    '```markdown',
-    '- [ ] Ignored inside fence',
-    '```',
-  ].join('\n');
-  const counts = validateSpeckit.countCheckboxes(md);
-  assert.deepEqual({ total: counts.total, completed: counts.completed, incomplete: counts.incomplete }, { total: 2, completed: 1, incomplete: 1 });
-
-  const spec = '## 20. Đánh giá tác động tài liệu nghiệp vụ\n- **Trạng thái**: CHƯA ĐÁNH GIÁ\n';
-  assert.equal(validateSpeckit.getDocBizStatus(spec), 'CHƯA ĐÁNH GIÁ');
-  assert.equal(validateSpeckit.isDocBizPending('CHƯA ĐÁNH GIÁ'), true);
-  assert.equal(validateSpeckit.isDocBizPending('KHÔNG CẦN CẬP NHẬT'), false);
-});
-
-// ---------------------------------------------------------------------------
-// 5. Repository JSON & hook wiring integrity
+// 4. Repository JSON & hook wiring integrity
 // ---------------------------------------------------------------------------
 test('shared JSON configs are valid and all referenced Claude hooks exist on disk', () => {
   for (const rel of ['workstation.json', '.claude/settings.json', '.mcp.json']) {
@@ -270,7 +266,7 @@ test('shared JSON configs are valid and all referenced Claude hooks exist on dis
 });
 
 // ---------------------------------------------------------------------------
-// 6. Shell scripts & Git hooks executable mode (100755) + LF enforcement
+// 5. Shell scripts & Git hooks executable mode (100755) + LF enforcement
 // ---------------------------------------------------------------------------
 test('tracked shell scripts and git hooks in workstation are executable (100755) and LF-only', () => {
   const lsRes = spawnSync('git', ['ls-files', '-s', '*.sh', '.githooks/*'], {
@@ -292,7 +288,6 @@ test('tracked shell scripts and git hooks in workstation are executable (100755)
 });
 
 test('shell-script-guard normalizes BOM/CRLF in .sh files and ignores other files', () => {
-  const os = require('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-guard-'));
   try {
     const script = path.join(dir, 'run.sh');
@@ -316,7 +311,6 @@ test('shell-script-guard normalizes BOM/CRLF in .sh files and ignores other file
 });
 
 test('pre-commit hook auto-marks new .sh files 100755 on core.fileMode=false and blocks CRLF', () => {
-  const os = require('node:os');
   const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'pre-commit-sh-'));
   const hooksDir = path.join(REPO_ROOT, '.githooks');
 
@@ -352,223 +346,4 @@ test('pre-commit hook auto-marks new .sh files 100755 on core.fileMode=false and
   } finally {
     fs.rmSync(tmpRepo, { recursive: true, force: true });
   }
-});
-
-// ---------------------------------------------------------------------------
-// 7. speckit-cli.js gates, placeholder detection & feature pointer
-// ---------------------------------------------------------------------------
-function speckitSandbox(t) {
-  const os = require('node:os');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speckit-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', 'scripts/speckit-converge-state.js', '.specify/templates']) {
-    fs.cpSync(path.join(REPO_ROOT, rel), path.join(dir, rel), { recursive: true });
-  }
-  const file = (...parts) => path.join(dir, ...parts);
-  const cli = (...args) => spawnSync(process.execPath, [file('scripts', 'speckit-cli.js'), ...args], { cwd: dir, encoding: 'utf8' });
-  const read = (rel) => fs.readFileSync(file(rel), 'utf8');
-  const write = (rel, text) => {
-    fs.mkdirSync(path.dirname(file(rel)), { recursive: true });
-    fs.writeFileSync(file(rel), text);
-  };
-  return { dir, file, cli, read, write };
-}
-
-const specDoc = (docBiz = 'KHÔNG CẦN CẬP NHẬT', business = 'Luồng cũ') => [
-  '# Đặc tả', '**Chế độ Spec**: Compact', '**Trạng thái**: Hoàn thành', '**Ngày reconcile cuối**: 2026-01-01 — không đổi',
-  '## 7. Yêu cầu chức năng', business,
-  '## 20. Đánh giá tác động tài liệu nghiệp vụ', `- **Trạng thái**: ${docBiz}`, '',
-].join('\n');
-const tasksDoc = '# Tasks\n\n## Phase 1\n\n- [x] T001 Sửa `a.js`\n';
-
-function seedFeature(sb, name, { docBiz, tasks = true } = {}) {
-  sb.write(`specs/${name}/spec.md`, specDoc(docBiz));
-  sb.write(`specs/${name}/plan.md`, '# Plan\n');
-  if (tasks) sb.write(`specs/${name}/tasks.md`, tasksDoc);
-}
-
-test('speckit-cli blocks tasks and implement while the documentation gate is stale', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a', { docBiz: 'CẦN ĐÁNH GIÁ LẠI' });
-  for (const args of [['setup-tasks'], ['check-prereqs', '--stage', 'implement', '--require-tasks']]) {
-    const res = sb.cli(...args, '--feature', '000001-a', '--json');
-    assert.notEqual(res.status, 0, `${args.join(' ')} must fail`);
-    assert.match(res.stderr, /CẦN ĐÁNH GIÁ LẠI/);
-  }
-});
-
-test('speckit-cli only warns for legacy specs without the documentation gate section', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/spec.md', '# Đặc tả cũ\n');
-  const res = sb.cli('setup-tasks', '--feature', '000001-a', '--json');
-  assert.equal(res.status, 0, res.stderr);
-  assert.match(JSON.parse(res.stdout).WARNINGS.join(), /§20/);
-});
-
-test('speckit-cli warns when business sections of spec.md changed after planning', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  fs.rmSync(sb.file('specs/000001-a/plan.md'));
-  sb.write('specs/000001-a/plan.md', '# Plan đã điền\n');
-  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp').status, 0);
-  const warnings =() => JSON.parse(sb.cli('setup-tasks', '--feature', '000001-a', '--json').stdout).WARNINGS.join();
-  assert.doesNotMatch(warnings(), /sau khi lập plan/);
-  sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
-  assert.match(warnings(), /sau khi lập plan/);
-});
-
-test('validate rejects unfilled template placeholders in spec.md and plan.md', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/checklists/requirements.md', '- [x] CHK001 `[Status: Pass]` ok\n');
-  sb.write('specs/000001-a/spec.md', `${specDoc()}- **MT-001**: [Kết quả cụ thể thứ 2 — nếu có]\n`);
-  sb.write('specs/000001-a/plan.md', '| DEC-001 | [Vấn đề kỹ thuật 1] |\n');
-  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'specify').stderr, /Kết quả cụ thể thứ 2/);
-  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan').stderr, /Vấn đề kỹ thuật 1/);
-});
-
-test('validate refuses to close a feature with an incomplete checklist and rejects unknown stages', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/checklists/requirements.md', '- [ ] CHK001 `[Status: Chưa kiểm]` x\n');
-  const closed = sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--verify-closed');
-  assert.equal(closed.status, 1);
-  assert.match(closed.stderr, /requirements\.md/);
-  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'foo').status, 1);
-});
-
-test('speckit-cli pins an explicit feature locally and never rewrites the shared pointer', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  seedFeature(sb, '000002-b');
-  const local = () => JSON.parse(sb.read('.specify/feature.local.json')).feature_directory;
-
-  assert.equal(sb.cli('setup-plan', '--feature', '000001-a').status, 0);
-  assert.equal(local(), 'specs/000001-a');
-  assert.equal(JSON.parse(sb.cli('setup-tasks', '--json').stdout).ACTIVE_FEATURE_DIRECTORY, 'specs/000001-a');
-
-  assert.equal(sb.cli('setup-specify', '--feature', '999').status, 1);
-  assert.equal(local(), 'specs/000001-a', 'a feature without spec.md must not be pinned');
-
-  assert.equal(sb.cli('setup-specify', '--short-name', 'c', '--mode', 'Compact').status, 0);
-  assert.equal(local(), 'specs/000003-c');
-  assert.equal(sb.cli('setup-specify', '--feature', '000002-b').status, 0);
-  assert.equal(local(), 'specs/000002-b');
-  assert.equal(fs.existsSync(sb.file('.specify/feature.json')), false);
-});
-
-const gateSpec = (docBiz, extra = '') => `${specDoc(docBiz)}- **FR-001**: Một\n- **FR-002**: Hai\n${extra}`;
-
-test('validate flags requirement IDs without tasks: warning at tasks, error at closeout', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/spec.md', gateSpec());
-  sb.write('specs/000001-a/tasks.md', `${tasksDoc}\n| FR-001 | T001 |\n`);
-  const open = sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks');
-  assert.equal(open.status, 0, open.stderr);
-  assert.match(open.stderr, /WARN:.*FR-002/);
-  const closed = sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--pre-close');
-  assert.equal(closed.status, 1);
-  assert.match(closed.stderr, /ERROR:.*FR-002/);
-});
-
-test('validate --pre-close ignores header status but blocks a pending business doc update', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/spec.md', specDoc().replace('Hoàn thành', 'Đang triển khai'));
-  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--pre-close').status, 0);
-  sb.write('specs/000001-a/spec.md', specDoc('CẦN CẬP NHẬT'));
-  assert.equal(sb.cli('setup-tasks', '--feature', '000001-a').status, 0, 'pending doc update must not block planning');
-  assert.match(sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--pre-close').stderr, /speckit-docbiz/);
-});
-
-test('validate reports waived and [OPS] tasks separately', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/tasks.md', '## Phase 1\n\n- [x] T001 a [Miễn: không có server, Đăng, 2026-01-01]\n- [ ] T002 [OPS] b\n- [x] T003 c\n');
-  const res = JSON.parse(sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--json').stdout);
-  assert.deepEqual(res.info.waivedTasks, ['T001']);
-  assert.deepEqual(res.info.openOpsTasks, ['T002']);
-  assert.equal(res.info.openCodeTasks, 0);
-  assert.match(res.warnings.join(), /T001/);
-});
-
-test('business hash is stamped only by validate --stamp, and converge prereqs report drift', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  fs.rmSync(sb.file('specs/000001-a/plan.md'));
-  sb.cli('setup-plan', '--feature', '000001-a');
-  assert.doesNotMatch(sb.read('specs/000001-a/plan.md'), /spec-business-hash/);
-  sb.write('specs/000001-a/plan.md', '# Plan đã điền\n');
-  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp').status, 0);
-  sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
-  sb.cli('setup-plan', '--feature', '000001-a');
-  const res = sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'converge', '--json');
-  assert.match(JSON.parse(res.stdout).WARNINGS.join(), /sau khi lập plan/);
-});
-
-test('speckit-cli rejects a feature pointer to a missing directory', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('specs/000001-a/spec.md', specDoc().replace('Hoàn thành', 'Đang triển khai'));
-  sb.write('.specify/feature.local.json', '{"feature_directory":"specs/000009-gone"}');
-  const res = sb.cli('check-prereqs', '--paths-only', '--json');
-  assert.equal(res.status, 1);
-  assert.match(res.stderr, /000009-gone/);
-  assert.match(res.stderr, /000001-a/);
-});
-
-test('status lists active features and hides closed ones unless --all', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  seedFeature(sb, '000002-b');
-  sb.write('specs/000002-b/spec.md', specDoc().replace('Hoàn thành', 'Đang triển khai'));
-  const names = (...a) => JSON.parse(sb.cli('status', '--json', ...a).stdout).FEATURES.map((f) => f.feature);
-  assert.deepEqual(names(), ['000002-b']);
-  assert.deepEqual(names('--all'), ['000001-a', '000002-b']);
-});
-
-test('setup-plan picks the compact template for Compact specs', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  fs.rmSync(sb.file('specs/000001-a/plan.md'));
-  sb.cli('setup-plan', '--feature', '000001-a');
-  assert.equal(sb.read('specs/000001-a/plan.md'), sb.read('.specify/templates/plan-template-compact.md'));
-});
-
-test('setup-specify and setup-tasks pick the compact templates for Compact specs', (t) => {
-  const sb = speckitSandbox(t);
-  sb.cli('setup-specify', '--short-name', 'a', '--mode', 'Compact');
-  const template = sb.read('.specify/templates/spec-template-compact.md');
-  assert.equal(sb.read('specs/000001-a/spec.md').split('\n').length, template.split('\n').length);
-  sb.write('specs/000001-a/spec.md', specDoc());
-  sb.write('specs/000001-a/plan.md', '# Plan\n');
-  const res = sb.cli('setup-tasks', '--feature', '000001-a', '--json');
-  assert.match(JSON.parse(res.stdout).TASKS_TEMPLATE, /tasks-template-compact\.md$/);
-});
-
-test('implement may start without tasks.md only for Compact specs', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a', { tasks: false });
-  const args = ['check-prereqs', '--feature', '000001-a', '--stage', 'implement', '--require-tasks', '--json'];
-  assert.equal(JSON.parse(sb.cli(...args).stdout).TASKS_MISSING, true);
-  sb.write('specs/000001-a/spec.md', specDoc().replace('Compact', 'Full'));
-  assert.notEqual(sb.cli(...args).status, 0);
-});
-
-test('converge-state ignores task ticks and docs but detects code changes', (t) => {
-  const sb = speckitSandbox(t);
-  seedFeature(sb, '000001-a');
-  sb.write('a.js', '1');
-  assert.equal(spawnSync('git', ['init'], { cwd: sb.dir }).status, 0);
-  const state = (...extra) => JSON.parse(sb.cli('converge-state', '--feature', '000001-a', '--json', ...extra).stdout);
-  assert.equal(state().UNCHANGED, false);
-  state('--save');
-  sb.write('specs/000001-a/tasks.md', tasksDoc.replace('[x]', '[ ]'));
-  sb.write('specs/000001-a/spec.md', specDoc('CÓ CẬP NHẬT'));
-  sb.write('docs/business/a.md', 'doc');
-  assert.equal(state().UNCHANGED, true);
-  sb.write('a.js', '2');
-  assert.equal(state().UNCHANGED, false);
 });

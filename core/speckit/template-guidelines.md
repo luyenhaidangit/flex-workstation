@@ -16,7 +16,7 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 - Chỉ mô tả **WHY + WHAT**; HOW thuộc `plan.md`. Giữ cố định đánh số đề mục `§1–§20` (và `## Clarifications` giữa `§18` và `§19`) để tương thích với `speckit-clarify`, `speckit-docbiz` và `speckit-plan`.
 - Header bắt buộc có: `Branch`, `Ngày tạo`, `Chế độ Spec` (`Compact` / `Full`), `Trạng thái` (`Bản nháp` → `Đang triển khai` ở `implement` → `Chờ vận hành` khi chỉ còn `[OPS]` → `Hoàn thành` ở `converge` closeout; ngoại lệ sửa tay duy nhất là `Đã thay thế bởi <feature-id>`), `Ngày reconcile cuối` (mặc định `Chưa reconcile`), `Người phụ trách` và `Stakeholder xác nhận` (`{{GIT_USER_NAME}}`).
 - ID chuẩn ASCII: `MVP`, `MT`, `US`, `AC`, `FR` (kèm `[P1]`/`[P2]`/`[P3]`), `BR`, `SEC`, `NFR`, `SC`.
-- `§19` chỉ giữ 3 cổng tham chiếu gọn (trỏ sang `checklists/requirements.md`, `§18` và `§20`) để không lặp lại tiêu chí của `requirements.md`.
+- `§19` chỉ giữ một dòng nêu điều kiện mà `setup-plan` kiểm, không có checkbox (không bước nào tick).
 - `§20` lưu kết quả Documentation Impact Gate của `/speckit-docbiz` (mặc định `CHƯA ĐÁNH GIÁ`).
 
 ## Template Compact cho Spec và Tasks
@@ -47,4 +47,5 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 
 ## Constitution Template (`constitution-template.md`)
 
+- `constitution.md` chỉ giữ quy tắc bắt buộc, gate và Definition of Done vì mọi lệnh Speckit đều nạp; chi tiết từng nguyên tắc nằm ở `constitution-reference.md`.
 - Giữ cấu trúc chuẩn bộ luật kiểm chứng được (`Quy định`, `Lý do`, `Áp dụng cho`, `Cách kiểm tra`, `Ngoại lệ`), thứ tự ưu tiên Source of Truth (`constitution.md` > `spec.md` > `plan.md` > `tasks.md` > code), bảng Cổng chất lượng, Definition of Done và bảng Ngoại lệ có trạng thái.

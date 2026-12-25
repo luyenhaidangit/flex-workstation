@@ -94,7 +94,7 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 
 ```bash
 node scripts/validate-skills.js        # Kiểm tra cấu trúc toàn bộ catalog skills
-node --test tests/harness.test.js      # Chạy unit test cho hooks, validators và JSON configs
+node --test tests/*.test.js            # Chạy unit test cho hooks, validators, JSON configs và Speckit CLI
 git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (chạy 1 lần hoặc qua SYNC_WORKSPACE.cmd)
 ```
 

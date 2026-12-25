@@ -25,9 +25,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js check-prereqs --stage taskstoissues ... --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (after Step 1) or `HOOKS.after` (before finishing): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (after Step 1) and `HOOKS.after` (before finishing).
 
 ## Outline
 

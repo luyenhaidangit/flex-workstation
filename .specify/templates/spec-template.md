@@ -183,11 +183,7 @@ Trong phiên bản đầu tiên, tính năng PHẢI bao gồm:
 
 ## 19. Điều kiện sẵn sàng để lập plan kỹ thuật
 
-<!-- Các tiêu chí chất lượng được chấm tại checklists/requirements.md (tránh lặp lại tại đây). -->
-
-- [ ] Quality gate tại `checklists/requirements.md` đạt `Pass` hoặc `Pass có điều kiện`.
-- [ ] Mọi câu hỏi mở chặn phạm vi/dữ liệu/bảo mật tại §18 đã được giải quyết hoặc ghi nhận ngoại lệ.
-- [ ] Đánh giá tác động tài liệu nghiệp vụ (§20) đã hoàn tất (không còn `CHƯA ĐÁNH GIÁ`).
+Điều kiện chuyển sang plan do `speckit-cli.js setup-plan` kiểm: `checklists/requirements.md` không còn mục mở, §18 không còn `CẦN LÀM RÕ`, §20 đã đánh giá.
 
 ---
 

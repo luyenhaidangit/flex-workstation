@@ -25,13 +25,11 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js setup-plan --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (after Step 1 setup) or `HOOKS.after` (before the Completion Report): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (after Step 1 setup) and `HOOKS.after` (before the Completion Report).
 
 ## Outline
 
-1. **Setup**: Run `node scripts/speckit-cli.js setup-plan --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse JSON for `FEATURE_SPEC`, `IMPL_PLAN`, `SPECS_DIR`, `REPOS_FILE`, `REPOS_EXISTS`, `SPEC_MODE`, and `BRANCH`. Notice that `setup-plan` deterministically verifies `spec.md` exists and `spec.md §20` (`Documentation Impact Gate`) is no longer `CHƯA ĐÁNH GIÁ` — if it exits non-zero, stop immediately and instruct the user to run `/speckit-specify` or `/speckit-docbiz` as indicated.
+1. **Setup**: Run `node scripts/speckit-cli.js setup-plan --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) from repo root and parse JSON for `FEATURE_SPEC`, `IMPL_PLAN`, `SPECS_DIR`, `REPOS_FILE`, `REPOS_EXISTS`, `SPEC_MODE`, and `BRANCH`. `setup-plan` refuses to start when `spec.md` is missing, `§20` is still pending, a `[CẦN LÀM RÕ: ...]` marker is open, or `checklists/requirements.md` has an unresolved item. If it exits non-zero, stop, show its errors and name the command each one points to.
 
 2. **Load context & Repo Scope**: Read `FEATURE_SPEC` and `.specify/memory/constitution.md`, plus the `IMPL_PLAN` template (already copied if new: `setup-plan` picks `plan-template-compact.md` for `Compact` specs, `plan-template.md` for `Full`). An existing plan keeps its current structure.
    - **Repo Scope Gate**: If `REPOS_EXISTS` is `true`, read `REPOS_FILE` (`specs/<id>/repos.md`) as the repo scope (`Edit`/`Read`/`Skip`). If `REPOS_EXISTS` is `false` and the feature touches any child repo in `workstation.json` (or if the plan needs an unlisted child repo), **run `flex-repo-scope` now and write/update `FEATURE_DIR/repos.md`** before filling `plan.md`.
@@ -52,10 +50,6 @@ You **MUST** consider the user input before proceeding (if not empty).
      - Phase 1: Generate `data-model.md`, `contracts/`, and `quickstart.md`.
    - Re-evaluate Constitution Check post-design and tick completed items in `Checklist sẵn sàng cho /speckit-tasks`.
    - Run `node scripts/speckit-cli.js validate --feature "<SPECS_DIR>" --stage plan --stamp` (only after `plan.md` reflects the current spec: `--stamp` records the spec fingerprint when validation passes) to confirm zero leftover sample trees (`# [XÓA NẾU KHÔNG DÙNG]`), zero unfilled tokens, and valid `repos.md` coverage.
-
-## Mandatory Post-Execution Hooks
-
-Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
 
 ## Completion Report
 
@@ -129,5 +123,4 @@ Kiểm tra cách triển khai và dependency hiện có trong repo trước. N�
 ## Done When
 
 - [ ] Plan workflow executed and design artifacts generated
-- [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with branch, plan path, and generated artifacts

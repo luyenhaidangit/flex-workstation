@@ -101,14 +101,16 @@ node scripts/speckit-cli.js status [--all]
 - Khi cập nhật spec hiện có (`--feature <selected>`), `checklists/requirements.md` được giữ nguyên lịch sử review/ngoại lệ và chỉ đánh giá lại các mục `CHK###`; đồng thời `.specify/feature.local.json` được ghim vào feature đó.
 
 ### Documentation Impact Gate (`speckit-docbiz`) & Repo Scope Gate (`repos.md`)
-- `speckit-specify` và `speckit-clarify` đánh giá và điền `spec.md` §20 (`CẦN CẬP NHẬT` / `KHÔNG CẦN CẬP NHẬT`); tài liệu chỉ được viết bằng `speckit-docbiz` sau khi code xong, lúc đó ghi `CÓ CẬP NHẬT`. `setup-plan` chặn nếu §20 còn `CHƯA ĐÁNH GIÁ` hoặc `CẦN ĐÁNH GIÁ LẠI`.
+- `speckit-specify` và `speckit-clarify` đánh giá và điền `spec.md` §20 (`CẦN CẬP NHẬT` / `KHÔNG CẦN CẬP NHẬT`); tài liệu chỉ được viết bằng `speckit-docbiz` sau khi code xong, lúc đó ghi `CÓ CẬP NHẬT`. `setup-plan` chặn nếu §20 còn `CHƯA ĐÁNH GIÁ` hoặc `CẦN ĐÁNH GIÁ LẠI`, còn `[CẦN LÀM RÕ: ...]`, hoặc `checklists/requirements.md` còn mục mở.
 - `setup-tasks` và `check-prereqs --stage implement` cũng chạy `validate` và dừng khi có lỗi (gate §20 cũ, còn placeholder của template...). Spec cũ chưa có §20 chỉ bị cảnh báo. `validate --stage plan --stamp` ghi dấu vân tay §3/§5/§7/§8/§9/§15 vào cuối `plan.md`; nếu các mục này đổi sau đó, các lệnh sau sẽ cảnh báo trong `WARNINGS`.
 - Khi `/speckit-specify` (chế độ cập nhật) hoặc `/speckit-clarify` sửa `§3`, `§5`, `§7`, `§8`, `§9`, `§15`, agent đánh giá lại §20 ngay trong lần sửa đó.
-- `/speckit-clarify` ưu tiên gom tối đa 3–5 câu hỏi độc lập vào một lượt interactive picker (khi runtime hỗ trợ) và ghi `spec.md` theo batch; chỉ hỏi tuần tự 1 câu/lượt khi câu sau phụ thuộc câu trước hoặc runtime không có picker.
+- `/speckit-clarify` ưu tiên gom câu hỏi độc lập vào interactive picker, tối đa 4 câu mỗi lượt và 5 câu mỗi phiên (khi runtime hỗ trợ) và ghi `spec.md` theo batch; chỉ hỏi tuần tự 1 câu/lượt khi câu sau phụ thuộc câu trước hoặc runtime không có picker.
 - Ngay đầu `/speckit-plan`, nếu feature chạm bất kỳ sub-repo nào trong `workstation.json` mà chưa có `specs/<id>/repos.md`, agent bắt buộc chạy `flex-repo-scope` để khởi tạo `repos.md` (`Edit`/`Read`/`Skip`).
 
 ### Quality Gates & Khử thiên kiến tự chấm (Self-Grading Bias)
 - `checklists/requirements.md` sinh từ template mặc định ở trạng thái `- [ ] ... [Status: Chưa kiểm]` để buộc đánh giá từng tiêu chí `CHK001–CHK006`. Quy ước checkbox: `Pass`, `Không áp dụng` và `Fail (ngoại lệ đã phê duyệt)` dùng `[x]`; `Fail` chưa duyệt hoặc `Chưa kiểm` dùng `[ ]` và chặn `/speckit-implement`.
+- `/speckit-checklist` tự chấm mục vừa sinh, chỉ để mở mục `Fail`; `/speckit-clarify` chấm lại các mục mở sau khi spec đổi.
+- `/speckit-implement` chạy `Validation Commands` và checklist `Verification` của specialist skill rồi sửa ngay, để converge không phải trả về thêm vòng.
 - Với `/speckit-analyze` và `/speckit-converge`, khi chạy nối tiếp trong cùng phiên vừa viết plan/code, ưu tiên ủy quyền bước dò lỗi cho subagent đọc độc lập (`research`) để tăng tính khách quan.
 
 ### Đóng vòng đời tại `/speckit-converge` (Convergence & Closeout)
@@ -129,7 +131,7 @@ node scripts/speckit-cli.js status [--all]
 ### Task vận hành, task được miễn và độ phủ yêu cầu
 - `[OPS]`: task cần server, credential, push/deploy, sự cho phép hoặc thao tác tay; gom ở phase `Vận hành`. Chỉ còn `[OPS]` thì spec chuyển `Chờ vận hành`.
 - `[Miễn: lý do, người duyệt, ngày]`: kiểm chứng người dùng chấp nhận bỏ; CLI đếm và liệt kê riêng.
-- ID `MVP`/`FR`/`BR`/`SEC`/`NFR`/`SC` không có trong `tasks.md` bị cảnh báo, và chặn khi đóng. ID hoãn ghi ở mục `Yêu cầu hoãn`.
+- ID `MVP`/`FR`/`BR`/`SEC`/`NFR`/`SC` không có trong `tasks.md` bị cảnh báo, và chặn khi đóng (trừ `SC`, vì có thể là KPI sau phát hành). Converge append task cho ID còn thiếu. ID hoãn ghi ở mục `Yêu cầu hoãn`.
 
 ## Artifacts sinh ra theo từng feature
 

@@ -26,6 +26,7 @@ const {
   getDocBizStatus,
   isDocBizPending,
   getBusinessHash,
+  getSpecBlockers,
   validateStage,
 } = require('./validate-speckit-artifact');
 const { convergeState } = require('./speckit-converge-state');
@@ -400,8 +401,9 @@ function stampBusinessHash(planFile, specText) {
   fs.writeFileSync(planFile, pattern.test(plan) ? plan.replace(pattern, marker) : `${plan.trimEnd()}\n\n${marker}\n`, 'utf8');
 }
 
-function main() {
-  const args = parseArgs(process.argv.slice(2));
+// Returns the exit code, so tests can run commands without starting a process.
+function main(argv) {
+  const args = parseArgs(argv);
   const sub = args._[0];
   const asJson = Boolean(args.json);
 
@@ -414,7 +416,7 @@ function main() {
         includeTasks: true,
       });
       outputResult(paths, asJson);
-      return;
+      return 0;
     }
 
     if (sub === 'status') {
@@ -426,14 +428,14 @@ function main() {
           console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}`);
         }
       }
-      return;
+      return 0;
     }
 
     if (sub === 'hooks') {
       const stage = args.stage;
       if (!stage) throw new Error('Missing --stage <stage> for hooks subcommand.');
       outputResult({ STAGE: stage, HOOKS: loadExtensionHooks(stage) }, asJson);
-      return;
+      return 0;
     }
 
     if (sub === 'setup-specify') {
@@ -462,7 +464,7 @@ function main() {
           },
           asJson
         );
-        return;
+        return 0;
       }
 
       const rawSlug = String(args['short-name'] || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -482,7 +484,7 @@ function main() {
             },
             asJson
           );
-          return;
+          return 0;
         }
       }
 
@@ -537,7 +539,7 @@ function main() {
         },
         asJson
       );
-      return;
+      return 0;
     }
 
     if (sub === 'check-prereqs') {
@@ -561,7 +563,7 @@ function main() {
         };
         if (hooks) payload.HOOKS = hooks;
         outputResult(payload, asJson);
-        return;
+        return 0;
       }
       if (!fs.existsSync(paths.FEATURE_SPEC)) {
         throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Run /speckit-specify first.`);
@@ -598,7 +600,7 @@ function main() {
       };
       if (hooks) payload.HOOKS = hooks;
       outputResult(payload, asJson);
-      return;
+      return 0;
     }
 
     if (sub === 'setup-plan') {
@@ -610,8 +612,10 @@ function main() {
       const docBizStatus = getDocBizStatus(specText);
       if (isDocBizPending(docBizStatus)) {
         console.error(`ERROR: Documentation Impact Gate in spec.md §20 is "${docBizStatus}". Run /speckit-docbiz before /speckit-plan.`);
-        process.exit(2);
+        return 2;
       }
+      const blockers = getSpecBlockers(paths, specText);
+      if (blockers.length > 0) throw new Error(blockers.join('\nERROR: '));
       fs.mkdirSync(paths.FEATURE_DIR, { recursive: true });
       const specMode = specModeOf(specText);
       let copiedTemplate = false;
@@ -637,7 +641,7 @@ function main() {
         },
         asJson
       );
-      return;
+      return 0;
     }
 
     if (sub === 'setup-tasks') {
@@ -667,13 +671,13 @@ function main() {
         },
         asJson
       );
-      return;
+      return 0;
     }
 
     if (sub === 'converge-state') {
       const paths = resolveFeaturePaths({ feature: args.feature });
       outputResult(convergeState(paths, { save: Boolean(args.save) }), asJson);
-      return;
+      return 0;
     }
 
     if (sub === 'validate') {
@@ -694,19 +698,19 @@ function main() {
         for (const e of res.errors) console.error(`  ERROR: ${e}`);
         for (const w of res.warnings) console.warn(`  WARN: ${w}`);
       }
-      process.exit(res.ok ? 0 : 1);
+      return res.ok ? 0 : 1;
     }
 
     console.error('Usage: node scripts/speckit-cli.js <status|paths|hooks|check-prereqs|setup-specify|setup-plan|setup-tasks|converge-state|validate> [options]');
-    process.exit(1);
+    return 1;
   } catch (err) {
     console.error(`ERROR: ${err.message}`);
-    process.exit(1);
+    return 1;
   }
 }
 
 if (require.main === module) {
-  main();
+  process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { resolveFeaturePaths, resolveTemplate, loadExtensionHooks, countCheckboxes, scanChecklists, validateStage };
+module.exports = { main, resolveFeaturePaths, resolveTemplate, loadExtensionHooks, countCheckboxes, scanChecklists, validateStage };

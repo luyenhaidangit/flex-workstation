@@ -14,7 +14,7 @@ const TASK_SOFT_LIMIT = 40;
 const COMPACT_SOFT_LIMITS = { spec: 10000, plan: 14000, tasks: 10000 };
 const WAIVED_TASK = /\[Miễn:|Ngoại lệ đã phê duyệt/i;
 // Bracket tokens in templates that are real syntax, not placeholders to fill in.
-const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
+const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|OPS|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
 
 function stripCodeFences(markdown) {
   return markdown.replace(/```[\s\S]*?```/g, '');
@@ -161,6 +161,23 @@ function findUncoveredIds(specText, tasksText) {
   return [...new Set([...declared].map((m) => m[1]))].filter((id) => !new RegExp(`\\b${id}\\b`).test(tasksText));
 }
 
+// Reasons a spec is not ready for planning. Specs without a requirements checklist
+// predate it and are not blocked here.
+function getSpecBlockers(paths, specText) {
+  const blockers = [];
+  const questions = stripCodeFences(specText).match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ):\s*(?!\.\.\.)[^\]]+\]/gi) || [];
+  if (questions.length > 0) {
+    blockers.push(`spec.md còn ${questions.length} câu hỏi chưa làm rõ: ${questions.join('; ')}. Chạy /speckit-clarify.`);
+  }
+  const requirements = scanChecklists(paths.CHECKLISTS_DIR).find((c) => c.file === 'requirements.md');
+  if (requirements && requirements.status !== 'PASS') {
+    blockers.push(
+      `checklists/requirements.md còn ${requirements.incomplete} mục chưa đạt, ${requirements.uninspectedCount} mục chưa kiểm. Chạy /speckit-specify để sửa spec, hoặc ghi ngoại lệ được phê duyệt.`
+    );
+  }
+  return blockers;
+}
+
 function validateStage(paths, stage, options = {}) {
   const errors = [];
   const warnings = [];
@@ -192,7 +209,7 @@ function validateStage(paths, stage, options = {}) {
 
   const warnIfOversized = (kind, text) => {
     if (/^Compact\b/i.test(info.specMode) && text.length > COMPACT_SOFT_LIMITS[kind]) {
-      warnings.push(`${kind}.md is ${text.length} characters; Compact ${kind}s should stay under ${COMPACT_SOFT_LIMITS[kind]}.`);
+      warnings.push(`${kind}.md is ${text.length} characters; a Compact ${kind}.md should stay under ${COMPACT_SOFT_LIMITS[kind]}.`);
     }
   };
 
@@ -355,10 +372,14 @@ function validateStage(paths, stage, options = {}) {
       warnings.push(`tasks.md has ${taskLines.length} tasks (over ${TASK_SOFT_LIMIT}). Consider splitting the feature, or run /speckit-implement per user story.`);
     }
     const uncovered = findUncoveredIds(specText, tasksText);
-    if (uncovered.length > 0) {
-      const message = `Requirement ID(s) in spec.md with no task in tasks.md: ${uncovered.join(', ')}. Add tasks or list them under "Yêu cầu hoãn".`;
-      (options.preClose || options.verifyClosed ? errors : warnings).push(message);
-    }
+    const reportUncovered = (ids, sink) => {
+      if (ids.length > 0) {
+        sink.push(`Requirement ID(s) in spec.md with no task in tasks.md: ${ids.join(', ')}. Add tasks or list them under "Yêu cầu hoãn".`);
+      }
+    };
+    // SC can be a post-launch KPI with no buildable work, so it never blocks closing.
+    reportUncovered(uncovered.filter((id) => id.startsWith('SC-')), warnings);
+    reportUncovered(uncovered.filter((id) => !id.startsWith('SC-')), options.preClose || options.verifyClosed ? errors : warnings);
   }
 
   if (stage === 'implement' || stage === 'converge') {
@@ -406,5 +427,6 @@ module.exports = {
   getDocBizStatus,
   isDocBizPending,
   getBusinessHash,
+  getSpecBlockers,
   validateStage,
 };

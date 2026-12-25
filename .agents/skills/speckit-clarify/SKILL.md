@@ -25,9 +25,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js check-prereqs --paths-only --stage clarify --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (before Step 2) or `HOOKS.after` (before the Completion Report): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (before Step 2) and `HOOKS.after` (before the Completion Report).
 
 ## Outline
 
@@ -100,7 +98,7 @@ Execution steps:
    - Clarification would not materially change implementation or validation strategy
    - Information is better deferred to planning phase (note internally)
 
-4. Generate (internally) a prioritized queue of candidate clarification questions (maximum 5). Do NOT output them all at once. Apply these constraints:
+4. Generate (internally) a prioritized queue of candidate clarification questions (maximum 5). Apply these constraints:
     - Maximum of 5 total questions across the whole session.
     - Each question must be answerable with EITHER:
        - A short multiple‑choice selection (2–5 distinct, mutually exclusive options), OR
@@ -113,7 +111,7 @@ Execution steps:
 
 5. Questioning loop (batch interactive picker preferred, sequential fallback):
     - **Batch mode with interactive picker (preferred when `ask_question` / `AskUserQuestion` is available and queued questions are independent)**:
-       - Group all independent high-impact questions (up to 5 total across the session) into a single picker call so the user can answer in one turn.
+       - Group all independent high-impact questions into one picker call, at most 4 per call (the `AskUserQuestion` limit); a 5th goes in a second call.
        - For each question, put the best option first prefixed with `(Recommended)` and include a brief rationale in the option text or lead-in.
        - If a follow-up question depends on an earlier answer, ask it in a second turn only if total asked questions remain ≤ 5.
     - **Sequential text mode (fallback when no interactive picker exists, or when each question depends on the previous answer)**:
@@ -166,6 +164,8 @@ Execution steps:
          - **Still unchecked**: items that remain unchecked.
       8. Record the before/after gate-complete counts as checked/total checkbox items (e.g., "4/6 → 5/6 items complete").
 
+10. **Re-check domain checklists**: re-evaluate the open `[ ]` items of every other file in `FEATURE_DIR/checklists/` against the updated spec, with the same `Status:` rules as step 9.
+
 Behavior rules:
 
 - If no meaningful ambiguities found (or all potential questions would be low-impact), respond: "No critical ambiguities detected worth formal clarification." and suggest proceeding.
@@ -177,10 +177,6 @@ Behavior rules:
 - If quota reached with unresolved high-impact categories remaining, explicitly flag them under Deferred with rationale.
 
 Context for prioritization: $ARGUMENTS
-
-## Mandatory Post-Execution Hooks
-
-Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
 
 ## Completion Report
 
@@ -199,5 +195,4 @@ Report completion (after questioning loop ends or early termination):
 
 - [ ] Spec ambiguities identified and clarifications integrated into spec file
 - [ ] Spec quality checklist re-validated against updated spec (if `FEATURE_DIR/checklists/requirements.md` exists)
-- [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
 - [ ] Completion reported to user with questions answered, sections touched, checklist status, and coverage summary

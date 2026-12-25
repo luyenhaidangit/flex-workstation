@@ -25,9 +25,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js setup-tasks --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (after Step 1 setup) or `HOOKS.after` (before the Completion Report): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (after Step 1 setup) and `HOOKS.after` (before the Completion Report).
 
 ## Outline
 
@@ -75,10 +73,6 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Dependencies section showing story completion order and parallel opportunities
    - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage tasks` to verify zero leftover template tokens, unique sequential `T###` IDs, and zero `[P]` same-file conflicts before reporting completion.
 
-## Mandatory Post-Execution Hooks
-
-Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
-
 ## Completion Report
 
 Output path to generated tasks.md and summary:
@@ -101,5 +95,4 @@ All detailed sizing, Foundational boundary, `[P]` conflict, Test Gate, migration
 
 - [ ] tasks.md generated with all phases, task IDs, and file paths
 - [ ] Test tasks or documented manual/command validation cover every risk identified in `plan.md`
-- [ ] Extension hooks dispatched or skipped per Extension Hooks Protocol
 - [ ] Completion reported to user with task count, story breakdown, and MVP scope

@@ -4,6 +4,7 @@
 
 | Phiên bản | Ngày | Người thay đổi | Thay đổi | Lý do |
 |-----------|------|----------------|----------|-------|
+| 1.6.1 | 2026-12-25 | Nhóm Flex | Tách chi tiết §2, §5, §6 sang `constitution-reference.md`, `constitution.md` chỉ giữ quy tắc bắt buộc, gate và Definition of Done; không đổi nghĩa quy tắc | Mỗi lệnh Speckit nạp constitution một lần, phần lý do và cách kiểm tra ít khi cần |
 | 1.6.0 | 2026-12-25 | Nhóm Flex | §4: spec đã đóng là lịch sử; §5 II: `speckit-implement` tự sinh `tasks.md` cho Compact; chuyển §9–§11 sang `constitution-reference.md` | Gỡ mâu thuẫn với `AGENTS.md`, bớt một lệnh cho Compact và giảm context nạp mỗi lệnh |
 | 1.4.0 | 2026-11-26 | Nhóm Flex | Bổ sung chế độ `Compact` trong Spec Track, tích hợp Spec Reconciliation + Final Specialist Review + chốt `Trạng thái: Hoàn thành` vào nhánh `converged` của `speckit-converge`, và kiểm tra tĩnh qua `scripts/speckit-cli.js` | Giảm ~60% overhead template/artifact cho feature nhỏ và khép kín bước kết sổ cuối pipeline vốn dễ bị bỏ sót |
 | 1.3.0 | 2026-08-15 | Nhóm Flex | Bổ sung Specialist Skill Gate và final specialist review sau converge | Bảo đảm Speckit luôn route và áp dụng skill Flex phù hợp với artifact thực tế, không chỉ kiểm coverage spec/plan/tasks |

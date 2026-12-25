@@ -25,9 +25,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js check-prereqs --stage implement ... --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (after Step 1) or `HOOKS.after` (before the Completion Report): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (after Step 1) and `HOOKS.after` (before the Completion Report).
 
 ## Outline
 
@@ -108,10 +106,12 @@ You **MUST** consider the user input before proceeding (if not empty).
 9. Completion validation:
    - Verify all required tasks are completed
    - Check that implemented features match the original specification
-   - Validate that tests pass and coverage meets requirements
+   - Run the `Validation Commands` of `tasks.md` and report each command with its result. Leave commands that need a server or credential to their `[OPS]` task
    - Confirm the implementation follows the technical plan
-   - Confirm all selected specialist-skill checks were completed or any approved
-     exception is recorded in the relevant artifact
+   - Check the changed files against the `Verification` checklist of every selected
+     specialist skill. Fix violations now, within task scope, and rerun the affected
+     commands; do not leave them for `/speckit-converge`. Record any approved exception
+     in the relevant artifact
    - If only `[OPS]` tasks remain unchecked, set `**Trạng thái**` to `Chờ vận hành`
      and end the report with one list of those tasks (command, where to run it, expected
      evidence). Otherwise keep `Đang triển khai`
@@ -120,10 +120,6 @@ You **MUST** consider the user input before proceeding (if not empty).
      Review closeout all pass per Constitution §8).
 
 Note: This command assumes a complete task breakdown exists in tasks.md (step 1a creates it for `Compact` specs). If tasks are incomplete, suggest running `/speckit-tasks` to regenerate the list.
-
-## Mandatory Post-Execution Hooks
-
-Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
 
 ## Completion Report
 
@@ -136,6 +132,5 @@ Suggested next step: `/speckit-converge` to check for remaining gaps between the
 ## Done When
 
 - [ ] All in-scope non-`[OPS]` tasks completed and marked `[X]`; open `[OPS]` tasks listed for the user
-- [ ] Implementation validated against specification, plan, and test coverage
-- [ ] Extension hooks dispatched or skipped according to the rules in Mandatory Post-Execution Hooks above
+- [ ] `Validation Commands` and specialist `Verification` checklists run, with results reported
 - [ ] Completion reported to user with summary of completed work

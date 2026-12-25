@@ -93,8 +93,7 @@
 
 ## 19. Điều kiện sẵn sàng để lập plan kỹ thuật
 
-- [ ] Quality gate tại `checklists/requirements.md` đạt `Pass` hoặc `Pass có điều kiện`.
-- [ ] Không còn câu hỏi mở chặn phạm vi/dữ liệu/bảo mật.
+Điều kiện chuyển sang plan do `speckit-cli.js setup-plan` kiểm: `checklists/requirements.md` không còn mục mở, §18 không còn `CẦN LÀM RÕ`, §20 đã đánh giá.
 
 ## 20. Đánh giá tác động tài liệu nghiệp vụ
 

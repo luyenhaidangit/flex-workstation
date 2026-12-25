@@ -32,9 +32,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js check-prereqs --paths-only --stage checklist --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (after Step 1) or `HOOKS.after` (before finishing): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (after Step 1) and `HOOKS.after` (before finishing).
 
 ## Execution Steps
 
@@ -60,8 +58,10 @@ You **MUST** consider the user input before proceeding (if not empty).
    - **Traceability**: ≥80% of items MUST include a `[Spec §X]` / `[Plan §Y]` reference or `[Gap]`/`[Ambiguity]`/`[Conflict]`/`[Assumption]` marker.
    - **Consolidation**: Soft cap ~40 items; merge near-duplicates and prioritize by risk/impact.
 
-7. **Post-Execution Hooks**: Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
+7. **Evaluate the new items** against `spec.md` (and `plan.md` if it exists), so no item is left at `Chưa kiểm`:
+   - `Status: Pass` (`[x]`) only when you can cite the section that satisfies it; `Status: Không áp dụng` (`[x]`) with a short reason; otherwise `Status: Fail` (`[ ]`) with `Phát hiện` and `Đề xuất` beneath it.
+   - Do not edit `spec.md` or `plan.md`, and never approve an exception yourself. Open items stop `/speckit-implement`; `/speckit-clarify` re-evaluates them after the spec changes.
 
-8. **Report**: Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` first, then output the full checklist path, item count, created vs appended mode, focus areas/depth/audience, and suggested next step: if `spec.md §20` is `CHƯA ĐÁNH GIÁ` or `CẦN ĐÁNH GIÁ LẠI`, run `/speckit-docbiz` first; otherwise `/speckit-plan` (or `/speckit-clarify` if open ambiguities remain).
+8. **Report**: Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` first, then output the full checklist path, item count, created vs appended mode, Pass/Fail counts with every Fail listed, focus areas/depth/audience, and suggested next step: if `spec.md §20` is `CHƯA ĐÁNH GIÁ` or `CẦN ĐÁNH GIÁ LẠI`, run `/speckit-docbiz` first; otherwise `/speckit-plan` (or `/speckit-clarify` if open ambiguities remain).
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke any other `/speckit-*` command. Report completion and wait for the user to explicitly invoke the next step.

@@ -4,16 +4,19 @@ Ghi chú bảo trì Speckit, runtime guidance, CLI kiểm tra tĩnh và constitu
 
 ## Constitution & Kiến trúc hiện hành
 
-- Constitution hiện ở version `1.6.0` (§9–§11 ở `.specify/memory/constitution-reference.md`, lịch sử tại `.specify/memory/constitution-history.md`): hỗ trợ phân tầng `Light Track` / `Compact Spec Track` / `Full Spec Track`, Specialist Skill Gate hai pha qua `flex-using-agent-skills`, kiểm tra tĩnh đa nền tảng qua `scripts/speckit-cli.js`, và quy trình Closeout khép kín ngay trong nhánh `converged` của `speckit-converge`.
+- Constitution hiện ở version `1.6.1` (chi tiết §2, §5, §6 và §9–§11 ở `.specify/memory/constitution-reference.md`, lịch sử tại `.specify/memory/constitution-history.md`): hỗ trợ phân tầng `Light Track` / `Compact Spec Track` / `Full Spec Track`, Specialist Skill Gate hai pha qua `flex-using-agent-skills`, kiểm tra tĩnh đa nền tảng qua `scripts/speckit-cli.js`, và quy trình Closeout khép kín ngay trong nhánh `converged` của `speckit-converge`.
 - Ba runtime (Codex `$speckit-*`, Antigravity `/speckit-*`, Claude Code `/speckit-*`) dùng chung source `.agents/skills/`.
 - `speckit-specify` bật model-invocation (không đặt `disable-model-invocation: true`) để nhận yêu cầu tạo feature bằng ngôn ngữ tự nhiên; 10 skill `speckit-*` còn lại giữ `disable-model-invocation: true` để khóa cứng cơ chế user-gated giữa các bước.
 
 ## Quy ước bảo trì
 
-- Khi thay đổi hành vi Speckit, template hoặc runtime guidance, đồng bộ `core/speckit/` và chạy cả 2 lệnh kiểm tra cơ học:
+- Khi thay đổi hành vi Speckit, template hoặc runtime guidance, đồng bộ `core/speckit/` và chạy các lệnh kiểm tra cơ học:
   - `node scripts/validate-skills.js` (kiểm tra frontmatter, routing table, độ dài dòng, `HARD STOP` và `ACTIVE_FEATURE_DIRECTORY` cho cả `flex-*` lẫn `speckit-*`).
+  - `node --test tests/speckit.test.js` (gate và validator của `speckit-cli.js`).
   - `powershell -NoProfile -File scripts/test-antigravity-runtime.ps1` (hoặc `pwsh` nếu có).
 - Mọi thao tác giải quyết đường dẫn feature, khởi tạo spec (`setup-specify`), đọc `.specify/extensions.yml` (`HOOKS`), kiểm tra điều kiện tiên quyết (`check-prereqs`, `setup-plan`, `setup-tasks`) và kiểm tra tĩnh (`validate`) ưu tiên gọi `node scripts/speckit-cli.js` (thuần Node stdlib, chạy giống hệt nhau trên Windows local và Linux Cloud container `CLAUDE_CODE_REMOTE=true`).
+- Cách xử lý hook khi `.specify/extensions.yml` có khai báo nằm ở `core/speckit/extension-hooks.md`; skill chỉ giữ một dòng trỏ tới.
+- Nhãn có cú pháp thật trong template (như `[OPS]`) phải nằm trong `TEMPLATE_SYNTAX` của `scripts/validate-speckit-artifact.js`, nếu không sẽ bị báo là placeholder chưa điền.
 - Các file `.specify/scripts/powershell/*.ps1` vẫn được giữ lại cho mục đích tương thích ngược với Spec Kit upstream / script bootstrap Windows; các skill `speckit-*` không gọi trực tiếp các script PowerShell này.
 - Không để biến môi trường `SPECIFY_FEATURE_DIRECTORY` ghi đè ngược vào `.specify/feature.json`; khi cần ghim cục bộ cho từng máy/phiên, dùng `.specify/feature.local.json` (đã gitignore, qua cờ `--pin`).
 - Giữ `.specify/templates/*.md` tinh gọn (chỉ chứa khung output và comment nhắc ngắn); quy tắc hướng dẫn dài và ví dụ mẫu cho AI phải đặt trong thư mục `references/` của skill tương ứng (như `.agents/skills/speckit-tasks/references/task-generation-rules.md` và `.agents/skills/speckit-checklist/references/domain-examples.md`).

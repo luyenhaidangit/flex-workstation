@@ -24,9 +24,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-`scripts/speckit-cli.js check-prereqs --stage converge ... --json` reads `.specify/extensions.yml` and returns `HOOKS: { before: [...], after: [...] }`.
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (after Step 1) or `HOOKS.after` (Step 9, after reporting convergence outcome): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+The setup command below returns `HOOKS`. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (after Step 1) and `HOOKS.after` (Step 9, after reporting convergence outcome).
 
 ## Goal
 
@@ -139,6 +137,8 @@ severity, and a short human-readable description with the evidence (the file/are
 
 **Specialist review (same pass)**: Route the changed source artifacts once via `flex-using-agent-skills` (keeping `speckit-converge` as lifecycle owner), then check them against the `Verification` checklist of each selected specialist skill (e.g. `flex-dotnet-engineering`, `flex-database-engineering`, `flex-frontend-engineering`, `flex-naming-convention`, `flex-codebase-architect`). Record each Blocker/High violation as a `contradicts` / `partial` finding whose `source-ref` names the skill, so gaps and review findings reach `tasks.md` together.
 
+**IDs without a task**: Record each non-`SC` ID that `WARNINGS` lists as having no task as a `partial` finding, even when the code seems to satisfy it, because `--pre-close` rejects it: the appended task implements or verifies that ID. If the user decides to defer it instead, add it to `Yêu cầu hoãn` in `tasks.md`. Uncovered `SC` IDs are warnings; append a task only for buildable ones.
+
 **Operational and waived tasks**: An open `[OPS]` task is not a code gap; do not append a duplicate for it. A task marked `[Miễn: ...]` is accepted, not verified: list every waived ID in the report.
 
 ### 5. Assign Severity
@@ -200,7 +200,7 @@ Append to the **end** of `tasks.md`, per the append contract:
 1. Do **not** modify `tasks.md` — no empty phase header.
 1a. **Run the tests**: run the `Validation Commands` section of `tasks.md` (plus the quickstart/plan verification commands when it has none). A command that needs a server or credential belongs to an `[OPS]` task: do not run it, name it. If any command fails, this is not converged: append it as a finding (`tasks_appended`). If none can run here, report `blocked`. Report each command with its result.
 1b. When validation passed, run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --save` so a later run on unchanged code goes straight to the close check.
-2. **Pre-close check, before touching `spec.md`**: run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --pre-close`. If it fails (open tasks, incomplete checklist, requirement ID without task, business documentation still `CẦN CẬP NHẬT`), report `blocked` with each error and the command that resolves it (`[OPS]` tasks: list them; documentation: `/speckit-docbiz`; then `/speckit-converge` again). Do not change `**Trạng thái**`.
+2. **Pre-close check, before touching `spec.md`**: run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --pre-close`. If it fails (open tasks, incomplete checklist, business documentation still `CẦN CẬP NHẬT`), report `blocked` with each error and the command that resolves it (`[OPS]` tasks: list them; documentation: `/speckit-docbiz`; then `/speckit-converge` again). Do not change `**Trạng thái**`. Exception: when it rejects a requirement ID without a task, append that task as in Step 4 (`tasks_appended`).
 3. **Spec Reconciliation & Header Closeout** (only when step 2 passes):
    - Compare actual implemented behavior against `spec.md`:
      - If minor implementation-time adjustments occurred within approved scope, update only the affected section(s) of `spec.md` and set `**Ngày reconcile cuối**: YYYY-MM-DD — đã cập nhật` (if business flow, role, entity, or scope changed materially, set `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI`, stop as `blocked` and ask for `/speckit-docbiz`).

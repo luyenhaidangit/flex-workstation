@@ -21,9 +21,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
 
-Run `node scripts/speckit-cli.js hooks --stage constitution --json` once before Step 1 to read `.specify/extensions.yml` (`HOOKS: { before: [...], after: [...] }`).
-- If a hook list is empty, skip silently without reading `.specify/extensions.yml` again.
-- For each entry in `HOOKS.before` (before Step 1) or `HOOKS.after` (before the final summary): if `optional: true`, display `Command: \`{slashCommand}\``, `Description`, and `Prompt`; if `optional: false`, emit `EXECUTE_COMMAND: {command}`, invoke it, and wait for completion.
+Run `node scripts/speckit-cli.js hooks --stage constitution --json` once before Step 1. Empty lists (the normal case) are skipped silently. Otherwise read `core/speckit/extension-hooks.md` and dispatch `HOOKS.before` (before Step 1) and `HOOKS.after` (before the final summary).
 
 ## Outline
 
@@ -33,7 +31,7 @@ You are updating the project constitution at `.specify/memory/constitution.md`. 
 
 Follow this execution flow:
 
-1. Load the existing constitution at `.specify/memory/constitution.md`.
+1. Load the existing constitution at `.specify/memory/constitution.md` and its details in `.specify/memory/constitution-reference.md`. Keep binding rules, gates and Definition of Done in the first file (every Speckit command loads it) and rationale, checks and exceptions in the second; update both when a principle changes.
    - Identify every placeholder token of the form `[ALL_CAPS_IDENTIFIER]`.
    **IMPORTANT**: The user might require less or more principles than the ones used in the template. If a number is specified, respect that - follow the general template. You will update the doc accordingly.
 

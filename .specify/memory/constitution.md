@@ -2,45 +2,11 @@
 
 | Phiên bản | Trạng thái | Phê chuẩn | Sửa đổi gần nhất | Chủ sở hữu |
 |-----------|-----------|-----------|-------------------|------------|
-| 1.6.0 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
+| 1.6.1 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
 
----
+Nguồn điều phối cao nhất cho spec, plan, task, review và AI tooling của Flex. File này là phần lõi mọi lệnh Speckit nạp. Lý do, cách kiểm tra, ngoại lệ và tiêu chuẩn chi tiết nằm ở [constitution-reference.md](constitution-reference.md) và có hiệu lực ngang file này; đọc phần tương ứng khi gate bên dưới chưa rõ, khi review PR, khi ghi ngoại lệ hoặc khi sửa constitution.
 
-## 1. Mục đích
-
-Quy ước này là nguồn điều phối cao nhất cho `flex-workstation`: cách viết spec,
-lập plan, sinh task, review, bootstrap và vận hành AI tooling cho các project Flex.
-Nó đảm bảo mọi thay đổi đi qua cùng một chuẩn có thể kiểm tra, không phụ thuộc vào
-một agent cụ thể và không làm workstation biến thành nơi triển khai code sản phẩm.
-
----
-
-## 2. Phạm vi áp dụng
-
-Quy ước này áp dụng cho:
-
-- `spec.md`
-- `plan.md`
-- `research.md`
-- `data-model.md`
-- `contracts/`
-- `quickstart.md`
-- `tasks.md`
-- Pull request / code review
-- Release / rollback nếu có
-- Tài liệu workspace trong `README.md` và `docs/`
-- Runtime guidance trong `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, `.codex/`
-
----
-
-## 3. Quy ước từ khóa
-
-- **PHẢI**: Bắt buộc tuân thủ. Nếu vi phạm, spec/plan/task/review/release không được thông qua trừ khi có ngoại lệ được phê duyệt.
-- **KHÔNG ĐƯỢC**: Bị cấm.
-- **NÊN**: Mặc định phải làm, chỉ bỏ qua khi có lý do rõ ràng.
-- **CÓ THỂ**: Tùy chọn, áp dụng khi phù hợp.
-
----
+**PHẢI** / **KHÔNG ĐƯỢC**: bắt buộc, trừ khi có ngoại lệ được phê duyệt. **NÊN**: mặc định làm, bỏ qua phải có lý do. **CÓ THỂ**: tùy chọn.
 
 ## 4. Source of Truth và thứ tự ưu tiên artifact
 
@@ -60,172 +26,21 @@ Thứ tự này áp dụng cho feature đang mở. Spec của feature đã `Hoà
 - Nếu code khác task/plan, PR PHẢI giải thích lý do thay đổi.
 - AI/dev KHÔNG ĐƯỢC tự mở rộng hoặc thay đổi ý nghĩa nghiệp vụ đã được duyệt trong spec.
 
----
-
 ## 5. Nguyên tắc cốt lõi
 
-### I. Điều phối workspace, không triển khai sản phẩm
+- **I. Điều phối workspace**: code sản phẩm PHẢI nằm trong repo con khai báo ở `workstation.json`, không nằm trong workstation root. Chỉ sửa repo con khi yêu cầu nêu rõ repo đó. KHÔNG ĐƯỢC tạo submodule, subtree hoặc version link khi chưa có yêu cầu.
+- **II. Spec trước code**: mọi tính năng PHẢI có spec nghiệp vụ trước khi code; spec mô tả WHY/WHAT, plan mô tả HOW. Ngoại lệ là `Light Track` (bug nhỏ đã có test, refactor không đổi hành vi) và hotfix khẩn cấp (điều kiện ở `constitution-reference.md` §5 II). Chỉ code khi `spec.md`, `plan.md`, `tasks.md` đầy đủ; với `Compact`, `speckit-implement` được tự sinh `tasks.md`. KHÔNG ĐƯỢC implement thứ không có trong spec hoặc task.
+- **III. Không phụ thuộc agent**: skill và nguyên tắc dùng chung mọi runtime. KHÔNG ĐƯỢC hardcode key, token hoặc credential trong repo.
+- **IV. Bootstrap tái lập**: máy mới PHẢI làm việc được chỉ bằng script và tài liệu onboarding.
+- **V. Thay đổi phẫu thuật**: chỉ sửa đúng phần cần. KHÔNG ĐƯỢC thêm tính năng suy đoán, abstraction dùng một lần hoặc refactor không liên quan. Đổi hành vi Speckit PHẢI cập nhật `core/speckit/`.
+- **VI. Vị trí database**: trước khi tạo migration/schema, `plan.md` PHẢI ghi database đích và repo chứa migration, kèm dẫn chứng từ `core/architecture/system-map.md` hoặc spec tiền lệ. Không có tiền lệ rõ hoặc tài liệu mâu thuẫn thì PHẢI ghi thành `TQ` và giải quyết trước khi sinh task; KHÔNG ĐƯỢC chọn theo thói quen.
 
-**Quy định**: `flex-workstation` điều phối tài liệu, bootstrap, skill source và AI tooling config. Code sản phẩm PHẢI nằm trong sub-repo tương ứng, không nằm trong workstation root.
+## 6. Tiêu chuẩn artifact
 
-**Lý do**: Workstation là lớp điều phối chung. Trộn code sản phẩm vào đây sẽ phá vỡ ranh giới repo, lịch sử Git và quy trình release độc lập.
-
-**Áp dụng cho**: `workstation.json`, `docs/`, scripts bootstrap, runtime config, sub-repo trong workspace root.
-
-**Cách kiểm tra**:
-- Thay đổi code sản phẩm nằm trong repo con được khai báo trong `workstation.json`.
-- Workstation Git ignore toàn bộ thư mục sub-repo.
-- PR workstation không chứa thay đổi source code của sub-repo nếu yêu cầu chỉ thuộc workstation.
-- Không có submodule, subtree hoặc version link giữa repo khi chưa có yêu cầu rõ ràng.
-
-**Ngoại lệ**:
-- Chỉ được sửa code trong sub-repo khi yêu cầu của người dùng nêu rõ repo con đó là phạm vi làm việc.
-- Mọi liên kết version giữa repo PHẢI có lý do, người phê duyệt và tài liệu rollback.
-
-### II. Spec trước code
-
-**Quy định**: Mọi tính năng PHẢI bắt đầu bằng spec nghiệp vụ trước khi có implementation. Ngoại lệ là `Light Track` (bug nhỏ đã có test, hoặc refactor không đổi hành vi): làm trực tiếp kèm test, và chuyển sang Spec Track ngay khi phải đổi hành vi nghiệp vụ. Spec mô tả WHY/WHAT; plan mô tả HOW; tasks chia nhỏ công việc kiểm chứng được. Tùy độ phức tạp, Spec Track hỗ trợ hai chế độ: `Compact` (cho feature nằm gọn trong 1 repo, không đổi DB schema dùng chung và không tạo breaking public contract — nhúng thẳng research, data và quickstart vào `plan.md`) và `Full` (sinh đầy đủ bộ file Phase 0/1).
-
-**Lý do**: Spec là nguồn sự thật nghiệp vụ. Code theo sau spec để tránh scope creep, assumption âm thầm và implementation không trace được.
-
-**Áp dụng cho**: `spec.md`, `plan.md`, `tasks.md`, code review, `/speckit-*` và `$speckit-*`.
-
-**Cách kiểm tra**:
-- Chạy `speckit-specify` với mô tả nghiệp vụ trước bất kỳ implementation nào.
-- Tech stack và architecture chỉ được đưa vào `speckit-plan`, không đưa vào `speckit-specify`.
-- `spec.md` được lưu tại `specs/<feature-id>/spec.md` và được cập nhật khi scope thay đổi.
-- `speckit-implement` chỉ code sau khi `spec.md`, `plan.md` và `tasks.md` đầy đủ; với `Compact`, `speckit-implement` được tự sinh `tasks.md` trước khi code.
-- KHÔNG ĐƯỢC implement feature không có trong spec hoặc task list.
-
-**Ngoại lệ**:
-- Hotfix khẩn cấp CÓ THỂ code trước khi hoàn tất đầy đủ artifact, nhưng PR PHẢI ghi lý do, rủi ro, người phê duyệt và task cập nhật spec/plan/tasks ngay sau đó.
-
-### III. Tooling không phụ thuộc agent
-
-**Quy định**: Cấu hình AI tooling KHÔNG ĐƯỢC lock-in vào một agent cụ thể. Claude Code, Codex CLI và các agent khác PHẢI có runtime config riêng nhưng dùng chung nguyên tắc và skill source khi phù hợp.
-
-**Lý do**: Workspace cần dùng được qua nhiều agent mà không nhân đôi logic hoặc lệ thuộc runtime của một công cụ.
-
-**Áp dụng cho**: `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`, `.codex/`, `skills/`, `.specify/`.
-
-**Cách kiểm tra**:
-- Mỗi agent có runtime config riêng.
-- Skill source dùng chung lưu tại `skills/` hoặc `.agents/skills/` theo cấu trúc đã document.
-- Tài liệu workflow nêu rõ cú pháp phù hợp từng agent: `$speckit-*` cho Codex skill invocation và `/speckit-*` cho slash command khi runtime hỗ trợ.
-- Không hardcode API key, token hoặc credential vào bất kỳ file config nào trong repo.
-
-**Ngoại lệ**:
-- Runtime-specific wrapper được phép nằm trong thư mục config của agent nếu không thay đổi source-of-truth chung.
-
-### IV. Bootstrap có thể tái lập
-
-**Quy định**: Máy mới PHẢI đạt trạng thái làm việc đầy đủ bằng `SYNC_WORKSPACE.cmd`. Không yêu cầu setup thủ công ngoài script và tài liệu onboarding.
-
-**Lý do**: Bootstrap tái lập giảm sai lệch môi trường và giúp agent/dev mới vào workspace không cần kiến thức ngầm.
-
-**Áp dụng cho**: `core/setup/sync-workspace/SYNC_WORKSPACE.cmd`, `scripts/bootstrap.ps1`, `workstation.json`, `core/setup/onboarding.md`.
-
-**Cách kiểm tra**:
-- Tool dependency như Claude Code, `uv`, `specify-cli`, `rtk`, `ccusage` được kiểm tra/cài tự động khi phù hợp.
-- `specify init` chạy tự động với `--force --script-type ps` khi cần.
-- `.claude/settings.local.json` được giữ nguyên nếu đã tồn tại.
-- Mọi bước setup thủ công bắt buộc đều được document trong `core/setup/onboarding.md`.
-- Repo có local changes, origin khác cấu hình hoặc detached HEAD được cảnh báo và bỏ qua, không force overwrite.
-
-**Ngoại lệ**:
-- Tool yêu cầu đăng nhập cá nhân CÓ THỂ cần thao tác thủ công, nhưng onboarding PHẢI ghi rõ.
-
-### V. Thay đổi phẫu thuật và đơn giản
-
-**Quy định**: Chỉ thay đổi đúng những gì cần để giải quyết yêu cầu. KHÔNG ĐƯỢC thêm tính năng suy đoán, abstraction dùng một lần, refactor/format/comment không liên quan hoặc error handling cho tình huống không thể xảy ra.
-
-**Lý do**: Thay đổi nhỏ, rõ, đúng phạm vi giúp review nhanh, giảm rủi ro và tránh làm nhiễu lịch sử.
-
-**Áp dụng cho**: code, docs, scripts, templates, runtime config, task implementation.
-
-**Cách kiểm tra**:
-- Diff chỉ chạm file liên quan trực tiếp đến yêu cầu.
-- Xóa import/biến/hàm mà chính thay đổi hiện tại làm thừa.
-- Không tự ý xóa dead code từ trước khi chưa được yêu cầu.
-- Không sửa source code project con khi yêu cầu chỉ thuộc workstation.
-- Khi thay đổi hành vi Speckit/template/runtime, cập nhật tài liệu tương ứng trong `core/speckit/`.
-- Khi thay đổi onboarding hoặc cấu trúc workspace, cập nhật `core/setup/onboarding.md` hoặc `core/architecture/system-map.md`.
-
-**Ngoại lệ**:
-- Refactor nhỏ được phép nếu là điều kiện trực tiếp để thay đổi hiện tại chạy đúng và được nêu rõ trong task/PR.
-
-### VI. Xác định vị trí cross-repo/database trước khi code
-
-**Quy định**: Trước khi tạo migration, schema hoặc bất kỳ thay đổi database nào, PHẢI phân tích và ghi rõ trong `plan.md`: (a) dữ liệu thuộc database/instance nào (database dùng chung hiện có, database riêng của service, hoặc cần tạo database mới), (b) repo chứa migration/schema tương ứng. Quyết định PHẢI đối chiếu `core/architecture/system-map.md` (mục Projects, Data Architecture) và tiền lệ trong spec trước đó. Nếu không có tiền lệ rõ ràng hoặc `system-map.md` mâu thuẫn với thực tế, PHẢI ghi thành câu hỏi cần làm rõ (`TQ`) và xử lý trong Phase 0 research trước khi sinh tasks — KHÔNG ĐƯỢC tự chọn vị trí theo thói quen (ví dụ mặc định gộp migration dùng chung vào repo service đang implement).
-
-**Lý do**: `flex-workstation` điều phối nhiều sub-repo độc lập; chọn sai vị trí migration (ví dụ đặt schema dùng chung vào repo service thay vì repo/DB đúng vai trò) gây phân mảnh nguồn sự thật và khó rollback tập trung.
-
-**Áp dụng cho**: `plan.md` (mục "Dữ liệu & Migration", "Cấu trúc project"), `core/architecture/system-map.md`, mọi feature có thay đổi database/schema/migration.
-
-**Cách kiểm tra**:
-- Mục "Dữ liệu & Migration" trong `plan.md` nêu rõ database đích và repo chứa migration, kèm dẫn chứng (`system-map.md` hoặc spec tiền lệ cụ thể).
-- Nếu feature tạo bảng/schema mới, plan PHẢI trả lời: dữ liệu thuộc database dùng chung hiện có, database riêng của service đang implement, hay cần database mới — không được mặc định chọn mà không phân tích.
-- `system-map.md` được cập nhật nếu quyết định tạo tiền lệ mới hoặc phát hiện tài liệu cũ sai/mâu thuẫn.
-
-**Ngoại lệ**:
-- Feature không tạo/thay đổi schema hoặc migration ghi "Không áp dụng" ở mục kiểm tra này.
-
----
-
-## 6. Tiêu chuẩn cho artifact Speckit
-
-### Cấu trúc artifact
-
-- Các section bắt buộc trong template PHẢI được giữ nguyên.
-- Nếu section không liên quan, PHẢI ghi `Không áp dụng` và nêu lý do ngắn.
-- KHÔNG ĐƯỢC xóa section bắt buộc chỉ vì feature hiện tại không dùng.
-- Artifact sinh ra PHẢI dùng tiếng Việt có dấu cho phần người đọc/review, giữ nguyên technical identifiers bằng English/ASCII khi đó là định danh kỹ thuật.
-
-### `spec.md`
-
-- PHẢI mô tả WHY và WHAT; HOW thuộc về `plan.md`.
-- PHẢI có vấn đề cần giải quyết, MVP, user scenario, acceptance criteria, yêu cầu chức năng, quy tắc nghiệp vụ và ngoài phạm vi.
-- PHẢI làm rõ phân quyền/bảo mật hoặc đánh dấu là câu hỏi mở.
-- PHẢI dùng ID traceable như `US`, `AC`, `FR`, `BR`, `SEC`, `NFR`, `SC` khi áp dụng.
-- NÊN ghi `Không áp dụng` cho section không liên quan thay vì xóa section nếu template yêu cầu cấu trúc cố định.
-
-### `plan.md`
-
-- PHẢI mô tả HOW ở mức kỹ thuật đủ để sinh task độc lập.
-- PHẢI có traceability từ `US`/`FR`/`BR`/`SEC`/`NFR` sang module/path/API/data/test cho P1/P2 hoặc yêu cầu ảnh hưởng code/data/API/permission.
-- PHẢI có phân tích tác động, quyết định kỹ thuật, chiến lược kiểm thử, rollout/rollback và observability/debug khi áp dụng.
-- PHẢI ghi rõ ngoại lệ hoặc rủi ro nếu constitution gate chưa pass.
-- KHÔNG ĐƯỢC giữ cây thư mục mẫu/generic trong plan cuối.
-
-### `research.md`
-
-- PHẢI trả lời các câu hỏi kỹ thuật được ghi trong `plan.md`.
-- PHẢI ghi rõ quyết định, lý do chọn, phương án đã loại và rủi ro còn lại.
-- KHÔNG ĐƯỢC đưa ra quyết định kỹ thuật không liên quan đến spec/plan.
-- Các quyết định quan trọng PHẢI được tóm tắt lại trong `plan.md`.
-
-### `contracts/`
-
-- PHẢI phản ánh đúng API/event/public contract được mô tả trong `plan.md`.
-- PHẢI nêu rõ breaking change nếu có.
-- PHẢI hỗ trợ contract test hoặc consumer check khi contract thay đổi.
-
-### `data-model.md`
-
-- PHẢI mô tả entity, quan hệ, migration/backfill nếu có.
-- KHÔNG ĐƯỢC thay đổi dữ liệu/schema ngoài phạm vi đã nêu trong `plan.md`.
-
-### `tasks.md`
-
-- PHẢI sinh task theo dependency order và có thể kiểm tra độc lập.
-- PHẢI tham chiếu `US`/`FR`/`AC` hoặc artifact thiết kế liên quan khi có thể.
-- KHÔNG ĐƯỢC sinh task ngoài spec/plan.
-- PHẢI bao gồm task kiểm thử cho rủi ro đã nêu trong plan, hoặc ghi rõ lý do không áp dụng.
-- KHÔNG ĐƯỢC sinh `tasks.md` nếu còn câu hỏi `CẦN LÀM RÕ` chặn phạm vi, thiết kế, dữ liệu, permission, contract hoặc rollout.
-- Task PHẢI có đầu ra kiểm tra được.
-- KHÔNG ĐƯỢC tạo task mơ hồ như "cập nhật logic", "xử lý lỗi", "tối ưu code" nếu không nêu module, hành vi và tiêu chí hoàn thành.
-- Task liên quan code PHẢI chỉ rõ file/module/path dự kiến khi có thể.
-- Task test PHẢI chỉ rõ loại test và hành vi cần xác minh.
+- PHẢI giữ mọi section bắt buộc của template; mục không liên quan ghi `Không áp dụng — <lý do>`.
+- PHẢI dùng tiếng Việt có dấu cho phần người đọc và ID traceable (`US`, `AC`, `FR`, `BR`, `SEC`, `NFR`, `SC`).
+- KHÔNG ĐƯỢC sinh `tasks.md` khi còn `CẦN LÀM RÕ` chặn phạm vi, thiết kế, dữ liệu, permission, contract hoặc rollout.
+- Task PHẢI có path hoặc command cụ thể và đầu ra kiểm tra được.
 
 ---
 
@@ -262,12 +77,6 @@ Một feature chỉ được xem là hoàn thành khi:
 
 ---
 
-## 9–11. Checklist review, ngoại lệ và quản trị
+## Tra cứu
 
-Xem [constitution-reference.md](constitution-reference.md): đọc khi review PR (§9), khi cần ghi ngoại lệ (§10) hoặc khi sửa constitution (§11).
-
----
-
-## 12. Lịch sử thay đổi
-
-Xem [constitution-history.md](constitution-history.md) (không nạp khi chạy lệnh Speckit).
+[constitution-reference.md](constitution-reference.md): chi tiết §2, §5, §6 và §9–§11. [constitution-history.md](constitution-history.md): lịch sử thay đổi (không nạp khi chạy lệnh Speckit).
