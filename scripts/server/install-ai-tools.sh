@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Cài đặt và kiểm tra bộ công cụ AI (Antigravity CLI `agy`, Codex CLI `codex`, Claude Code CLI `claude`) trên máy chủ Ubuntu (x86_64 / arm64).
+# Đồng thời cài nodejs (gói Ubuntu) nếu thiếu: hook trong .claude/settings.json và .githooks/pre-commit cần `node`.
 # Cách dùng:
 #   bash scripts/server/install-ai-tools.sh            # interactive (TTY): hiện menu lựa chọn; non-interactive: cài tất cả
 #   bash scripts/server/install-ai-tools.sh --check    # chỉ kiểm tra, không thay đổi gì (exit 1 nếu còn thiếu)
@@ -48,7 +49,7 @@ while [ "$#" -gt 0 ]; do
       HAS_EXPLICIT_ARGS=1
       ;;
     -h|--help)
-      sed -n '2,19s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+      sed -n '2,20s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
       exit 0
       ;;
     *)
@@ -139,17 +140,18 @@ check_platform() {
   ok "Ubuntu ${VERSION_ID:-?} ($arch), user đích: $TARGET_USER ($TARGET_HOME)"
 }
 
-# --- 2. Gói nền cần cho các bộ cài CLI (curl, ca-certificates, tar, gzip) --
+# --- 2. Gói nền cho bộ cài CLI (curl, ca-certificates, tar, gzip) và nodejs cho hook/pre-commit của workspace --
 ensure_base_packages() {
   local base_missing=()
   command -v curl >/dev/null 2>&1 || base_missing+=(curl)
   command -v tar >/dev/null 2>&1 || base_missing+=(tar)
   command -v gzip >/dev/null 2>&1 || base_missing+=(gzip)
+  command -v node >/dev/null 2>&1 || base_missing+=(nodejs)
   command -v sha512sum >/dev/null 2>&1 || base_missing+=(coreutils)
   dpkg -s ca-certificates >/dev/null 2>&1 || base_missing+=(ca-certificates)
 
   if [ "${#base_missing[@]}" -eq 0 ]; then
-    ok "Gói nền đã đủ (curl, ca-certificates, tar, gzip, sha512sum)"
+    ok "Gói nền đã đủ (curl, ca-certificates, tar, gzip, sha512sum, node)"
   elif [ -n "$CHECK_ONLY" ]; then
     todo "Thiếu gói nền: ${base_missing[*]}"
   else
