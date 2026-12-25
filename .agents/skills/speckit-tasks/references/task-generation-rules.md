@@ -32,8 +32,8 @@ Story-specific DTOs, validators, handlers, UI components, and story tests belong
 - **Data & Migration Safety**: Never combine schema migration with business handler code in one task. Include tasks for migration creation, backward-compatibility check (if rolling deploy), seed/backfill (if needed), and rollback/recovery verification when `plan.md` flags data risk.
 - **Contracts**: Every endpoint/event in `contracts/` (or inline contract table in Compact mode) gets an implementation task, DTO/validator task when schemas change, and contract test task when required by `plan.md`.
 - **Business Docs**: Never generate a business-document task; `/speckit-docbiz` owns that update at closeout.
-- **Operational tasks (`[OPS]`)**: Anything needing a real server, credential, push/deploy, user permission or manual action gets `[OPS]` and goes in the final `Vận hành` phase. An `[OPS]` task states the exact command and the expected evidence.
-- **Waivers**: Only the user may waive a verification. Mark the task `[X]` and append `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`; never tick an unrun check without this marker.
+- **Operational tasks (`[OPS]`)**: Anything needing a real server, credential, push/deploy, user permission or manual action gets `[OPS]` and goes in the final `Vận hành` phase. An `[OPS]` task states the exact command and the expected evidence. When a file edit needs a value known only after that command (image tag, generated ID), make the edit part of the `[OPS]` task instead of a code task that waits for it.
+- **Waivers**: Only the user may waive a verification. Mark the task `[X]` and append `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]` (`validate` rejects a missing field); never tick an unrun check without this marker.
 
 ## 5. Coverage & Multi-Clause Requirement Rules
 

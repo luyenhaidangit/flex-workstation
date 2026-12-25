@@ -21,6 +21,8 @@ $ARGUMENTS
 
 In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
 
+Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
+
 You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
@@ -64,7 +66,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
    - Phase 3+: One phase per user story (in priority order from spec.md); final `Vận hành` phase for `[OPS]` tasks
    - Each phase includes: story goal, independent test criteria, test tasks required by risks and test strategy in `plan.md`, implementation tasks
    - Never add a task for business documents: `/speckit-docbiz` updates them at closeout.
-   - Tag `[OPS]` every task that needs a real server, a credential, a push/deploy, or the user's permission or manual action, and put those tasks in the final `Vận hành` phase. Code tasks must not depend on an `[OPS]` task; if one truly does, state the dependency in its description.
+   - Tag `[OPS]` every task that needs a real server, a credential, a push/deploy, or the user's permission or manual action, and put those tasks in the final `Vận hành` phase. Code tasks must not depend on an `[OPS]` task: put an edit that needs its result (e.g. an image tag) inside that `[OPS]` task. If a dependency is unavoidable, write `(phụ thuộc T###)` so the CLI can report it.
    - Cover every `MVP`/`FR`/`BR`/`SEC`/`NFR`/`SC` ID in `spec.md`. List IDs intentionally left out of this delivery, with the reason, in section `Yêu cầu hoãn`.
    - If the list exceeds ~40 tasks, say so and propose splitting the feature (per user story) before the user runs `/speckit-implement`.
    - Final Phase: Polish & cross-cutting concerns

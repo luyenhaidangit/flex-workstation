@@ -8,11 +8,12 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { parseTasks, findOpsBlocked } = require('./speckit-task-list');
 
 const STAGES = ['specify', 'plan', 'tasks', 'implement', 'converge'];
 const TASK_SOFT_LIMIT = 40;
 const COMPACT_SOFT_LIMITS = { spec: 10000, plan: 14000, tasks: 10000 };
-const WAIVED_TASK = /\[Miễn:|Ngoại lệ đã phê duyệt/i;
+const COMPACT_MAX_EDIT_REPOS = 2;
 // Bracket tokens in templates that are real syntax, not placeholders to fill in.
 const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|OPS|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
 
@@ -132,6 +133,24 @@ function getKnownChildRepos(repoRoot) {
   }
 }
 
+const findReferencedRepos = (repoRoot, text) => getKnownChildRepos(repoRoot).filter((repo) => text.includes(repo));
+
+// Child repo -> scope group, read from the table that flex-repo-scope writes to repos.md.
+function getRepoScope(paths) {
+  const scope = new Map();
+  if (!fs.existsSync(paths.REPOS_FILE)) return scope;
+  const known = getKnownChildRepos(paths.REPO_ROOT);
+  for (const line of fs.readFileSync(paths.REPOS_FILE, 'utf8').split(/\r?\n/)) {
+    const cells = line.split('|').map((cell) => cell.replace(/[`*]/g, '').trim());
+    const group = cells.find((cell) => /^(Edit|Read|Skip)$/.test(cell));
+    if (!group) continue;
+    for (const name of known) if (cells.includes(name)) scope.set(name, group);
+  }
+  return scope;
+}
+
+const getEditRepos = (paths) => [...getRepoScope(paths)].filter(([, group]) => group === 'Edit').map(([name]) => name).sort();
+
 function stripNonContent(markdown) {
   return stripCodeFences(markdown.replace(/<!--[\s\S]*?-->/g, '')).replace(/`[^`\n]*`/g, '');
 }
@@ -161,11 +180,21 @@ function findUncoveredIds(specText, tasksText) {
   return [...new Set([...declared].map((m) => m[1]))].filter((id) => !new RegExp(`\\b${id}\\b`).test(tasksText));
 }
 
+// Open clarification markers. A marker without a question counts only outside inline
+// code, where it would be a mention of the syntax.
+function findOpenQuestions(specText) {
+  const text = stripCodeFences(specText);
+  return [
+    ...(text.match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ):\s*(?!\.\.\.)[^\]]+\]/gi) || []),
+    ...(text.replace(/`[^`\n]*`/g, '').match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ)\s*:?\s*\]/gi) || []),
+  ];
+}
+
 // Reasons a spec is not ready for planning. Specs without a requirements checklist
 // predate it and are not blocked here.
 function getSpecBlockers(paths, specText) {
   const blockers = [];
-  const questions = stripCodeFences(specText).match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ):\s*(?!\.\.\.)[^\]]+\]/gi) || [];
+  const questions = findOpenQuestions(specText);
   if (questions.length > 0) {
     blockers.push(`spec.md còn ${questions.length} câu hỏi chưa làm rõ: ${questions.join('; ')}. Chạy /speckit-clarify.`);
   }
@@ -299,9 +328,13 @@ function validateStage(paths, stage, options = {}) {
         warnings.push(`Spec mode is "Full" but Phase 0/1 artifact(s) are missing: ${missingFullDocs.join(', ')}. Generate them or switch **Chế độ Spec** to "Compact" if single-repo/simple.`);
       }
     }
-    const referencedRepos = getKnownChildRepos(paths.REPO_ROOT).filter((repo) => planText.includes(repo));
+    const referencedRepos = findReferencedRepos(paths.REPO_ROOT, planText);
     if (referencedRepos.length > 0 && !fs.existsSync(paths.REPOS_FILE)) {
       warnings.push(`plan.md references child repo(s) (${referencedRepos.join(', ')}) but ${paths.FEATURE_REL}/repos.md is missing. Run flex-repo-scope to record Edit/Read/Skip scope.`);
+    }
+    const editRepos = getEditRepos(paths);
+    if (/^Compact\b/i.test(info.specMode) && editRepos.length > COMPACT_MAX_EDIT_REPOS) {
+      warnings.push(`Spec mode is "Compact" but repos.md marks ${editRepos.length} repos as Edit (${editRepos.join(', ')}); the limit is ${COMPACT_MAX_EDIT_REPOS}. Switch **Chế độ Spec** to "Full" or split the feature.`);
     }
     const readinessSec = extractSection(planText, /^Checklist sẵn sàng cho/i);
     if (readinessSec) {
@@ -360,11 +393,19 @@ function validateStage(paths, stage, options = {}) {
     }
     info.taskCounts = countCheckboxes(cleanedTasks);
     info.totalNumberedTasks = taskLines.length;
-    const taskId = (line) => line.match(/T\d{3,}/)[0];
-    const openLines = taskLines.filter((l) => /^\s*-\s*\[ \]/.test(l));
-    info.waivedTasks = taskLines.filter((l) => WAIVED_TASK.test(l)).map(taskId);
-    info.openOpsTasks = openLines.filter((l) => l.includes('[OPS]')).map(taskId);
-    info.openCodeTasks = openLines.length - info.openOpsTasks.length;
+    const tasks = parseTasks(cleanedTasks);
+    const idsOf = (matches) => tasks.filter(matches).map((task) => task.id);
+    info.waivedTasks = idsOf((task) => task.waived);
+    info.openOpsTasks = idsOf((task) => !task.done && task.ops);
+    info.openCodeTasks = idsOf((task) => !task.done && !task.ops).length;
+    info.blockedByOps = findOpsBlocked(tasks);
+    const malformedWaivers = idsOf((task) => task.malformedWaiver);
+    if (malformedWaivers.length > 0) {
+      errors.push(`Malformed waiver on ${malformedWaivers.join(', ')}. Use [Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>], and only on the user's decision.`);
+    }
+    if (info.blockedByOps.length > 0) {
+      warnings.push(`Code task(s) waiting for an [OPS] task: ${info.blockedByOps.join(', ')}. Move the dependent edit into the [OPS] task, or run "status --ops" to see what unblocks them.`);
+    }
     if (info.waivedTasks.length > 0) {
       warnings.push(`${info.waivedTasks.length} task(s) closed by waiver, not verified: ${info.waivedTasks.join(', ')}.`);
     }
@@ -409,6 +450,9 @@ function validateStage(paths, stage, options = {}) {
     if (statusVal !== 'Hoàn thành') {
       errors.push(`spec.md **Trạng thái** must be "Hoàn thành" after convergence closeout (found "${statusVal || 'missing'}").`);
     }
+    if (reconcileVal && reconcileVal !== 'Chưa reconcile' && !/kiểm thử:\s*pass\b/i.test(reconcileVal)) {
+      errors.push('spec.md **Ngày reconcile cuối** must end with "; kiểm thử: pass", recorded after the Validation Commands passed.');
+    }
     if (!reconcileVal || reconcileVal === 'Chưa reconcile') {
       errors.push(`spec.md **Ngày reconcile cuối** must record reconciliation date & result (found "${reconcileVal || 'missing'}").`);
     }
@@ -428,5 +472,9 @@ module.exports = {
   isDocBizPending,
   getBusinessHash,
   getSpecBlockers,
+  findOpenQuestions,
+  findReferencedRepos,
+  getRepoScope,
+  getEditRepos,
   validateStage,
 };

@@ -8,27 +8,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const { extractSection } = require('./validate-speckit-artifact');
+const { extractSection, findReferencedRepos, getRepoScope, getEditRepos } = require('./validate-speckit-artifact');
 
 const STATE_FILE = 'converge-state.json';
 // Speckit artifacts are hashed separately as intent; docs are written after convergence.
 const WORKSTATION_EXCLUDES = /^(specs|docs)\//;
 
-function editRepoDirs(paths) {
-  if (!fs.existsSync(paths.REPOS_FILE)) return [];
-  const wsFile = path.join(paths.REPO_ROOT, 'workstation.json');
-  if (!fs.existsSync(wsFile)) return [];
-  const known = JSON.parse(fs.readFileSync(wsFile, 'utf8')).repositories.items.map((item) => item.name);
-  const names = new Set();
-  for (const line of fs.readFileSync(paths.REPOS_FILE, 'utf8').split(/\r?\n/)) {
-    const cells = line.split('|').map((cell) => cell.replace(/[`*]/g, '').trim());
-    if (!cells.includes('Edit')) continue;
-    for (const name of known) if (cells.includes(name)) names.add(name);
-  }
-  return [...names].sort();
-}
-
-function hashRepo(hash, repoDir, excludes) {
+function hashRepo(hash, repoDir, includes = () => true) {
   const listed = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
     cwd: repoDir,
     encoding: 'utf8',
@@ -36,7 +22,7 @@ function hashRepo(hash, repoDir, excludes) {
     stdio: ['ignore', 'pipe', 'ignore'],
   });
   for (const file of [...new Set(listed.split('\0'))].sort()) {
-    if (!file || (excludes && excludes.test(file))) continue;
+    if (!file || !includes(file)) continue;
     const full = path.join(repoDir, file);
     const stat = fs.lstatSync(full, { throwIfNoEntry: false });
     if (!stat || !stat.isFile()) continue;
@@ -55,12 +41,28 @@ function intentText(paths) {
   return [spec, read(paths.IMPL_PLAN), tasks].join('\0');
 }
 
-// Returns null when an Edit repo is not available locally: the caller must re-assess.
+// A feature that edits child repos depends only on the workstation files its plan or
+// tasks name, directly or through a folder. Without Edit repos, every file counts.
+function workstationFilter(planAndTasks, editRepos) {
+  const isCode = (file) => !WORKSTATION_EXCLUDES.test(file);
+  if (editRepos.length === 0) return isCode;
+  const isNamed = (file) => {
+    const folders = file.split('/').slice(0, -1).map((_, i, parts) => `${parts.slice(0, i + 1).join('/')}/`);
+    return [file, ...folders].some((name) => planAndTasks.includes(name));
+  };
+  return (file) => isCode(file) && isNamed(file);
+}
+
+// Returns null when the code in scope is unknown or not available locally: the caller
+// must re-assess.
 function getFingerprint(paths) {
+  const planAndTasks = [paths.IMPL_PLAN, paths.TASKS].map((file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '')).join('\n');
+  if (getRepoScope(paths).size === 0 && findReferencedRepos(paths.REPO_ROOT, planAndTasks).length > 0) return null;
+  const editRepos = getEditRepos(paths);
   const hash = crypto.createHash('sha1').update(intentText(paths));
   try {
-    hashRepo(hash, paths.REPO_ROOT, WORKSTATION_EXCLUDES);
-    for (const name of editRepoDirs(paths)) {
+    hashRepo(hash, paths.REPO_ROOT, workstationFilter(planAndTasks, editRepos));
+    for (const name of editRepos) {
       const repoDir = path.join(paths.REPO_ROOT, name);
       if (!fs.existsSync(path.join(repoDir, '.git'))) return null;
       hash.update(`repo:${name}\n`);

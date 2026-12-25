@@ -14,7 +14,7 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 ## Spec Template (`spec-template.md`)
 
 - Chỉ mô tả **WHY + WHAT**; HOW thuộc `plan.md`. Giữ cố định đánh số đề mục `§1–§20` (và `## Clarifications` giữa `§18` và `§19`) để tương thích với `speckit-clarify`, `speckit-docbiz` và `speckit-plan`.
-- Header bắt buộc có: `Branch`, `Ngày tạo`, `Chế độ Spec` (`Compact` / `Full`), `Trạng thái` (`Bản nháp` → `Đang triển khai` ở `implement` → `Chờ vận hành` khi chỉ còn `[OPS]` → `Hoàn thành` ở `converge` closeout; ngoại lệ sửa tay duy nhất là `Đã thay thế bởi <feature-id>`), `Ngày reconcile cuối` (mặc định `Chưa reconcile`), `Người phụ trách` và `Stakeholder xác nhận` (`{{GIT_USER_NAME}}`).
+- Header bắt buộc có: `Branch`, `Ngày tạo`, `Chế độ Spec` (`Compact` / `Full`), `Trạng thái` (`Bản nháp` → `Đang triển khai` ở `implement` → `Chờ vận hành` khi chỉ còn `[OPS]` hoặc task chờ `[OPS]` → `Hoàn thành` ở `converge` closeout; ngoại lệ sửa tay duy nhất là `Đã thay thế bởi <feature-id>`), `Ngày reconcile cuối` (mặc định `Chưa reconcile`), `Người phụ trách` và `Stakeholder xác nhận` (`{{GIT_USER_NAME}}`).
 - ID chuẩn ASCII: `MVP`, `MT`, `US`, `AC`, `FR` (kèm `[P1]`/`[P2]`/`[P3]`), `BR`, `SEC`, `NFR`, `SC`.
 - `§19` chỉ giữ một dòng nêu điều kiện mà `setup-plan` kiểm, không có checkbox (không bước nào tick).
 - `§20` lưu kết quả Documentation Impact Gate của `/speckit-docbiz` (mặc định `CHƯA ĐÁNH GIÁ`).
@@ -28,7 +28,7 @@ Tài liệu này là checklist bảo trì cho `.specify/templates/`. Để tối
 ## Plan Template (`plan-template.md`)
 
 - Hai template theo `spec.md`: `plan-template-compact.md` và `plan-template.md` (`setup-plan` tự chọn):
-  - `Compact` (1 repo, không đổi DB dùng chung, không breaking public contract): nhúng thẳng quyết định research, entity/data và lệnh quickstart ngay trong `plan.md`, không đẻ thêm file rời `research.md`, `data-model.md`, `quickstart.md`.
+  - `Compact` (sửa tối đa 2 repo, không đổi DB dùng chung, không breaking public contract): nhúng thẳng quyết định research, entity/data và lệnh quickstart ngay trong `plan.md`, không đẻ thêm file rời `research.md`, `data-model.md`, `quickstart.md`.
   - `Full`: sinh đầy đủ các artifact Phase 0/1.
 - Bắt buộc khai `Service / Repo liên quan` khớp `specs/<id>/repos.md` (do `flex-repo-scope` tạo) và `Convention skill áp dụng` theo từng repo.
 - Bắt buộc đánh giá `Database đích & Repo chứa migration` đối chiếu `core/architecture/system-map.md` (Constitution VI), tách biệt rollback code/config với rollback dữ liệu/migration, và liệt kê dữ liệu nhạy cảm cấm log.

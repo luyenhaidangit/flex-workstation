@@ -55,6 +55,7 @@ Trước mọi task liên quan đến file trong workspace, Agent phải:
 
 Các quy tắc bổ sung:
 - Không chọn trực tiếp domain skill, bỏ qua router — trừ khi `flex-using-agent-skills` chính nó hướng dẫn khác.
+- Người dùng gõ trực tiếp lệnh `speckit-*`: lệnh đó chính là kết quả định tuyến. Không nạp router, chỉ in khối (`Primary`: lệnh đó, `Additional`: none, `Lý do`, `Cần định tuyến lại`: không); router chỉ nạp khi lệnh yêu cầu chọn specialist skill.
 - Được đọc router để định tuyến; sau đó in khối định tuyến trước khi đọc các file phục vụ task, kể cả khi định hỏi lại người dùng.
 - Nếu không có skill phù hợp, thông báo cho người dùng rồi tiếp tục theo instruction chung.
 - Không gọi router đệ quy khi task chính là `flex-using-agent-skills`.
@@ -68,8 +69,8 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 ### Phân loại task (trước bước 1)
 
 - **Light Track** — bug nhỏ đã có test, hoặc refactor không đổi hành vi: làm trực tiếp kèm test (bug: viết test tái hiện trước; refactor: giữ test hiện có xanh), không cần Speckit. Nếu trong lúc làm phát hiện phải đổi hành vi nghiệp vụ, dừng lại và chuyển sang Spec Track.
-- **Compact Spec Track** — feature nhỏ–vừa nằm gọn trong 1 repo, không đổi DB schema dùng chung, không tạo breaking public contract: đi Speckit với `Chế độ Spec: Compact` (nhúng thẳng research, entity và quickstart vào `plan.md`, không sinh file phụ rời rạc).
-- **Full Spec Track** — feature lớn, thay đổi nhiều repo, có DB migration hoặc thay đổi domain/public contract quan trọng: đi Speckit đầy đủ kèm trọn bộ artifact Phase 0/1.
+- **Compact Spec Track** — feature nhỏ–vừa sửa tối đa 2 repo, không đổi DB schema dùng chung, không tạo breaking public contract: đi Speckit với `Chế độ Spec: Compact` (nhúng thẳng research, entity và quickstart vào `plan.md`, không sinh file phụ rời rạc).
+- **Full Spec Track** — feature lớn, sửa từ 3 repo, có DB migration hoặc thay đổi domain/public contract quan trọng: đi Speckit đầy đủ kèm trọn bộ artifact Phase 0/1.
 - Chưa rõ thuộc track nào: hỏi người dùng, không tự chọn.
 
 ### Cú pháp & vòng đời
@@ -87,7 +88,7 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 - Không tự chuyển sang bước tiếp theo — "Suggested next step" chỉ là thông tin, không tự thực thi. Ngoại lệ duy nhất: `speckit-implement` tự sinh `tasks.md` cho spec `Compact` rồi code tiếp.
 - `speckit-implement` chỉ chạy khi được gọi trực tiếp.
 - "Implement X" hay "thực hiện X" thuộc Spec Track chỉ tương đương bước 1 (`speckit-specify`), không phải toàn pipeline.
-- Trạng thái spec: `Bản nháp` → `Đang triển khai` → `Chờ vận hành` (chỉ còn task `[OPS]`) → `Hoàn thành`.
+- Trạng thái spec: `Bản nháp` → `Đang triển khai` → `Chờ vận hành` (chỉ còn task `[OPS]` hoặc task code đang chờ `[OPS]`) → `Hoàn thành`.
 - Spec của feature đã `Hoàn thành` hoặc `Lưu trữ` là lịch sử; nguồn sự thật là code, test và `docs/business`. Khi spec mâu thuẫn với chúng, tin code/test/docs và báo lệch, không làm theo spec.
 
 ## Tooling & Verify Commands
@@ -102,7 +103,7 @@ git config core.hooksPath .githooks    # Bật pre-commit hook dùng chung (ch�
 | --- | --- |
 | `codex` | Codex CLI — chạy tại workstation root qua `OPEN_CODEX.cmd` |
 | `rtk` | Proxy CLI giảm 60–90% token output; chi tiết và native-tool-priority xem `tooling/RTK.md` |
-| `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`), liệt kê feature đang mở (`status`) và kiểm tra tĩnh gate/artifact Speckit |
+| `node scripts/speckit-cli.js` | CLI đa nền tảng resolve feature song song (`--feature`, `feature.local.json`), liệt kê feature đang mở kèm lệnh kế tiếp (`status`), gom task vận hành chờ chạy (`status --ops`) và kiểm tra tĩnh gate/artifact Speckit |
 | `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` | Bootstrap: clone/pull repos trong manifest, cài tool, sync skill junctions và `.githooks` |
 | `core/setup/sync-workspace/sync-workspace.sh` | Ubuntu/Linux: clone/pull repos trong manifest, bật `.githooks` và tạo symlink `.claude/skills` (`--pull` để cập nhật); không cài tool |
 | `core/setup/sync-workspace/pull-all.sh` | Ubuntu/Linux: pull code mới nhất của workstation và mọi repo con đã clone. Khi người dùng nói "pull" (không nêu repo cụ thể) nghĩa là chạy script này |

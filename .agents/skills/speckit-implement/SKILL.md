@@ -21,6 +21,8 @@ $ARGUMENTS
 
 In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
 
+Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
+
 You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
@@ -63,7 +65,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 3b. **Sync spec status**: Read the `**Trạng thái**` field in `FEATURE_DIR/spec.md`'s
     header. If it reads `Bản nháp`, `Chờ vận hành` or `Hoàn thành` while `tasks.md` still has at least
-    one unchecked `- [ ]` task without `[OPS]`, update it to `Đang triển khai`. Change only that field's
+    one unchecked `- [ ]` task without `[OPS]` that is not waiting for an `[OPS]` task (see `WARNINGS`), update it to `Đang triển khai`. Change only that field's
     value; do not touch any other header line or section.
 
 4. **Project Setup Verification**:
@@ -73,7 +75,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 **Task filter**: If `$ARGUMENTS` names a user story, phase or task IDs (`US1`, `Phase 3`, `T010-T020`), execute only those plus their unfinished prerequisites, then report what remains. For a `tasks.md` with more than ~40 open tasks and no filter, recommend running one user story at a time before starting.
 
-**Operational tasks (`[OPS]`)**: Finish every non-`[OPS]` task first. Run an `[OPS]` task only when the user has authorized that action in this session; otherwise leave it `[ ]`. Waive a task only on the user's explicit decision, using `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`.
+**Operational tasks (`[OPS]`)**: Finish every non-`[OPS]` task that is not waiting for one first. Run an `[OPS]` task only when the user has authorized that action in this session; otherwise leave it `[ ]`. Waive a task only on the user's explicit decision, using `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`.
 
 5. Parse tasks.md structure and extract:
    - **Task phases**: Setup, Tests, Core, Integration, Polish
@@ -112,9 +114,9 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
      specialist skill. Fix violations now, within task scope, and rerun the affected
      commands; do not leave them for `/speckit-converge`. Record any approved exception
      in the relevant artifact
-   - If only `[OPS]` tasks remain unchecked, set `**Trạng thái**` to `Chờ vận hành`
-     and end the report with one list of those tasks (command, where to run it, expected
-     evidence). Otherwise keep `Đang triển khai`
+   - If only `[OPS]` tasks, or code tasks waiting for them, remain unchecked, set `**Trạng thái**` to `Chờ vận hành`
+     and end the report with one list of the `[OPS]` tasks (command, where to run it, expected
+     evidence), ordered by `node scripts/speckit-cli.js status --ops --feature "<FEATURE_DIR>"`. Otherwise keep `Đang triển khai`
      (final transition to `Hoàn thành` and `Ngày reconcile cuối` happens in
      `/speckit-converge` once 0 gaps, Spec Reconciliation, and Final Specialist
      Review closeout all pass per Constitution §8).

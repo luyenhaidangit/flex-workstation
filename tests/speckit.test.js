@@ -55,7 +55,7 @@ function speckitSandbox(t) {
   const os = require('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speckit-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', 'scripts/speckit-converge-state.js', '.specify/templates']) {
+  for (const rel of ['scripts/speckit-cli.js', 'scripts/validate-speckit-artifact.js', 'scripts/speckit-converge-state.js', 'scripts/speckit-status.js', 'scripts/speckit-task-list.js', '.specify/templates']) {
     fs.cpSync(path.join(REPO_ROOT, rel), path.join(dir, rel), { recursive: true });
   }
   const file = (...parts) => path.join(dir, ...parts);
@@ -69,15 +69,20 @@ function speckitSandbox(t) {
 }
 
 const specDoc = (docBiz = 'KHÔNG CẦN CẬP NHẬT', business = 'Luồng cũ') => [
-  '# Đặc tả', '**Chế độ Spec**: Compact', '**Trạng thái**: Hoàn thành', '**Ngày reconcile cuối**: 2026-01-01 — không đổi',
+  '# Đặc tả', '**Chế độ Spec**: Compact', '**Trạng thái**: Hoàn thành', '**Ngày reconcile cuối**: 2026-01-01 — không đổi; kiểm thử: pass',
   '## 7. Yêu cầu chức năng', business,
+  ...Array.from({ length: 19 }, (_, i) => i + 1).filter((n) => n !== 7).map((n) => `## ${n}. Mục ${n}`),
   '## 20. Đánh giá tác động tài liệu nghiệp vụ', `- **Trạng thái**: ${docBiz}`, '',
 ].join('\n');
+const checklistDoc = '- [x] CHK001 `[Status: Pass]` ok\n';
 const tasksDoc = '# Tasks\n\n## Phase 1\n\n- [x] T001 Sửa `a.js`\n';
+
+const openSpec = (docBiz) => specDoc(docBiz).replace('Hoàn thành', 'Đang triển khai');
 
 function seedFeature(sb, name, { docBiz, tasks = true } = {}) {
   sb.write(`specs/${name}/spec.md`, specDoc(docBiz));
   sb.write(`specs/${name}/plan.md`, '# Plan\n');
+  sb.write(`specs/${name}/checklists/requirements.md`, checklistDoc);
   if (tasks) sb.write(`specs/${name}/tasks.md`, tasksDoc);
 }
 
@@ -138,6 +143,7 @@ test('speckit-cli pins an explicit feature locally and never rewrites the shared
   seedFeature(sb, '000002-b');
   const local = () => JSON.parse(sb.read('.specify/feature.local.json')).feature_directory;
 
+  sb.write('specs/000001-a/spec.md', openSpec());
   assert.equal(sb.cli('setup-plan', '--feature', '000001-a').status, 0);
   assert.equal(local(), 'specs/000001-a');
   assert.equal(JSON.parse(sb.cli('setup-tasks', '--json').stdout).ACTIVE_FEATURE_DIRECTORY, 'specs/000001-a');
@@ -299,4 +305,128 @@ test('speckit-cli as a real process returns its exit code and streams', (t) => {
   const ok = run('status', '--all', '--json');
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(JSON.parse(ok.stdout).FEATURES.length, 1);
+});
+
+const workstationDoc = (...names) => JSON.stringify({ repositories: { items: names.map((name) => ({ name })) } });
+const reposDoc = (...names) => `| Repo | Nhóm |\n| --- | --- |\n${names.map((name) => `| \`${name}\` | Edit |`).join('\n')}\n`;
+
+test('converge-state re-assesses when plan names a child repo but repos.md is missing', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('workstation.json', workstationDoc('flex-x'));
+  sb.write('.gitignore', 'flex-x/\nconverge-state.json\n');
+  sb.write('specs/000001-a/plan.md', 'Sửa `flex-x/a.js` và `scripts/tool.js`\n');
+  sb.write('flex-x/a.js', '1');
+  sb.write('scripts/tool.js', '1');
+  sb.write('other.js', '1');
+  for (const cwd of [sb.dir, sb.file('flex-x')]) assert.equal(spawnSync('git', ['init'], { cwd }).status, 0);
+  const state = (...extra) => JSON.parse(sb.cli('converge-state', '--feature', '000001-a', '--json', ...extra).stdout);
+  assert.deepEqual(state('--save'), { UNCHANGED: false, SAVED: false });
+
+  sb.write('specs/000001-a/repos.md', reposDoc('flex-x'));
+  assert.equal(state('--save').SAVED, true);
+  sb.write('other.js', '2');
+  assert.equal(state().UNCHANGED, true, 'a workstation file the plan does not name must not matter');
+  sb.write('scripts/tool.js', '2');
+  assert.equal(state().UNCHANGED, false, 'a workstation file the plan names must matter');
+  sb.write('scripts/tool.js', '1');
+  assert.equal(state().UNCHANGED, true);
+  sb.write('flex-x/a.js', '2');
+  assert.equal(state().UNCHANGED, false);
+});
+
+test('verify-closed requires recorded test evidence', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const close = () => sb.cli('validate', '--feature', '000001-a', '--stage', 'converge', '--verify-closed');
+  assert.equal(close().status, 0);
+  sb.write('specs/000001-a/spec.md', specDoc().replace('; kiểm thử: pass', ''));
+  assert.match(close().stderr, /kiểm thử: pass/);
+});
+
+test('validate rejects waivers without reason, approver and date', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const check = (waiver) => {
+    sb.write('specs/000001-a/tasks.md', `## Phase 1\n\n- [x] T001 a ${waiver}\n`);
+    return sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks').status;
+  };
+  for (const bad of ['[Miễn: ]', '[Miễn]', '[Miễn: không có server]', '[Miễn: lý do, Đăng]', '[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]']) {
+    assert.equal(check(bad), 1, bad);
+  }
+  assert.equal(check('[Miễn: chưa có server, chưa có token, Đăng, 2026-01-01]'), 0);
+});
+
+test('setup-plan enforces the specify rules on a first plan and only warns on a re-plan', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', specDoc().replace('## 13. Mục 13\n', ''));
+  const replan = sb.cli('setup-plan', '--feature', '000001-a', '--json');
+  assert.equal(replan.status, 0, replan.stderr);
+  assert.match(JSON.parse(replan.stdout).WARNINGS.join(), /§13/);
+  fs.rmSync(sb.file('specs/000001-a/plan.md'));
+  assert.match(sb.cli('setup-plan', '--feature', '000001-a').stderr, /§13/);
+
+  sb.write('specs/000001-a/spec.md', `${specDoc()}- [CẦN LÀM RÕ]\n`);
+  assert.match(sb.cli('setup-plan', '--feature', '000001-a').stderr, /1 câu hỏi/);
+  sb.write('specs/000001-a/spec.md', `${specDoc()}- Không còn \`[CẦN LÀM RÕ]\`\n`);
+  assert.equal(sb.cli('setup-plan', '--feature', '000001-a').status, 0);
+});
+
+test('setup-specify adds a missing requirements checklist to an older spec', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  fs.rmSync(sb.file('specs/000001-a/checklists'), { recursive: true });
+  assert.equal(sb.cli('setup-specify', '--feature', '000001-a').status, 0);
+  assert.match(sb.read('specs/000001-a/checklists/requirements.md'), /Chưa kiểm/);
+  sb.write('specs/000001-a/checklists/requirements.md', checklistDoc);
+  sb.cli('setup-specify', '--feature', '000001-a');
+  assert.equal(sb.read('specs/000001-a/checklists/requirements.md'), checklistDoc, 'existing review history must be kept');
+});
+
+test('code tasks that wait for an [OPS] task are reported by validate and status', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', openSpec());
+  sb.write('specs/000001-a/tasks.md', [
+    '## Phase 1', '',
+    '- [x] T001 [OPS] xong', '- [ ] T002 [OPS] build image (phụ thuộc T001)', '- [ ] T003 đổi tag (phụ thuộc T002)',
+    '- [ ] T004 sửa README (phụ thuộc T001 và T003)', '- [x] T005 [OPS] deploy', '',
+  ].join('\n'));
+  const res = JSON.parse(sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--json').stdout);
+  assert.deepEqual(res.info.blockedByOps, ['T003', 'T004']);
+
+  const next = () => JSON.parse(sb.cli('status', '--json').stdout).FEATURES[0].next;
+  assert.equal(next(), 'chạy [OPS]');
+  const [queue] = JSON.parse(sb.cli('status', '--ops', '--json').stdout).OPS_QUEUE;
+  assert.deepEqual(queue.tasks.map(({ id, waitsFor, unblocks }) => ({ id, waitsFor, unblocks })), [{ id: 'T002', waitsFor: [], unblocks: ['T003'] }]);
+
+  sb.write('specs/000001-a/tasks.md', '- [ ] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n');
+  assert.equal(next(), '/speckit-implement');
+  sb.write('specs/000001-a/tasks.md', '- [x] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n');
+  assert.equal(next(), '/speckit-converge', 'review the code before running [OPS] tasks');
+  sb.write('specs/000001-a/converge-state.json', '{}');
+  assert.equal(next(), 'chạy [OPS]');
+});
+
+test('commands refuse a stored pointer to a closed feature unless it is named', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('.specify/feature.local.json', '{"feature_directory":"specs/000001-a"}');
+  for (const args of [['setup-plan'], ['setup-tasks'], ['check-prereqs', '--paths-only']]) {
+    assert.match(sb.cli(...args).stderr, /already "Hoàn thành"/, args.join(' '));
+  }
+  const named = sb.cli('check-prereqs', '--paths-only', '--feature', '000001-a', '--json');
+  assert.equal(JSON.parse(named.stdout).RESOLUTION_SOURCE, 'arg');
+});
+
+test('validate warns when a Compact spec edits more than two repos', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('workstation.json', workstationDoc('flex-x', 'flex-y', 'flex-z'));
+  const warn = () => sb.cli('validate', '--feature', '000001-a', '--stage', 'plan').stderr;
+  sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y'));
+  assert.doesNotMatch(warn(), /marks/);
+  sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y', 'flex-z'));
+  assert.match(warn(), /marks 3 repos as Edit/);
 });

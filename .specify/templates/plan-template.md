@@ -3,7 +3,7 @@
 **Branch**: `[NNNNNN-ten-tinh-nang]` | **Ngày**: [NGÀY] | **Chế độ Spec**: [Full / Compact] | **Đặc tả**: [spec.md](./spec.md)  
 **Đầu vào**: `/specs/[NNNNNN-ten-tinh-nang]/spec.md` và phạm vi repo tại `repos.md` (nếu chạm repo con)
 
-<!-- Chế độ Compact (1 repo, không đổi DB dùng chung, không breaking public contract): nhúng thẳng research, entity/data và quickstart gọn ngay trong file plan.md này, không cần sinh file rời research.md / data-model.md / quickstart.md trừ khi thực sự phức tạp. Chế độ Full: sinh đầy đủ các file Phase 0/1. Giữ nguyên các heading; phần không liên quan ghi "Không áp dụng — <lý do 1 dòng>". -->
+<!-- Chế độ Compact (sửa tối đa 2 repo, không đổi DB dùng chung, không breaking public contract): nhúng thẳng research, entity/data và quickstart gọn ngay trong file plan.md này, không cần sinh file rời research.md / data-model.md / quickstart.md trừ khi thực sự phức tạp. Chế độ Full: sinh đầy đủ các file Phase 0/1. Giữ nguyên các heading; phần không liên quan ghi "Không áp dụng — <lý do 1 dòng>". -->
 
 ## Tóm tắt
 

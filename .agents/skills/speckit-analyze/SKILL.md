@@ -21,6 +21,8 @@ $ARGUMENTS
 
 In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
 
+Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
+
 You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
@@ -29,7 +31,7 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 ## Goal
 
-Identify inconsistencies, duplications, ambiguities, and underspecified items across the three core artifacts (`spec.md`, `plan.md`, `tasks.md`) before implementation. This command MUST run only after `/speckit-tasks` has successfully produced a complete `tasks.md`.
+Identify inconsistencies, duplications, ambiguities, and underspecified items across the three core artifacts (`spec.md`, `plan.md`, `tasks.md`) before implementation. This command MUST run only after `tasks.md` is complete; a `Compact` spec needs an explicit `/speckit-tasks` first.
 
 ## Operating Constraints
 
@@ -43,7 +45,7 @@ Identify inconsistencies, duplications, ambiguities, and underspecified items ac
 
 Run `node scripts/speckit-cli.js check-prereqs --stage analyze --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`), then run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage tasks --json` from repo root. Parse JSON for `FEATURE_DIR`, `FEATURE_SPEC`, `IMPL_PLAN`, `TASKS`, `AVAILABLE_DOCS`, `HOOKS`, and deterministic validation issues. Dispatch `HOOKS.before` if non-empty.
 
-Abort with an error message if any required file is missing (instruct the user to run the missing prerequisite command). When `speckit-plan` or `speckit-tasks` ran earlier in the same conversation, prefer delegating the semantic detection pass (Step 4) to a fresh read-only `research` subagent (when subagents are available) to avoid author confirmation bias.
+Abort with an error message if any required file is missing (instruct the user to run the missing prerequisite command). When `speckit-plan` or `speckit-tasks` ran earlier in the same conversation, prefer delegating the semantic detection pass (Step 4) to a fresh read-only subagent (Claude Code: `general-purpose`; Antigravity: `research`; tell it to edit nothing) to avoid author confirmation bias. Without subagents, say the pass is a self-review.
 
 ### 2. Load Artifacts (Progressive Disclosure)
 

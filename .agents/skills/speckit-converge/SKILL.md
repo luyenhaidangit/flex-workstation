@@ -20,6 +20,8 @@ $ARGUMENTS
 
 In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
 
+Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).
+
 You **MUST** consider the user input before proceeding (if not empty).
 
 ## Extension Hooks Protocol
@@ -35,7 +37,7 @@ state of the code, determine which requirements, acceptance criteria, plan decis
 existing tasks are unmet, incomplete, or only partially satisfied, and **append each piece
 of remaining work as a new, traceable task** at the bottom of `tasks.md` so that
 `/speckit-implement` can complete it. This command MUST run only after
-`/speckit-implement` has run on the current `tasks.md`, and after `/speckit-tasks` has produced a complete `tasks.md`.
+`/speckit-implement` has run on the current, complete `tasks.md`.
 
 This is **not** a diff tool and does **not** track changes. It assesses the present state
 of the code relative to the feature's artifacts — no git, no branch comparison, no history.
@@ -48,7 +50,7 @@ of the code relative to the feature's artifacts — no git, no branch comparison
   - modify `spec.md` or `plan.md` in any way;
   - rewrite, renumber, reorder, or delete any existing task (including tasks from a prior Convergence phase);
   - modify, create, or delete any application code — completing the appended tasks is the job of `/speckit-implement`.
-- **When there are no gaps but the feature cannot close yet (`blocked`)**: open `[OPS]` tasks, or `spec.md` §20 still `CẦN CẬP NHẬT`. Write nothing except the converge-state marker; report what the user must do.
+- **When there are no gaps but the feature cannot close yet (`blocked`)**: open `[OPS]` tasks, code tasks waiting for them, or `spec.md` §20 still `CẦN CẬP NHẬT`. Write nothing except the converge-state marker; report what the user must do.
 - **When zero gaps remain AND Final Specialist Review passes (`converged` closeout)**: leave `tasks.md` **byte-for-byte unchanged** (no empty Convergence header), perform **Spec Reconciliation** against `spec.md`, record `**Ngày reconcile cuối**` and update `**Trạng thái**: Hoàn thành` in `spec.md` header so the feature closes cleanly in one step.
 
 **Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
@@ -62,7 +64,7 @@ skip constitution checks gracefully rather than failing.
 
 Run `node scripts/speckit-cli.js check-prereqs --stage converge --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature ID/directory in `$ARGUMENTS`) once from repo root and parse `FEATURE_DIR`, `FEATURE_SPEC`, `IMPL_PLAN`, `TASKS`, `AVAILABLE_DOCS`, and `HOOKS`. Dispatch `HOOKS.before` if non-empty. Load `.specify/memory/constitution.md` if present.
 If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear, actionable message naming the prerequisite command to run (`/speckit-specify`, `/speckit-plan`, or `/speckit-tasks`). Do not produce partial output.
-When `/speckit-implement` ran earlier in the same conversation, prefer delegating the code inspection in Step 4 to a fresh read-only `research` subagent (when available) to avoid self-grading bias.
+When `/speckit-implement` ran earlier in the same conversation, prefer delegating the code inspection in Step 4 to a fresh read-only subagent (Claude Code: `general-purpose`; Antigravity: `research`; tell it to edit nothing) to avoid self-grading bias. Without subagents, say the pass is a self-review.
 
 **Skip re-assessment when nothing changed**: run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --json`. If `UNCHANGED` is `true`, intent and code are identical to the last pass that had zero gaps and green validation: skip Steps 2–6 and the validation commands, say so, and go to the pre-close check in Step 7. If the user asks for a full re-assessment, ignore it.
 
@@ -139,7 +141,7 @@ severity, and a short human-readable description with the evidence (the file/are
 
 **IDs without a task**: Record each non-`SC` ID that `WARNINGS` lists as having no task as a `partial` finding, even when the code seems to satisfy it, because `--pre-close` rejects it: the appended task implements or verifies that ID. If the user decides to defer it instead, add it to `Yêu cầu hoãn` in `tasks.md`. Uncovered `SC` IDs are warnings; append a task only for buildable ones.
 
-**Operational and waived tasks**: An open `[OPS]` task is not a code gap; do not append a duplicate for it. A task marked `[Miễn: ...]` is accepted, not verified: list every waived ID in the report.
+**Operational and waived tasks**: An open `[OPS]` task, or a code task that `WARNINGS` lists as waiting for one, is not a code gap; do not append a duplicate for it. A task marked `[Miễn: ...]` is accepted, not verified: list every waived ID in the report.
 
 ### 5. Assign Severity
 
@@ -205,7 +207,7 @@ Append to the **end** of `tasks.md`, per the append contract:
    - Compare actual implemented behavior against `spec.md`:
      - If minor implementation-time adjustments occurred within approved scope, update only the affected section(s) of `spec.md` and set `**Ngày reconcile cuối**: YYYY-MM-DD — đã cập nhật` (if business flow, role, entity, or scope changed materially, set `§20 **Trạng thái**` to `CẦN ĐÁNH GIÁ LẠI`, stop as `blocked` and ask for `/speckit-docbiz`).
      - If behavior matches `spec.md` without change, set `**Ngày reconcile cuối**: YYYY-MM-DD — không đổi`.
-     - Append `; kiểm thử: pass` to that line.
+     - Append `; kiểm thử: pass` to that line (`--verify-closed` rejects a closeout without it); write it only when step 1a passed for this code.
    - Update `**Trạng thái**` to `Hoàn thành` (ensuring the `**Ngày reconcile cuối**` line exists beneath it in an older spec).
    - Run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --verify-closed`. If it fails, restore the previous `**Trạng thái**` and report the errors.
    - Report: **"✅ Converged & Closed — implementation, spec reconciliation, and specialist review all passed."** Include summary counts, specialist skills verified, and waived task IDs.

@@ -2,7 +2,7 @@
 
 | Phiên bản | Trạng thái | Phê chuẩn | Sửa đổi gần nhất | Chủ sở hữu |
 |-----------|-----------|-----------|-------------------|------------|
-| 1.6.1 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
+| 1.6.2 | Active | 2026-07-05 | 2026-12-25 | Nhóm Flex |
 
 Nguồn điều phối cao nhất cho spec, plan, task, review và AI tooling của Flex. File này là phần lõi mọi lệnh Speckit nạp. Lý do, cách kiểm tra, ngoại lệ và tiêu chuẩn chi tiết nằm ở [constitution-reference.md](constitution-reference.md) và có hiệu lực ngang file này; đọc phần tương ứng khi gate bên dưới chưa rõ, khi review PR, khi ghi ngoại lệ hoặc khi sửa constitution.
 
@@ -67,7 +67,7 @@ Một feature chỉ được xem là hoàn thành khi:
 - Scope khớp `spec.md`.
 - Plan/tasks/code trace được tới yêu cầu liên quan.
 - Test phù hợp rủi ro đã được thực hiện hoặc có biện minh được duyệt; kiểm chứng được miễn phải ghi `[Miễn: lý do, người duyệt, ngày]`.
-- Mọi task `[OPS]` đã chạy hoặc được miễn; khi chỉ còn task `[OPS]` chưa chạy, feature mang trạng thái `Chờ vận hành`.
+- Mọi task `[OPS]` đã chạy hoặc được miễn; khi chỉ còn task `[OPS]` chưa chạy hoặc task code đang chờ chúng, feature mang trạng thái `Chờ vận hành`.
 - Tài liệu nghiệp vụ có tác động đã được cập nhật sau implementation (`spec.md` §20 không còn `CẦN CẬP NHẬT`).
 - Permission/security impact đã được xử lý.
 - Contract/migration/rollback đã rõ nếu có.

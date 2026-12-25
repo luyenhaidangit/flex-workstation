@@ -12,7 +12,7 @@
 //   node scripts/speckit-cli.js setup-tasks [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js validate [--feature <ref>] --stage <specify|plan|tasks|implement|converge> [--stamp] [--pre-close|--verify-closed] [--json]
 //   node scripts/speckit-cli.js converge-state [--feature <ref>] [--save] [--json]
-//   node scripts/speckit-cli.js status [--all] [--json]
+//   node scripts/speckit-cli.js status [--all] [--ops] [--feature <ref>] [--json]
 
 'use strict';
 
@@ -30,6 +30,7 @@ const {
   validateStage,
 } = require('./validate-speckit-artifact');
 const { convergeState } = require('./speckit-converge-state');
+const { listFeatures, nextStep, listOpsQueue, statusOf, isClosedStatus } = require('./speckit-status');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SPECIFY_DIR = path.join(REPO_ROOT, '.specify');
@@ -152,8 +153,18 @@ function resolveFeaturePaths(options = {}) {
     throw new Error('Feature directory not found. Pass --feature <id>, set SPECIFY_FEATURE_DIRECTORY, or run /speckit-specify first.');
   }
   if (!fs.existsSync(featureDir)) {
-    const open = listFeatures().filter((f) => !f.closed).map((f) => f.feature);
+    const open = listFeatures(SPECS_DIR).filter((f) => !f.closed).map((f) => f.feature);
     throw new Error(`Feature directory ${toPosixRelative(featureDir)} (from ${source}) does not exist. Pass --feature <id>. Open features: ${open.join(', ') || 'none'}.`);
+  }
+
+  // A stored pointer can outlive its feature; an explicit --feature or env var is a deliberate choice.
+  if (options.rejectClosedPointer && source.startsWith('feature.')) {
+    const specFile = path.join(featureDir, 'spec.md');
+    const status = fs.existsSync(specFile) ? statusOf(fs.readFileSync(specFile, 'utf8')) : '';
+    if (isClosedStatus(status)) {
+      const open = listFeatures(SPECS_DIR).filter((f) => !f.closed).map((f) => f.feature);
+      throw new Error(`Feature ${toPosixRelative(featureDir)} (from ${source}) is already "${status}". Pass --feature <id>. Open features: ${open.join(', ') || 'none'}.`);
+    }
   }
 
   const pin = options.pin || (options.pinExplicit && source === 'arg');
@@ -354,29 +365,6 @@ function findShortNameMatches(shortName) {
     .sort();
 }
 
-function listFeatures() {
-  if (!fs.existsSync(SPECS_DIR)) return [];
-  const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
-  return fs
-    .readdirSync(SPECS_DIR)
-    .filter((name) => fs.existsSync(path.join(SPECS_DIR, name, 'spec.md')))
-    .sort()
-    .map((feature) => {
-      const spec = read(path.join(SPECS_DIR, feature, 'spec.md'));
-      const status = (spec.match(/\*\*Trạng thái\*\*:\s*([^\r\n]+)/) || [])[1]?.trim() || 'Chưa ghi';
-      const tasks = read(path.join(SPECS_DIR, feature, 'tasks.md')).split(/\r?\n/).filter((l) => /^\s*-\s*\[[ xX]\]\s+T\d{3,}/.test(l));
-      const open = tasks.filter((l) => /^\s*-\s*\[ \]/.test(l));
-      return {
-        feature,
-        status,
-        done: tasks.length - open.length,
-        total: tasks.length,
-        openOps: open.filter((l) => l.includes('[OPS]')).length,
-        closed: /^(Hoàn thành|Lưu trữ|Đã thay thế)/.test(status),
-      };
-    });
-}
-
 function outputResult(data, asJson) {
   if (asJson) {
     process.stdout.write(JSON.stringify(data) + '\n');
@@ -392,6 +380,18 @@ function enforceGate(paths, stage) {
   const res = validateStage(paths, stage, { allowLegacyDocBiz: true });
   if (!res.ok) throw new Error(res.errors.join('\nERROR: '));
   return res.warnings;
+}
+
+function scaffoldRequirements(reqFile, prefix, today, gitUser) {
+  const template = resolveTemplate('requirements-template');
+  if (!template) throw new Error('requirements-template.md not found under .specify/templates/.');
+  const content = fs
+    .readFileSync(template, 'utf8')
+    .replace(/\[NNNNNN\]/g, prefix)
+    .replace(/\[NGÀY\]/g, today)
+    .replace(/\{\{GIT_USER_NAME\}\}/g, gitUser);
+  fs.mkdirSync(path.dirname(reqFile), { recursive: true });
+  fs.writeFileSync(reqFile, content, 'utf8');
 }
 
 function stampBusinessHash(planFile, specText) {
@@ -420,12 +420,30 @@ function main(argv) {
     }
 
     if (sub === 'status') {
-      const features = listFeatures().filter((f) => args.all || !f.closed);
+      const only = args.feature ? path.basename(resolveFeaturePaths({ feature: args.feature }).FEATURE_DIR) : null;
+      const pathsOf = (f) => resolveFeaturePaths({ feature: f.feature });
+      const selected = listFeatures(SPECS_DIR).filter((f) => (only ? f.feature === only : args.all || !f.closed));
+      if (args.ops) {
+        const queue = selected.map((f) => ({ feature: f.feature, tasks: listOpsQueue(pathsOf(f)) })).filter((f) => f.tasks.length > 0);
+        if (asJson) {
+          outputResult({ OPS_QUEUE: queue }, true);
+          return 0;
+        }
+        for (const f of queue) {
+          console.log(`${f.feature}: ${f.tasks.length} [OPS]`);
+          for (const t of f.tasks) {
+            const state = t.waitsFor.length > 0 ? `chờ ${t.waitsFor.join(', ')}` : 'sẵn sàng';
+            console.log(`  ${t.id} | ${state}${t.unblocks.length > 0 ? ` | mở khóa ${t.unblocks.join(', ')}` : ''} | ${t.summary}`);
+          }
+        }
+        return 0;
+      }
+      const features = selected.map((f) => ({ ...f, next: nextStep(pathsOf(f)) }));
       if (asJson) {
         outputResult({ FEATURES: features }, true);
       } else {
         for (const f of features) {
-          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}`);
+          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}${f.blockedByOps ? ` | ${f.blockedByOps} task code chờ [OPS]` : ''}${f.next ? ` | tiếp: ${f.next}` : ''}`);
         }
       }
       return 0;
@@ -449,6 +467,8 @@ function main(argv) {
           throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Remove --feature to create a new feature.`);
         }
         const reqPath = path.join(paths.CHECKLISTS_DIR, 'requirements.md');
+        // Specs older than the checklist need one before setup-plan accepts them.
+        if (!fs.existsSync(reqPath)) scaffoldRequirements(reqPath, (paths.BRANCH.match(/^\d+/) || [paths.BRANCH])[0], today, gitUser);
         outputResult(
           {
             STATUS: 'UPDATED_EXISTING',
@@ -457,7 +477,7 @@ function main(argv) {
             FEATURE_DIR: paths.FEATURE_DIR,
             FEATURE_SPEC: paths.FEATURE_SPEC,
             REQUIREMENTS_CHECKLIST: reqPath,
-            REQUIREMENTS_EXISTS: fs.existsSync(reqPath),
+            REQUIREMENTS_EXISTS: true,
             GIT_USER_NAME: gitUser,
             TODAY: today,
             HOOKS: hooks,
@@ -490,9 +510,7 @@ function main(argv) {
 
       const specMode = args.mode ? String(args.mode).trim() : null;
       const specTpl = resolveTemplate(isCompactMode(specMode) ? 'spec-template-compact' : 'spec-template');
-      const reqTpl = resolveTemplate('requirements-template');
       if (!specTpl) throw new Error('spec-template.md not found under .specify/templates/.');
-      if (!reqTpl) throw new Error('requirements-template.md not found under .specify/templates/.');
 
       const { prefix, deprecatedWarning } = computeNextFeaturePrefix();
       const dirName = `${prefix}-${rawSlug}`;
@@ -513,12 +531,7 @@ function main(argv) {
       }
       fs.writeFileSync(specFile, specContent, 'utf8');
 
-      const reqContent = fs
-        .readFileSync(reqTpl, 'utf8')
-        .replace(/\[NNNNNN\]/g, prefix)
-        .replace(/\[NGÀY\]/g, today)
-        .replace(/\{\{GIT_USER_NAME\}\}/g, gitUser);
-      fs.writeFileSync(reqFile, reqContent, 'utf8');
+      scaffoldRequirements(reqFile, prefix, today, gitUser);
 
       saveFeaturePointer(LOCAL_FEATURE_FILE, featureDir);
 
@@ -547,12 +560,14 @@ function main(argv) {
         feature: args.feature,
         pin: Boolean(args.pin),
         pinExplicit: true,
+        rejectClosedPointer: true,
         includeTasks: Boolean(args['include-tasks']),
       });
       const hooks = args.stage ? loadExtensionHooks(args.stage) : undefined;
       if (args['paths-only']) {
         const payload = {
           REPO_ROOT: paths.REPO_ROOT,
+          RESOLUTION_SOURCE: paths.RESOLUTION_SOURCE,
           BRANCH: paths.BRANCH,
           FEATURE_DIR: paths.FEATURE_DIR,
           FEATURE_REL: paths.FEATURE_REL,
@@ -588,6 +603,7 @@ function main(argv) {
       }
       const payload = {
         ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
+        RESOLUTION_SOURCE: paths.RESOLUTION_SOURCE,
         WARNINGS: warnings,
         TASKS_MISSING: tasksMissing,
         FEATURE_DIR: paths.FEATURE_DIR,
@@ -604,7 +620,7 @@ function main(argv) {
     }
 
     if (sub === 'setup-plan') {
-      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin), pinExplicit: true });
+      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin), pinExplicit: true, rejectClosedPointer: true });
       if (!fs.existsSync(paths.FEATURE_SPEC)) {
         throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Run /speckit-specify first.`);
       }
@@ -615,6 +631,10 @@ function main(argv) {
         return 2;
       }
       const blockers = getSpecBlockers(paths, specText);
+      const specCheck = validateStage(paths, 'specify');
+      // Re-planning an older spec only warns about rules added after it was written.
+      const isReplan = fs.existsSync(paths.IMPL_PLAN);
+      if (!isReplan) blockers.push(...specCheck.errors);
       if (blockers.length > 0) throw new Error(blockers.join('\nERROR: '));
       fs.mkdirSync(paths.FEATURE_DIR, { recursive: true });
       const specMode = specModeOf(specText);
@@ -628,6 +648,8 @@ function main(argv) {
       outputResult(
         {
           ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
+          RESOLUTION_SOURCE: paths.RESOLUTION_SOURCE,
+          WARNINGS: isReplan ? [...specCheck.errors, ...specCheck.warnings] : specCheck.warnings,
           FEATURE_SPEC: paths.FEATURE_SPEC,
           IMPL_PLAN: paths.IMPL_PLAN,
           SPECS_DIR: paths.FEATURE_DIR,
@@ -645,7 +667,7 @@ function main(argv) {
     }
 
     if (sub === 'setup-tasks') {
-      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin), pinExplicit: true });
+      const paths = resolveFeaturePaths({ feature: args.feature, pin: Boolean(args.pin), pinExplicit: true, rejectClosedPointer: true });
       if (!fs.existsSync(paths.FEATURE_SPEC)) {
         throw new Error(`spec.md not found in ${paths.FEATURE_DIR}. Run /speckit-specify first.`);
       }
@@ -662,6 +684,7 @@ function main(argv) {
       outputResult(
         {
           ACTIVE_FEATURE_DIRECTORY: paths.FEATURE_REL,
+          RESOLUTION_SOURCE: paths.RESOLUTION_SOURCE,
           FEATURE_DIR: paths.FEATURE_DIR,
           TASKS_TEMPLATE: tpl,
           AVAILABLE_DOCS: paths.AVAILABLE_DOCS,

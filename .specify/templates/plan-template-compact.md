@@ -2,7 +2,7 @@
 
 **Branch**: `[NNNNNN-ten-tinh-nang]` | **Ngày**: [NGÀY] | **Chế độ Spec**: Compact | **Đặc tả**: [spec.md](./spec.md)
 
-<!-- Plan Compact: 1 repo, không đổi DB dùng chung, không breaking public contract. Giữ dưới ~14.000 ký tự: không chép lại nội dung spec.md, không thêm bảng cho phần không áp dụng. Research, entity và lệnh kiểm chứng ghi ngay tại đây, không sinh file rời. -->
+<!-- Plan Compact: sửa tối đa 2 repo, không đổi DB dùng chung, không breaking public contract. Giữ dưới ~14.000 ký tự: không chép lại nội dung spec.md, không thêm bảng cho phần không áp dụng. Research, entity và lệnh kiểm chứng ghi ngay tại đây, không sinh file rời. -->
 
 ## Phạm vi & Bối cảnh kỹ thuật
 

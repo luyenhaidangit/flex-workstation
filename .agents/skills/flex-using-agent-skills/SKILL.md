@@ -25,6 +25,10 @@ Before reading, analyzing, reviewing, or changing workspace or repository files:
 3. Báo kết quả định tuyến bằng đúng khối ở mục `Routing result`, ngay sau khi chọn skill và trước mọi tool call khác; lời dẫn giữa các lần gọi tool cũng bằng tiếng Việt có dấu và không thay thế khối.
 4. Read and apply every selected skill before continuing.
 
+When the user types a `/speckit-*` (or `$speckit-*`) command, the command is the route:
+print the block with it as `Primary` and follow it without loading this skill. Load this
+skill only when that command asks for specialist skills.
+
 Do not invoke this skill recursively when the task is solely to review or update
 `flex-using-agent-skills`. Use `flex-skill-creator` instead.
 

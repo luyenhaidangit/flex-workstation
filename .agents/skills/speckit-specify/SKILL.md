@@ -34,7 +34,7 @@ Given that feature description, do this:
 
 1. **Generate a concise short name and classify `Chế độ Spec`**:
    - Extract the most meaningful keywords into a 2–4 word lowercase hyphenated `short-name` in action-noun format (e.g., `user-auth`, `oauth2-api-integration`, `analytics-dashboard`, `fix-payment-timeout`). Preserve technical acronyms (OAuth2, API, JWT).
-   - Classify `Chế độ Spec`: choose `Compact` when the feature fits within a single repository, requires no shared database schema migration, and introduces no breaking public contract; otherwise choose `Full` (user-provided mode overrides).
+   - Classify `Chế độ Spec`: choose `Compact` when the feature edits at most two repositories, requires no shared database schema migration, and introduces no breaking public contract; otherwise choose `Full` (user-provided mode overrides).
 
 2. **Initialize or select the feature directory via `speckit-cli.js`**:
    - Run `node scripts/speckit-cli.js setup-specify --short-name "<short-name>" --mode "<Compact|Full>" --json` from repo root (if the user explicitly provided an existing directory or `SPECIFY_FEATURE_DIRECTORY`, pass `--feature "<ref>"` instead).
@@ -66,7 +66,7 @@ Given that feature description, do this:
 
 5. **Specification Quality Validation (`checklists/requirements.md`)**:
    - For a new feature, `setup-specify` already copied `requirements-template.md` to `REQUIREMENTS_CHECKLIST` with metadata filled; replace `[TÊN TÍNH NĂNG]` with the feature title.
-   - For update mode when `REQUIREMENTS_EXISTS` is `true`, do not overwrite it: keep all existing review history, exception decisions, fail evidence, owner/deadline, and metadata. If it lacks a canonical `CHK###` item from `requirements-template.md`, report the gap and ask before adding it.
+   - For update mode when `REQUIREMENTS_EXISTS` is `true`, do not overwrite it: keep all existing review history, exception decisions, fail evidence, owner/deadline, and metadata. If `setup-specify` just added the checklist to an older spec, evaluate it like a new one. If it lacks a canonical `CHK###` item from `requirements-template.md`, report the gap and ask before adding it.
    - Evaluate `FEATURE_SPEC` against every `CHK###` item (mechanical checks belong to `validate`; spend the review on judgment and record a concrete finding rather than passing by default):
      - Set each item to `Status: Pass` (`[x]`), `Status: Không áp dụng` (`[x]`), `Status: Fail (ngoại lệ đã phê duyệt)` (`[x]`), or unapproved `Status: Fail` (`[ ]`).
      - For every Fail, add `Phát hiện`, `Ảnh hưởng`, `Đề xuất`, `Tham chiếu`, `Owner`, and `Hạn xử lý` beneath the item.
