@@ -272,4 +272,10 @@ Không áp dụng — các repo đã sẵn sàng, không thêm package.
 
 ## Phase 13: Convergence
 
-- [ ] T065 Báo lỗi kèm tên file và mã khi một changeset trong file `repeatable/**/*.sql` ở mốc đã triển khai không còn trong file hiện tại, bằng `parseChangesets` trong `validateHistory` của `flex-database/scripts/validate-structure.js`, vẫn cho sửa nội dung; thêm ca vào `flex-database/tests/validate-structure.test.js` per FR-007, US2/AC-007, BR-001 (partial)
+- [X] T065 Báo lỗi kèm tên file và mã khi một changeset trong file `repeatable/**/*.sql` ở mốc đã triển khai không còn trong file hiện tại, bằng `parseChangesets` trong `validateHistory` của `flex-database/scripts/validate-structure.js`, vẫn cho sửa nội dung; thêm ca vào `flex-database/tests/validate-structure.test.js` per FR-007, US2/AC-007, BR-001 (partial)
+
+---
+
+## Phase 14: Convergence
+
+- [X] T066 Kiểm `snake_case` cho tên cột khai báo trong `CREATE TABLE`, `ADD COLUMN` và `RENAME COLUMN` tại `flex-database/scripts/lint-migration.js` (giữ miễn trừ `releases/v1.0/`), thêm ca đạt và không đạt vào `flex-database/tests/lint-migration.test.js`, và sửa cột "Kiểm tự động" trong `flex-database/docs/conventions.md` cho khớp per FR-011, plan: contract naming-and-structure (partial)
