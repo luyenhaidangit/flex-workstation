@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # flex-workstation / Sync Workspace (Ubuntu/Linux)
-# Clone (hoặc pull với --pull) các repo khai báo trong workstation.json, rồi bật git hooks dùng chung.
+# Clone (hoặc pull với --pull) các repo khai báo trong workstation.json, rồi bật git hooks dùng chung
+# và tạo symlink .claude/skills để Claude Code đọc .agents/skills.
 # Cần: git, python3 (có sẵn trên Ubuntu).
 set -euo pipefail
 
@@ -90,5 +91,17 @@ PY
 )
 
 [[ -d "$ROOT/.githooks" ]] && git -C "$ROOT" config core.hooksPath .githooks && ok "workstation hooksPath = .githooks"
+
+# Claude Code chỉ đọc .claude/skills; symlink cả thư mục nên skill mới không cần sync lại.
+skills_link="$ROOT/.claude/skills"
+if [[ "$skills_link" -ef "$ROOT/.agents/skills" ]]; then
+  ok ".claude/skills đã trỏ tới .agents/skills"
+elif [[ -e "$skills_link" || -L "$skills_link" ]]; then
+  warn "$skills_link đã tồn tại nhưng không trỏ tới .agents/skills - xử lý thủ công."
+else
+  mkdir -p "$ROOT/.claude"
+  ln -s ../.agents/skills "$skills_link"
+  ok ".claude/skills -> ../.agents/skills (mở lại Claude Code để nạp skill)"
+fi
 
 echo "Hoàn tất."

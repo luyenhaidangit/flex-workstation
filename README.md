@@ -32,7 +32,7 @@ Double-click `core/setup/sync-workspace/SYNC_WORKSPACE.cmd` để chạy bootstr
 - Cập nhật repo đã có bằng `git fetch --prune` + `git pull --ff-only`.
 - Kiểm tra và cài Antigravity CLI `agy`, Claude Code, `ccusage`, `rtk`, `uv` và `specify-cli` nếu thiếu.
 
-Trên Ubuntu/Linux, chạy `bash core/setup/sync-workspace/sync-workspace.sh` (thêm `--pull` để cập nhật repo đã có). Script này chỉ clone/pull repo và bật git hooks, không cài tool.
+Trên Ubuntu/Linux, chạy `bash core/setup/sync-workspace/sync-workspace.sh` (thêm `--pull` để cập nhật repo đã có). Script này clone/pull repo, bật git hooks và tạo symlink `.claude/skills` cho Claude Code, không cài tool.
 
 Repo đang có local changes, origin khác cấu hình hoặc đang ở detached HEAD sẽ được cảnh báo và bỏ qua. Sau khi sync xong, dùng `OPEN_VSCODE.cmd`, `OPEN_ANTIGRAVITY.cmd`, `OPEN_CLAUDE.cmd` hoặc `OPEN_CODEX.cmd` theo nhu cầu.
 

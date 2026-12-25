@@ -25,8 +25,9 @@ Thumbs.db
 *.temp
 
 # .agents/skills/ is the tracked source of truth for shared skills.
-# .claude/skills/ are junctions to .agents/skills, created by bootstrap (not tracked).
-.claude/skills/
+# .claude/skills is a junction/symlink to .agents/skills, created by bootstrap (not tracked).
+# No trailing slash: a trailing slash would not match a symlink.
+.claude/skills
 
 # Nested Flex repositories cloned by workstation sync
 /flex-agent-service/

@@ -34,7 +34,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\scripts\bootstrap.ps1
 ```
 
-Trên Ubuntu/Linux, chạy script chỉ clone repo và bật git hooks (không cài tool, không cấu hình WSL):
+Trên Ubuntu/Linux, chạy script để clone repo, bật git hooks và tạo symlink `.claude/skills` cho Claude Code (không cài tool, không cấu hình WSL):
 
 ```bash
 bash core/setup/sync-workspace/sync-workspace.sh          # clone repo còn thiếu
