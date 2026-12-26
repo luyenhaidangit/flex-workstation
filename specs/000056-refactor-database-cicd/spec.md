@@ -3,7 +3,7 @@
 **Branch**: `000056-refactor-database-cicd`  
 **Ngày tạo**: 2026-12-26  
 **Chế độ Spec**: Full  
-**Trạng thái**: Chờ vận hành  
+**Trạng thái**: Đang triển khai  
 **Ngày reconcile cuối**: Chưa reconcile  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  

@@ -134,3 +134,12 @@
 - **Song song**: T009; T015 với T016; T017 với T018.
 
 <!-- plan-hash: 3495cd6ed1d1 -->
+
+---
+
+## Phase 6: Convergence
+
+- [X] T025 Bảo đảm bản đã phát hành nhưng chưa được gọi deploy `dev` không bị bỏ sót: CI hỏng sau khi `publish_release` rồi chạy lại sẽ thoát sớm và không trigger; commit chỉ sửa tài liệu làm commit đang build không còn là đỉnh `main` nên bỏ deploy, trong `flex-jenkins/pipelines/database/ci.sh` và `ci.Jenkinsfile`, kèm test, per FR-005 (partial)
+- [X] T026 Ghi cách dùng `PINNED_VERSION` để đối soát hoặc promote bản cũ hơn 20 bản trong danh sách, trong `flex-jenkins/docs/database-deployment.md` và mô tả job ở `job-dsl/database.groovy` (đang yêu cầu để trống), per FR-004 (partial)
+- [X] T027 Sửa `write_release_catalog` trong `flex-jenkins/pipelines/database/state-git.sh` để sắp xếp một lần trên mọi bản (`find -exec ... +` chia lô khi quá nhiều file) kèm test, per plan: DEC-003 (partial)
+- [X] T028 Thêm ca test vào `flex-jenkins/tests/database-deploy.test.sh` cho mốc `last-success.json` và `pending.json` định dạng cũ thiếu `artifactVersion`, per NFR-001 (partial)

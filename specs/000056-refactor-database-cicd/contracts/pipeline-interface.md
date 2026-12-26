@@ -15,7 +15,7 @@ Phê duyệt: `RECONCILE`, `RESUME` mọi môi trường; `UPDATE` ở uat, prod
 
 ## `database/flex-database-ci`
 - Tham số không đổi. Bỏ `copyArtifactPermission`.
-- Chỉ khi **phát hành bản mới** và commit database là đỉnh `main`: ghi `release/artifact-version.txt`, rồi stage "Triển khai dev" gọi deploy (`wait: false`) với `ENVIRONMENT=dev`, `MODE=UPDATE`, `PINNED_VERSION=<version>`, `BACKUP=false`.
+- Khi bản **chưa được xác minh ở `dev`** và nội dung artifact của commit đang build còn khớp đỉnh `main` (kể cả lượt thoát sớm): ghi `release/artifact-version.txt`, rồi stage "Triển khai dev" gọi deploy (`wait: false`) với `ENVIRONMENT=dev`, `MODE=UPDATE`, `PINNED_VERSION=<version>`, `BACKUP=false`.
 - Đặt tên build (`currentBuild.displayName`) theo phiên bản, số build vẫn giữ để tra log.
 
 ## Breaking change
