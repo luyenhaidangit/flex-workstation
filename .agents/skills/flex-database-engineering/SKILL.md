@@ -37,7 +37,7 @@ Stop for direction when the target database, ownership boundary, release state, 
 
 ### 2. Determine database ownership and migration topology
 
-Use existing repository conventions first. Where they are silent:
+Use existing repository conventions first. For `flex-database`, read `flex-database/docs/conventions.md` before writing or reviewing a migration; where it differs from this skill (naming, structure, idempotency such as `IF NOT EXISTS`), it wins. Where repository conventions are silent:
 
 - A service that independently owns its database also owns its migration chain. Do not centralize unrelated microservice databases in one Liquibase project merely for convenience.
 - A shared database can organize migrations by bounded context/domain, with one master changelog that includes each domain in a deliberate dependency order.
