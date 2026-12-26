@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `ENVIRONMENT` | choice | `dev` | `dev`, `uat`, `prod` |
 | `ARTIFACT_VERSION` | Active Choices, một lựa chọn | bản mới nhất | Thay `CI_BUILD` |
-| `PINNED_VERSION` | string | rỗng | Dành cho trigger tự động; có giá trị thì được ưu tiên |
+| `PINNED_VERSION` | string | rỗng | Trigger tự động dùng; người vận hành chỉ nhập khi cần bản cũ ngoài danh sách 20 bản. Có giá trị thì được ưu tiên |
 | `MODE` | choice | `UPDATE` | `UPDATE`, `PREVIEW`, `RECONCILE`, `RESUME` |
 | `BACKUP` | boolean | false | Như cũ |
 

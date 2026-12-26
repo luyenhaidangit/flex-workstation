@@ -77,7 +77,7 @@ Người vận hành chọn một phiên bản trong danh sách và triển khai
 
 **Acceptance Criteria**:
 1. **AC-004**: **Cho trước** bản mới đạt kiểm thử trên nhánh chính, **Khi** đóng gói xong, **Thì** dev được triển khai đúng phiên bản đó mà không chờ phê duyệt.
-2. **AC-005**: **Cho trước** kiểm thử không đạt hoặc không có bản mới, **Khi** đóng gói kết thúc, **Thì** không có triển khai nào được khởi động.
+2. **AC-005**: **Cho trước** kiểm thử không đạt, hoặc bản đóng gói đã được xác minh ở dev, **Khi** đóng gói kết thúc, **Thì** không có triển khai nào được khởi động.
 3. **AC-006**: **Cho trước** dev đang chờ đối soát, **Khi** triển khai tự động chạy, **Thì** dừng an toàn và nêu bước tiếp theo.
 
 ### US-003 — Một lượt chạy có cổng phê duyệt (Ưu tiên: P1)

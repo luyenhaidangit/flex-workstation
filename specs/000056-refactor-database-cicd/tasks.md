@@ -133,7 +133,7 @@
 - **Thứ tự**: Foundational → US1 → US3 → US2 → Polish → Vận hành. US2 đứng sau vì cần US1; US3 sửa chung file với US1 nên làm tuần tự.
 - **Song song**: T009; T015 với T016; T017 với T018.
 
-<!-- plan-hash: 3495cd6ed1d1 -->
+<!-- plan-hash: 34b82e10004d -->
 
 ---
 
@@ -143,3 +143,11 @@
 - [X] T026 Ghi cách dùng `PINNED_VERSION` để đối soát hoặc promote bản cũ hơn 20 bản trong danh sách, trong `flex-jenkins/docs/database-deployment.md` và mô tả job ở `job-dsl/database.groovy` (đang yêu cầu để trống), per FR-004 (partial)
 - [X] T027 Sửa `write_release_catalog` trong `flex-jenkins/pipelines/database/state-git.sh` để sắp xếp một lần trên mọi bản (`find -exec ... +` chia lô khi quá nhiều file) kèm test, per plan: DEC-003 (partial)
 - [X] T028 Thêm ca test vào `flex-jenkins/tests/database-deploy.test.sh` cho mốc `last-success.json` và `pending.json` định dạng cũ thiếu `artifactVersion`, per NFR-001 (partial)
+
+---
+
+## Phase 7: Convergence
+
+- [X] T029 Thống nhất quy tắc tự triển khai `dev` trong `spec.md` (AC-005), `plan.md` (luồng lỗi "Thoát sớm không trigger") và `quickstart.md` mục 3 với hành vi của T025: "bản mới" là bản chưa được xác minh ở `dev`, per AC-005 (contradicts)
+- [X] T030 Ghi trong `contracts/pipeline-interface.md` rằng người vận hành được dùng `PINNED_VERSION` cho bản cũ ngoài danh sách, per contract: tham số deploy (contradicts)
+- [X] T031 Đặt tên build theo phiên bản cả khi CI thoát sớm mà vẫn gọi deploy `dev` trong `flex-jenkins/pipelines/database/ci.Jenkinsfile`, per contract: `flex-database-ci` (partial)

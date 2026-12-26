@@ -43,7 +43,7 @@
 
 - **Luồng xử lý chính**: CI kiểm thử → `publish_release` (trong `state-git.sh`) chọn phiên bản, ghi `releases/` và `last-ci.json` trong một commit → ghi danh sách vào `$JENKINS_HOME` → gọi deploy dev. Deploy: `prepare-release.sh` lấy bản từ state, kiểm tra → `deploy.sh` như cũ.
 - **Component / Module tham gia & Boundary**: `state-git.sh` giữ mọi thao tác đọc/ghi state; Jenkinsfile chỉ điều phối.
-- **Luồng lỗi & Idempotency / Concurrency**: Đẩy state thất bại thì CI fail, không trigger. CI đã `disableConcurrentBuilds`; sau `pull --rebase` nếu phiên bản vừa bị ghi bởi nơi khác thì dừng, không ghi đè. Điều kiện thoát sớm của CI yêu cầu thêm `artifactVersion` để lần đầu sau refactor luôn phát hành. Thoát sớm không trigger.
+- **Luồng lỗi & Idempotency / Concurrency**: Đẩy state thất bại thì CI fail, không trigger. CI đã `disableConcurrentBuilds`; sau `pull --rebase` nếu phiên bản vừa bị ghi bởi nơi khác thì dừng, không ghi đè. Điều kiện thoát sớm của CI yêu cầu thêm `artifactVersion` để lần đầu sau refactor luôn phát hành. Mọi lượt đạt, kể cả thoát sớm, chỉ trigger khi bản chưa được xác minh ở dev và nội dung artifact còn khớp đỉnh `main`, nên lượt hỏng giữa chừng chỉ cần chạy lại.
 
 ## Traceability từ spec sang thiết kế kỹ thuật
 
@@ -154,4 +154,4 @@ flex-database/AGENTS.md
 - [x] Khối cấu trúc source code đã thay bằng path thật.
 - [x] Bảng Kiểm tra constitution không còn blocker.
 
-<!-- spec-business-hash: f66becb5eb12 -->
+<!-- spec-business-hash: a3d706c258e2 -->
