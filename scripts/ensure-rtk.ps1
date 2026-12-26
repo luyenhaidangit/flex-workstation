@@ -220,7 +220,13 @@ if ($SkipInit) {
 
 try {
     Write-Host "Initializing rtk hooks for Claude Code/Copilot..."
-    rtk init -g
+    # A plain "rtk init -g" overwrites a customized RTK.md with the default one.
+    if (Test-Path (Join-Path $env:USERPROFILE ".claude\RTK.md")) {
+        rtk init -g --hook-only
+    }
+    else {
+        rtk init -g
+    }
     Ensure-ClaudeRtkHook
     Write-Ok "rtk initialized for Claude Code/Copilot."
 }
