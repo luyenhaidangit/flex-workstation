@@ -3,8 +3,8 @@
 **Branch**: `000055-standardize-database-cicd`  
 **Ngày tạo**: 2026-12-25  
 **Chế độ Spec**: Full  
-**Trạng thái**: Chờ vận hành  
-**Ngày reconcile cuối**: Chưa reconcile  
+**Trạng thái**: Hoàn thành  
+**Ngày reconcile cuối**: 2026-12-26 — đã cập nhật; kiểm thử: pass  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Rà soát toàn bộ luồng CI/CD database (quy trình, quy ước đặt tên, cấu trúc) và chuẩn hóa, tối ưu để phát hành thay đổi database an toàn, nhất quán.
@@ -266,6 +266,7 @@ Người phát triển nhận kết quả sớm hơn và không phải chờ nh�
   - Hiện chỉ dev có database thật; uat và prod ở trạng thái chưa cấu hình và bị từ chối cho đến khi có đích.
   - Vì chỉ có một người vận hành, người yêu cầu được tự phê duyệt; phê duyệt là bước dừng để kiểm tra lại và lưu vết.
   - Giữ quy định hiện có của repo database rằng script phải chạy lại an toàn; các hướng dẫn khác được sửa theo.
+  - Theo quyết định ngày 2026-12-25 và 2026-12-26, kiểm tra đề xuất chỉ hiển thị kết quả, chưa được đặt là điều kiện bắt buộc để merge. Chưa có bằng chứng chạy thật cho SC-003 (đề xuất mẫu), SC-005 (khôi phục bản sao lưu; phải làm trước lần triển khai uat/prod đầu tiên) và SC-006 (thời gian kiểm thử).
 - **Ràng buộc**:
   - Phiên bản nền `v1.0` đã chạy trên dev nên không được sửa.
   - Tên biến cấu hình, tên công việc và nơi khai báo liên quan nhiều repo, phải đổi đồng bộ.
