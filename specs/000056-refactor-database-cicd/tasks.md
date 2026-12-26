@@ -151,3 +151,9 @@
 - [X] T029 Thống nhất quy tắc tự triển khai `dev` trong `spec.md` (AC-005), `plan.md` (luồng lỗi "Thoát sớm không trigger") và `quickstart.md` mục 3 với hành vi của T025: "bản mới" là bản chưa được xác minh ở `dev`, per AC-005 (contradicts)
 - [X] T030 Ghi trong `contracts/pipeline-interface.md` rằng người vận hành được dùng `PINNED_VERSION` cho bản cũ ngoài danh sách, per contract: tham số deploy (contradicts)
 - [X] T031 Đặt tên build theo phiên bản cả khi CI thoát sớm mà vẫn gọi deploy `dev` trong `flex-jenkins/pipelines/database/ci.Jenkinsfile`, per contract: `flex-database-ci` (partial)
+
+---
+
+## Phase 8: Convergence
+
+- [X] T032 Ghi trong `contracts/pipeline-interface.md` rằng tên build CI chỉ kèm phiên bản khi lượt đó phát hành hoặc gọi deploy, per contract: `flex-database-ci` (partial)
