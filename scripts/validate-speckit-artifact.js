@@ -8,12 +8,14 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { parseTasks, getOpsDependencies } = require('./speckit-task-list');
+const { parseTasks, analyzeTaskDependencies } = require('./speckit-task-list');
 
 const STAGES = ['specify', 'plan', 'tasks', 'implement', 'converge'];
 const TASK_SOFT_LIMIT = 40;
 const COMPACT_SOFT_LIMITS = { spec: 10000, plan: 14000, tasks: 10000 };
 const COMPACT_MAX_EDIT_REPOS = 2;
+const DESIGN_SPEC_SECTIONS = Array.from({ length: 17 }, (_, i) => i + 1);
+const REQUIRED_REVIEW_IDS = Array.from({ length: 6 }, (_, i) => `CHK00${i + 1}`);
 // Bracket tokens in templates that are real syntax, not placeholders to fill in.
 const TEMPLATE_SYNTAX = /^\[(.{0,2}|US\d+|US#\??|OPS|Blocker|Medium|(NEEDS CLARIFICATION|CẦN LÀM RÕ).*)\]$/;
 
@@ -70,25 +72,45 @@ function countCheckboxes(markdown) {
   return { total, completed, incomplete, incompleteItems };
 }
 
+function requirementsReviewIssues(prose, counts) {
+  if (counts.total === 0) return ['không có mục kiểm tra'];
+  const criteria = extractSection(prose, /^Tiêu chí cần phán đoán$/i);
+  // Older checklists have their own sections and retain their reviewed items.
+  if (criteria === null && !/^\*\*Tổng số item\*\*:[ \t]*6\b/m.test(prose)) return [];
+  const items = [...(criteria || '').matchAll(/^\s*-\s*\[([ xX])\]\s+(CHK\d+)\b([^\r\n]*)/gm)];
+  return REQUIRED_REVIEW_IDS.flatMap((id) => {
+    const matches = items.filter((item) => item[2] === id);
+    if (matches.length !== 1) return [matches.length === 0 ? `thiếu ${id}` : `trùng ${id}`];
+    const [, tick, , text] = matches[0];
+    const states = [...text.matchAll(/\[Status:\s*([^\]]+)\]/gi)];
+    const expected = tick === ' '
+      ? /^(Fail|Chưa kiểm)$/i
+      : /^(Pass|Không áp dụng|Fail \(ngoại lệ đã phê duyệt\))$/i;
+    return states.length === 1 && expected.test(states[0][1].trim()) ? [] : [`${id} có Status không khớp checkbox`];
+  });
+}
+
 function scanChecklists(checklistsDir) {
   if (!fs.existsSync(checklistsDir)) return [];
   const files = fs.readdirSync(checklistsDir).filter((f) => f.endsWith('.md')).sort();
   return files.map((file) => {
     const content = fs.readFileSync(path.join(checklistsDir, file), 'utf8');
-    const counts = countCheckboxes(content);
-    const prose = stripCodeFences(content);
+    const prose = stripCodeFences(content).replace(/<!--[\s\S]*?-->/g, '');
+    const counts = countCheckboxes(prose);
     const uninspectedCount = (prose.match(/\[Status:\s*Chưa kiểm\]/gi) || []).length;
-    const metadata = extractSection(prose.replace(/<!--[\s\S]*?-->/g, ''), /^Metadata$/i) || '';
+    const metadata = extractSection(prose, /^Metadata$/i) || '';
     const roles = [...metadata.matchAll(/^\*\*Vai trò\*\*:[ \t]*([^\r\n]*)/gim)];
+    const reviewIssues = file === 'requirements.md' ? requirementsReviewIssues(prose, counts) : [];
     return {
       file,
       total: counts.total,
       completed: counts.completed,
       incomplete: counts.incomplete,
       uninspectedCount,
+      reviewIssues,
       openIds: counts.incompleteItems.map((item) => (item.match(/\bCHK\d+\b/) || [])[0]).filter(Boolean),
       advisory: file !== 'requirements.md' && roles.length === 1 && /^Tham khảo$/i.test(roles[0][1].trim()),
-      status: counts.incomplete === 0 && uninspectedCount === 0 ? 'PASS' : 'FAIL',
+      status: counts.incomplete === 0 && uninspectedCount === 0 && reviewIssues.length === 0 ? 'PASS' : 'FAIL',
     };
   });
 }
@@ -172,10 +194,10 @@ function findUnfilledPlaceholders(text, repoRoot, templateName) {
 
 // Fingerprint of the spec sections that invalidate a plan when they change.
 function getBusinessHash(specText) {
-  const sections = [3, 5, 7, 8, 9, 15]
+  const sections = DESIGN_SPEC_SECTIONS
     .map((n) => extractSection(specText, new RegExp(`^${n}\\.`)) || '')
-    .join('\n');
-  return crypto.createHash('sha1').update(sections.replace(/\s+/g, ' ')).digest('hex').slice(0, 12);
+    .map((section) => section.replace(/\s+/g, ' ').trim());
+  return crypto.createHash('sha1').update(JSON.stringify(sections)).digest('hex').slice(0, 12);
 }
 
 // Fingerprint of the plan content that invalidates tasks.md when it changes. Ticks and
@@ -198,31 +220,33 @@ function findUncoveredIds(specText, tasksText) {
 // Open clarification markers. A marker without a question counts only outside inline
 // code, where it would be a mention of the syntax.
 function findOpenQuestions(specText) {
-  const text = stripCodeFences(specText);
+  const text = stripCodeFences(specText).replace(/<!--[\s\S]*?-->/g, '');
   return [
     ...(text.match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ):\s*(?!\.\.\.)[^\]]+\]/gi) || []),
     ...(text.replace(/`[^`\n]*`/g, '').match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ)\s*:?\s*\]/gi) || []),
   ];
 }
 
-function getChecklistBlockers(paths) {
-  const requirements = scanChecklists(paths.CHECKLISTS_DIR).find((c) => c.file === 'requirements.md');
+function getChecklistBlockers(checklists) {
+  const requirements = checklists.find((c) => c.file === 'requirements.md');
   if (!requirements || requirements.status === 'PASS') return [];
   const ids = requirements.openIds.length > 0 ? ` (${requirements.openIds.join(', ')})` : '';
+  const review = requirements.reviewIssues.length > 0 ? ` ${requirements.reviewIssues.join(', ')}.` : '';
   return [
-    `checklists/requirements.md còn ${requirements.incomplete} mục chưa đạt${ids}, ${requirements.uninspectedCount} mục chưa kiểm. Chạy /speckit-clarify nếu do câu hỏi mở, /speckit-specify để sửa spec, hoặc ghi ngoại lệ được phê duyệt.`,
+    `checklists/requirements.md còn ${requirements.incomplete} mục chưa đạt${ids}, ${requirements.uninspectedCount} mục chưa kiểm.${review} Chạy /speckit-clarify nếu do câu hỏi mở, /speckit-specify để sửa spec, hoặc ghi ngoại lệ được phê duyệt.`,
   ];
+}
+
+function openQuestionErrors(questions) {
+  return questions.length > 0
+    ? [`spec.md còn ${questions.length} câu hỏi chưa làm rõ: ${questions.join('; ')}. Chạy /speckit-clarify.`]
+    : [];
 }
 
 // Reasons a spec is not ready for planning. Specs without a requirements checklist
 // predate it and are not blocked here.
 function getSpecBlockers(paths, specText) {
-  const blockers = [];
-  const questions = findOpenQuestions(specText);
-  if (questions.length > 0) {
-    blockers.push(`spec.md còn ${questions.length} câu hỏi chưa làm rõ: ${questions.join('; ')}. Chạy /speckit-clarify.`);
-  }
-  return [...blockers, ...getChecklistBlockers(paths)];
+  return [...openQuestionErrors(findOpenQuestions(specText)), ...getChecklistBlockers(scanChecklists(paths.CHECKLISTS_DIR))];
 }
 
 function validateStage(paths, stage, options = {}) {
@@ -250,6 +274,12 @@ function validateStage(paths, stage, options = {}) {
   const cleanedSpec = stripCodeFences(specText);
   const docBizStatus = getDocBizStatus(specText);
   info.docBizStatus = docBizStatus;
+  const questions = findOpenQuestions(specText);
+  errors.push(...openQuestionErrors(questions));
+  const checklists = scanChecklists(paths.CHECKLISTS_DIR);
+  const requirementsBlockers = getChecklistBlockers(checklists);
+  const requirementsSink = stage === 'converge' && !options.preClose && !options.verifyClosed ? warnings : errors;
+  requirementsSink.push(...requirementsBlockers);
 
   const trackMatch = specText.match(/\*\*Chế độ Spec\*\*:\s*([^\r\n]+)/i);
   info.specMode = trackMatch ? trackMatch[1].trim() : 'Full';
@@ -282,10 +312,9 @@ function validateStage(paths, stage, options = {}) {
     if (!/^(Full|Compact)\b/i.test(info.specMode)) {
       warnings.push(`spec.md **Chế độ Spec** should be "Compact" or "Full" (found "${info.specMode}").`);
     }
-    const clarifications = cleanedSpec.match(/\[(NEEDS CLARIFICATION|CẦN LÀM RÕ)[^\]]*\]/gi) || [];
-    info.openClarifications = clarifications.length;
-    if (clarifications.length > 3) {
-      warnings.push(`spec.md has ${clarifications.length} clarification markers (limit is 3).`);
+    info.openClarifications = questions.length;
+    if (questions.length > 3) {
+      warnings.push(`spec.md has ${questions.length} clarification markers (limit is 3).`);
     }
     const missingSections = Array.from({ length: 20 }, (_, i) => i + 1).filter(
       (n) => !new RegExp(`^## ${n}\\.`, 'm').test(cleanedSpec)
@@ -302,10 +331,8 @@ function validateStage(paths, stage, options = {}) {
     const reqChecklist = path.join(paths.CHECKLISTS_DIR, 'requirements.md');
     if (!fs.existsSync(reqChecklist)) {
       errors.push('Missing mandatory checklists/requirements.md.');
-    } else {
-      errors.push(...getChecklistBlockers(paths));
     }
-    info.suggestedNextStep = clarifications.length > 0 ? '/speckit-clarify' : '/speckit-plan';
+    info.suggestedNextStep = questions.length > 0 ? '/speckit-clarify' : errors.length > 0 ? '/speckit-specify' : '/speckit-plan';
   }
 
   if (stage === 'plan' || stage === 'tasks' || stage === 'implement' || stage === 'converge') {
@@ -329,7 +356,7 @@ function validateStage(paths, stage, options = {}) {
       info.specChangedAfterPlan = true;
       // Pre-close already checked the plan before the final spec reconciliation.
       const sink = (stage === 'plan' && !options.requireCurrentPlan) || options.verifyClosed ? warnings : errors;
-      sink.push('spec.md §3/§5/§7/§8/§9/§15 đã đổi sau khi lập plan. Chạy /speckit-plan để đối chiếu và xác nhận lại thiết kế.');
+      sink.push('Dấu vân tay spec.md §1–§17 đã đổi sau khi lập plan hoặc được tạo theo định dạng cũ. Chạy /speckit-plan để đối chiếu và xác nhận lại thiết kế.');
     }
     checkPlaceholders('plan.md', planText, 'plan-template');
     checkPlaceholders('plan.md', planText, 'plan-template-compact');
@@ -369,9 +396,9 @@ function validateStage(paths, stage, options = {}) {
   }
 
   if (stage === 'implement' || stage === 'converge') {
-    info.checklists = scanChecklists(paths.CHECKLISTS_DIR);
+    info.checklists = checklists;
     info.blockingChecklists = info.checklists.filter((c) => !c.advisory && c.status !== 'PASS');
-    for (const c of info.blockingChecklists) {
+    for (const c of info.blockingChecklists.filter((checklist) => checklist.file !== 'requirements.md')) {
       const details = `checklists/${c.file} còn ${c.incomplete} mục mở và ${c.uninspectedCount} mục chưa kiểm${c.openIds.length ? ` (${c.openIds.join(', ')})` : ''}.`;
       (stage === 'implement' || options.verifyClosed || options.preClose ? errors : warnings)
         .push(`${details} Xử lý checklist trước khi ${stage === 'implement' ? 'triển khai' : 'đóng feature'}.`);
@@ -446,10 +473,12 @@ function validateStage(paths, stage, options = {}) {
     info.waivedTasks = idsOf((task) => task.waived);
     info.openOpsTasks = idsOf((task) => !task.done && task.ops);
     info.openCodeTasks = idsOf((task) => !task.done && !task.ops).length;
-    const ops = getOpsDependencies(tasks);
-    info.blockedByOps = ops.blocked;
-    info.readyOps = ops.ready;
-    info.readyOpsPrerequisites = ops.readyPrerequisites;
+    const dependencies = analyzeTaskDependencies(tasks);
+    errors.push(...dependencies.errors);
+    info.blockedByOps = dependencies.blockedByOps;
+    info.readyCode = dependencies.readyCode;
+    info.readyOps = dependencies.readyOps;
+    info.readyOpsPrerequisites = dependencies.readyOpsPrerequisites;
     info.opsWithoutEvidence = idsOf((task) => task.done && task.ops && !task.waived &&
       !/\[Bằng chứng:[ \t]*[^\s,\]][^\]\r\n]*,[ \t]*\d{4}-\d{2}-\d{2}[ \t]*\]/i.test(task.text));
     const malformedWaivers = idsOf((task) => task.malformedWaiver);

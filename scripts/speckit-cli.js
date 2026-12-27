@@ -430,8 +430,11 @@ function main(argv) {
           console.log(`${f.feature}: ${f.tasks.length} [OPS]`);
           if (f.decision) console.log(`  tiếp: ${f.decision.next} — ${f.decision.reason}`);
           for (const t of f.tasks) {
-            const state = t.waitsFor.length > 0 ? `chờ ${t.waitsFor.join(', ')}` : 'đủ phụ thuộc task';
-            console.log(`  ${t.id} | ${state}${t.unblocks.length > 0 ? ` | mở khóa ${t.unblocks.join(', ')}` : ''} | ${t.summary}`);
+            const state = [
+              ...t.missing.map((id) => `thiếu ${id}`),
+              ...t.waitsFor.map((id) => `chờ ${id}`),
+            ];
+            console.log(`  ${t.id} | ${t.ready ? 'đủ phụ thuộc task' : state.join(', ')}${t.unblocks.length > 0 ? ` | mở khóa ${t.unblocks.join(', ')}` : ''} | ${t.summary}`);
           }
         }
         return 0;

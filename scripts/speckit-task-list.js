@@ -9,7 +9,7 @@ const VALID_WAIVER = /\[Miễn:\s*[^\s,\]][^\]]*,\s*[^\s,\]][^,\]]*,\s*\d{4}-\d{
 function parseDependencies(text) {
   const ids = new Set();
   for (const m of text.matchAll(/phụ thuộc((?:[\s,;]|và|T\d{3,})+)/gi)) {
-    for (const id of m[1].match(/T\d{3,}/g) || []) ids.add(id);
+    for (const id of m[1].match(/T\d{3,}/gi) || []) ids.add(id.toUpperCase());
   }
   return [...ids];
 }
@@ -33,13 +33,34 @@ function parseTasks(markdown) {
   return tasks;
 }
 
-// IDs of open code tasks that cannot start until an open [OPS] task has run,
-// directly or through other open tasks.
-function getOpsDependencies(tasks) {
+function analyzeTaskDependencies(tasks) {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const errors = [];
+  const visited = new Set();
+  const active = new Set();
+  function visit(id) {
+    if (active.has(id)) {
+      const stack = [...active];
+      errors.push(`Vòng phụ thuộc trong tasks.md: ${[...stack.slice(stack.indexOf(id)), id].join(' → ')}.`);
+      return;
+    }
+    if (visited.has(id)) return;
+    active.add(id);
+    for (const dep of byId.get(id).deps) {
+      if (byId.has(dep)) visit(dep);
+      else errors.push(`Task ${id} phụ thuộc ${dep}, nhưng tasks.md thiếu ${dep}.`);
+    }
+    active.delete(id);
+    visited.add(id);
+  }
+  for (const id of byId.keys()) visit(id);
+
   const open = new Map(tasks.filter((task) => !task.done).map((task) => [task.id, task]));
-  const ready = [...open.values()].filter((task) => task.ops && task.deps.every((id) => !open.has(id))).map((task) => task.id);
+  const ready = [...open.values()].filter((task) => task.deps.every((id) => byId.get(id)?.done));
+  const readyCode = ready.filter((task) => !task.ops).map((task) => task.id);
+  const readyOps = ready.filter((task) => task.ops).map((task) => task.id);
   const prerequisites = new Set();
-  const blocked = [];
+  const blockedByOps = [];
   for (const task of open.values()) {
     if (task.ops) continue;
     const seen = new Set([task.id]);
@@ -56,9 +77,9 @@ function getOpsDependencies(tasks) {
       }
       pending.push(...dep.deps);
     }
-    if (waitsForOps) blocked.push(task.id);
+    if (waitsForOps) blockedByOps.push(task.id);
   }
-  return { blocked, ready, readyPrerequisites: ready.filter((id) => prerequisites.has(id)) };
+  return { errors, blockedByOps, readyCode, readyOps, readyOpsPrerequisites: readyOps.filter((id) => prerequisites.has(id)) };
 }
 
-module.exports = { parseTasks, getOpsDependencies };
+module.exports = { parseTasks, analyzeTaskDependencies };

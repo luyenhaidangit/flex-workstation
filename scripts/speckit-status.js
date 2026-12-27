@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { parseTasks, getOpsDependencies } = require('./speckit-task-list');
+const { parseTasks, analyzeTaskDependencies } = require('./speckit-task-list');
 const { convergeState, listChangedFiles } = require('./speckit-converge-state');
 const { getDocBizStatus, isDocBizPending, findOpenQuestions, getSpecBlockers, validateStage } = require('./validate-speckit-artifact');
 
@@ -33,7 +33,7 @@ function listFeatures(specsDir) {
         done: tasks.filter((t) => t.done).length,
         total: tasks.length,
         openOps: tasks.filter((t) => !t.done && t.ops).length,
-        blockedByOps: getOpsDependencies(tasks).blocked.length,
+        blockedByOps: analyzeTaskDependencies(tasks).blockedByOps.length,
         closed: isClosedStatus(status),
       };
     });
@@ -95,13 +95,17 @@ function nextDecision(paths) {
       ? action('/speckit-plan', 'PLAN_MISSING', 'Spec đủ điều kiện lập kế hoạch.')
       : action('/speckit-specify', 'SPEC_INVALID', 'Spec chưa qua kiểm tra đầu vào.');
   }
-  if (isDocBizPending(docBiz) && docBiz !== 'MISSING') return beforePlanning();
+  if (findOpenQuestions(spec).length > 0 || (isDocBizPending(docBiz) && docBiz !== 'MISSING')) return beforePlanning();
   const tasksMissing = !fs.existsSync(paths.TASKS);
   const plan = validateStage(paths, 'plan', { allowLegacyDocBiz: true, requireCurrentPlan: true });
+  if (!plan.ok) {
+    const blocker = beforePlanning();
+    if (blocker) return blocker;
+  }
   if (plan.info.compactScopeExceeded) return action('/speckit-specify', 'COMPACT_SCOPE_EXCEEDED', 'Phạm vi Compact vượt hai repo Edit. Chuyển Full hoặc tách feature.');
-  if (plan.info.planModeChanged) return beforePlanning() || action('/speckit-plan', 'SPEC_MODE_CHANGED', 'Chế độ Spec đã đổi. Cần lập lại kế hoạch theo chế độ mới.');
-  if (plan.info.specChangedAfterPlan) return beforePlanning() || action('/speckit-plan', 'SPEC_CHANGED', 'Spec nghiệp vụ đã thay đổi sau khi lập kế hoạch.');
-  if (!plan.ok) return beforePlanning() || action('/speckit-plan', 'PLAN_INVALID', 'Kế hoạch chưa qua kiểm tra.');
+  if (plan.info.planModeChanged) return action('/speckit-plan', 'SPEC_MODE_CHANGED', 'Chế độ Spec đã đổi. Cần lập lại kế hoạch theo chế độ mới.');
+  if (plan.info.specChangedAfterPlan) return action('/speckit-plan', 'SPEC_CHANGED', 'Dấu vân tay spec khác plan hoặc dùng định dạng cũ. Cần đối chiếu lại thiết kế.');
+  if (!plan.ok) return action('/speckit-plan', 'PLAN_INVALID', 'Kế hoạch chưa qua kiểm tra.');
 
   const gate = validateStage(paths, 'implement', { allowLegacyDocBiz: true, allowMissingTasks: tasksMissing });
   const info = gate.info;
@@ -117,7 +121,9 @@ function nextDecision(paths) {
       : action('/speckit-tasks', 'TASKS_MISSING', 'Cần lập danh sách task cho Full.');
   }
 
-  if (info.openCodeTasks > info.blockedByOps.length) return action('/speckit-implement', 'CODE_PENDING', 'Còn task code có thể triển khai.');
+  if (info.readyCode.length > 0) {
+    return { ...action('/speckit-implement', 'CODE_PENDING', `Có ${info.readyCode.length} task code đủ phụ thuộc.`), taskIds: info.readyCode };
+  }
   const opsIds = info.openOpsTasks.join(', ');
   if (info.blockedByOps.length > 0) {
     if (info.readyOpsPrerequisites.length === 0) return action('/speckit-tasks', 'OPS_DEPENDENCY_BLOCKED', 'Chưa có task vận hành đủ phụ thuộc để mở khóa code. Kiểm tra lại thứ tự và vòng phụ thuộc.');
@@ -145,11 +151,15 @@ function summarize(text) {
 function listOpsQueue(paths) {
   const tasks = parseTasks(read(paths.TASKS));
   const open = tasks.filter((t) => !t.done);
+  const { readyOps } = analyzeTaskDependencies(tasks);
+  const byId = new Map(tasks.map((task) => [task.id, task]));
   return open
     .filter((t) => t.ops)
     .map((t) => ({
       id: t.id,
-      waitsFor: t.deps.filter((id) => open.some((o) => o.id === id)),
+      ready: readyOps.includes(t.id),
+      missing: t.deps.filter((id) => !byId.has(id)),
+      waitsFor: t.deps.filter((id) => byId.get(id)?.done === false),
       unblocks: open.filter((o) => o.deps.includes(t.id)).map((o) => o.id),
       summary: summarize(t.text),
     }));

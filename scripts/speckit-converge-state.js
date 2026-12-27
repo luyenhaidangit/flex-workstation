@@ -13,6 +13,7 @@ const { extractSection, findReferencedRepos, getRepoScope, getEditRepos } = requ
 const STATE_FILE = 'converge-state.json';
 // Speckit artifacts are hashed separately as intent; docs are written after convergence.
 const WORKSTATION_EXCLUDES = /^(specs|docs)\//;
+const FEATURE_DESIGN_FILES = new Set(['research.md', 'data-model.md', 'quickstart.md', 'repos.md', 'rollback.md']);
 
 function hashRepo(hash, repoDir, includes = () => true) {
   const listed = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
@@ -64,8 +65,15 @@ function getFingerprint(paths) {
   if (getRepoScope(paths).size === 0 && findReferencedRepos(paths.REPO_ROOT, planAndTasks).length > 0) return null;
   const editRepos = getEditRepos(paths);
   const hash = crypto.createHash('sha1').update(intentText(paths));
+  const featurePrefix = `${paths.FEATURE_REL}/`;
+  const isScopedCode = workstationFilter(planAndTasks, editRepos);
   try {
-    hashRepo(hash, paths.REPO_ROOT, workstationFilter(planAndTasks, editRepos));
+    hashRepo(hash, paths.REPO_ROOT, (file) => {
+      if (isScopedCode(file)) return true;
+      if (!file.startsWith(featurePrefix)) return false;
+      const artifact = file.slice(featurePrefix.length);
+      return FEATURE_DESIGN_FILES.has(artifact) || artifact.startsWith('contracts/');
+    });
     for (const name of editRepos) {
       const repoDir = path.join(paths.REPO_ROOT, name);
       if (!fs.existsSync(path.join(repoDir, '.git'))) return null;

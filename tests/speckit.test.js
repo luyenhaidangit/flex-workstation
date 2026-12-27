@@ -306,7 +306,10 @@ test('setup-specify and setup-tasks pick the compact templates for Compact specs
   assert.equal(sb.read('specs/000001-a/spec.md').split('\n').length, template.split('\n').length);
   sb.write('specs/000001-a/spec.md', specDoc());
   sb.write('specs/000001-a/plan.md', '# Plan\n');
+  const requirements = 'specs/000001-a/checklists/requirements.md';
+  sb.write(requirements, sb.read(requirements).replace(/^- \[ \] (CHK\d+.*)Chưa kiểm/gm, '- [x] $1Pass'));
   const res = sb.cli('setup-tasks', '--feature', '000001-a', '--json');
+  assert.equal(res.status, 0, res.stderr);
   assert.match(JSON.parse(res.stdout).TASKS_TEMPLATE, /tasks-template-compact\.md$/);
 });
 
@@ -863,4 +866,93 @@ test('closing checks are rejected outside the converge stage', (t) => {
       assert.match(res.stderr, /--stage converge/);
     }
   }
+});
+
+test('spec readiness blocks open clarification and invalid requirements across commands', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const spec = 'specs/000001-a/spec.md';
+  const checklist = 'specs/000001-a/checklists/requirements.md';
+  const run = (command, ...args) => sb.cli(command, '--feature', '000001-a', ...args);
+  const decision = () => JSON.parse(run('status', '--json').stdout).FEATURES[0].decision.code;
+
+  sb.write(spec, openSpec() + '- [CẦN LÀM RÕ: ai được duyệt?]\n');
+  assert.match(run('validate', '--stage', 'specify').stderr, /ai được duyệt/);
+  assert.match(run('check-prereqs', '--stage', 'implement').stderr, /ai được duyệt/);
+  assert.match(run('validate', '--stage', 'converge', '--pre-close').stderr, /ai được duyệt/);
+  assert.equal(decision(), 'OPEN_QUESTIONS');
+
+  sb.write(spec, openSpec() + '<!-- Ví dụ cú pháp: [CẦN LÀM RÕ: ai được duyệt?] -->\n');
+  sb.write(checklist, '# Checklist\n');
+  assert.notEqual(run('validate', '--stage', 'specify').status, 0);
+  const reviewed = Array.from({ length: 6 }, (_, i) => `- [x] CHK00${i + 1} [Status: Pass] Đã kiểm`);
+  sb.write(checklist, '## Tiêu chí cần phán đoán\n' + reviewed.slice(0, 5).join('\n'));
+  assert.match(run('setup-plan').stderr, /CHK006/);
+  sb.write(checklist, '## Tiêu chí cần phán đoán\n' + reviewed.join('\n').replace('[Status: Pass]', '[Status: Fail]'));
+  assert.match(run('check-prereqs', '--stage', 'implement').stderr, /CHK001/);
+  assert.equal(decision(), 'SPEC_BLOCKED');
+  sb.write(checklist, '## Tiêu chí cần phán đoán\n' + reviewed.join('\n'));
+  assert.equal(run('validate', '--stage', 'specify').status, 0);
+  assert.equal(decision(), 'CLOSEOUT_REVIEW');
+});
+
+test('design-relevant spec changes invalidate the plan while lifecycle changes do not', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  const spec = 'specs/000001-a/spec.md';
+  const run = (command, ...args) => sb.cli(command, '--feature', '000001-a', ...args);
+  sb.write(spec, openSpec());
+  assert.equal(run('validate', '--stage', 'plan', '--stamp').status, 0);
+  sb.write(spec, openSpec('CÓ CẬP NHẬT').replace('Đang triển khai', 'Chờ vận hành'));
+  assert.equal(run('check-prereqs', '--stage', 'implement').status, 0);
+  for (const n of [6, 10, 11, 12, 17]) {
+    sb.write(spec, openSpec().replace(`## ${n}. Mục ${n}\n`, `## ${n}. Mục ${n}\nĐiều kiện mới.\n`));
+    assert.match(run('check-prereqs', '--stage', 'implement').stderr, /sau khi lập plan/, `§${n}`);
+    assert.equal(JSON.parse(run('status', '--json').stdout).FEATURES[0].decision.code, 'SPEC_CHANGED');
+  }
+});
+
+test('converge-state invalidates a saved review when feature design artifacts change', (t) => {
+  const sb = speckitSandbox(t);
+  const feature = '000001-a';
+  seedFeature(sb, feature);
+  const write = (name, text) => sb.write(`specs/${feature}/${name}`, text);
+  write('contracts/nested/api.md', 'Contract v1');
+  assert.equal(spawnSync('git', ['init'], { cwd: sb.dir }).status, 0);
+  assert.equal(spawnSync('git', ['add', '.'], { cwd: sb.dir }).status, 0);
+  const state = (...args) => JSON.parse(sb.cli('converge-state', '--feature', feature, '--json', ...args).stdout);
+  assert.equal(state('--save').SAVED, true);
+  write('contracts/nested/api.md', 'Contract v2');
+  assert.equal(state().REVIEWED, false);
+  state('--save');
+  write('data-model.md', 'New data model');
+  assert.equal(state().UNCHANGED, false);
+  state('--save', '--review-only');
+  fs.unlinkSync(sb.file('specs', feature, 'contracts', 'nested', 'api.md'));
+  assert.equal(state().REVIEWED, false);
+});
+
+test('task gates reject missing prerequisites and cycles, and report ready tasks', (t) => {
+  const sb = speckitSandbox(t);
+  seedFeature(sb, '000001-a');
+  sb.write('specs/000001-a/spec.md', openSpec());
+  const tasks = (lines) => sb.write('specs/000001-a/tasks.md', lines.join('\n') + validationDoc);
+  const run = (command, ...args) => sb.cli(command, '--feature', '000001-a', ...args);
+  const queue = () => JSON.parse(run('status', '--ops', '--json').stdout).OPS_QUEUE[0];
+  tasks(['- [ ] T001 [OPS] Vận hành (phụ thuộc T999)']);
+  assert.match(run('validate', '--stage', 'tasks').stderr, /T001.*T999/);
+  assert.equal(queue().tasks[0].ready, false);
+  assert.equal(queue().decision.code, 'TASKS_INVALID');
+
+  tasks(['- [ ] T001 Sửa mã (phụ thuộc T002)', '- [ ] T002 Sửa mã (phụ thuộc T001)']);
+  assert.match(run('check-prereqs', '--stage', 'implement').stderr, /Vòng phụ thuộc.*T001.*T002/);
+  assert.equal(JSON.parse(run('status', '--json').stdout).FEATURES[0].decision.code, 'TASKS_INVALID');
+
+  tasks(['- [x] T001 Đã xong', '- [ ] T002 Sửa mã (phụ thuộc T001)',
+    '- [ ] T003 Sửa mã (phụ thuộc T002)', '- [ ] T004 [OPS] Vận hành (phụ thuộc T001)']);
+  const result = JSON.parse(run('validate', '--stage', 'implement', '--json').stdout);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.info.readyCode, ['T002']);
+  assert.deepEqual(result.info.readyOps, ['T004']);
+  assert.equal(queue().tasks[0].ready, true);
 });
