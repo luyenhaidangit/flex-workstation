@@ -24,6 +24,7 @@ Mật khẩu database nhận mọi ký tự trừ xuống dòng.
 
 ## Quyền
 
+- `argocd-notifications-secret` chỉ được ESO ghi khi bật email cảnh báo (mặc định tắt); khi tắt, ba khóa `notification` để `CHANGE_ME` cũng không gây lỗi.
 - Reader `external-secrets` chỉ đọc `auth-service` và `notification`.
 - `ClusterSecretStore` `openbao` chỉ cho namespace `default` và `argocd` dùng.
 - Secret `openbao-reader` (namespace `external-secrets`) do `openbao-sync` ghi; không in token ra log.

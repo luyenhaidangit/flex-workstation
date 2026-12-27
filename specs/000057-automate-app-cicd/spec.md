@@ -262,6 +262,7 @@ Người vận hành phát hiện lỗi nghiệp vụ sau khi bản mới đã �
   - Yêu cầu tự động hóa bao gồm việc cho phép triển khai và đồng bộ tự động lên `dev`. Quy định hiện hành của `flex-jenkins` chỉ cho phép ngoại lệ này với database, và `flex-k8s` yêu cầu hỏi trước khi bật đồng bộ tự động; phê duyệt spec này là đồng ý mở rộng cho ba ứng dụng ở `dev`.
   - Auth dùng database `flex_core` với tài khoản riêng quyền giới hạn (SEC-004), thay cho tài khoản quản lý cấu trúc database.
   - Thông báo lỗi dùng kênh sẵn có, mặc định là email; kênh cụ thể chọn ở plan.
+  - Email cảnh báo từ cụm có công tắc bật/tắt, mặc định tắt cho tới khi có tài khoản gửi. Khi tắt, cảnh báo hiện trên giao diện Argo CD; email của GitHub khi triển khai lỗi vẫn có.
   - Giá trị thật đã được người vận hành điền ở OpenBao.
 - **Ràng buộc**:
   - Tận dụng công cụ đang chạy (GitHub, Jenkins, OpenBao, Argo CD, k3s); thêm thành phần mới phải có lý do và nằm trong giới hạn bộ nhớ ở NFR-004.
@@ -316,6 +317,8 @@ Người vận hành phát hiện lỗi nghiệp vụ sau khi bản mới đã �
 <!-- Do /speckit-clarify quản lý (`### Session YYYY-MM-DD` -> `- Q: ... → A: ...`). Khi trả lời xong mục ở §18, thay marker bằng `[ĐÃ LÀM RÕ → Clarifications / Session YYYY-MM-DD]`. -->
 
 ### Session 2026-12-27
+
+- Q: Chưa có tài khoản Gmail thì email cảnh báo xử lý thế nào? → A: Có cấu hình bật/tắt, mặc định tắt.
 
 - Q: Khi bí mật đổi ở OpenBao, ứng dụng tự khởi động lại hay người vận hành chủ động? → A: Tự đồng bộ vào cụm, người vận hành chủ động khởi động lại trên giao diện; không cài thành phần tự khởi động lại.
 

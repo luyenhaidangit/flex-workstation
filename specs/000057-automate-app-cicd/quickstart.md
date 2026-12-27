@@ -10,7 +10,7 @@
 | 4 | Phát hành thường | Merge thay đổi nhỏ ở từng app | Endpoint phiên bản trả commit mới, không ai vào server | AC-005, SC-001 |
 | 5 | Chỉ sửa tài liệu | Merge thay đổi `README.md` | Không có lượt phát hành | AC-008 |
 | 6 | Đăng nhập lần đầu | Mở web, đăng nhập `admin` | Vào được hệ thống | AC-009, SC-002 |
-| 7 | Bản lỗi | Phát hành image cố ý không khởi động, đồng thời gọi web liên tục | Web không gián đoạn, tag cũ trở lại, có email | AC-010, AC-012, SC-003 |
+| 7 | Bản lỗi | Phát hành image cố ý không khởi động, đồng thời gọi web liên tục | Web không gián đoạn, tag cũ trở lại, có email của GitHub (thêm email Argo CD nếu bật) | AC-010, AC-012, SC-003 |
 | 8 | PR có test hỏng | Mở PR | PR báo đỏ, không có image mới | AC-006, AC-013 |
 | 9 | Quay lại bản trước | Chạy `deploy.yml` với tag cũ, `source=manual` | Dev chạy tag cũ, không build lại | AC-015 |
 | 10 | Quyền tài khoản Auth | Đăng nhập `flex_auth_app`, thử `CREATE TABLE`, `DROP TABLE users` | Bị từ chối; `SELECT` trên `users` được | SEC-004 |

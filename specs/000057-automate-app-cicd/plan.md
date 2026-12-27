@@ -143,7 +143,7 @@ flex-k8s/
 ├── .github/workflows/deploy.yml             # mới
 ├── argocd/application.yaml                  # thêm flex-apps, loại thư mục khỏi flex
 ├── argocd/platform/external-secrets.yaml   # mới
-├── argocd/install/kustomization.yaml        # chu kỳ 60 giây, bật notifications
+├── argocd/install/kustomization.yaml        # chu kỳ 60 giây, công tắc email (replicas, mặc định 0)
 ├── argocd/install-argocd.sh                 # áp thêm platform
 ├── manifests/flex-secret-store/{clustersecretstore,externalsecret}.yaml   # mới
 ├── manifests/flex-auth-db/{configmap,cronjob,externalsecret}.yaml         # mới
@@ -185,7 +185,7 @@ flex-jenkins/
 - **Kế hoạch rollout**:
   1. Spike ESO trong namespace thử. Không đạt thì dừng, chuyển sang phương án dự phòng R2 và cập nhật plan.
   2. `flex-environment`: thêm khóa, reader và script; job `openbao-sync` chạy.
-  3. **[OPS, một lần]** Điền `db_password` và ba khóa `notification` ở OpenBao; tạo token Docker Hub và token GitHub, thêm vào ba repo ứng dụng.
+  3. **[OPS, một lần]** Điền `db_password` ở OpenBao (ba khóa `notification` chỉ cần khi bật email); tạo token Docker Hub và token GitHub, thêm vào ba repo ứng dụng.
   4. **[OPS, một lần]** Chạy `argocd/install-argocd.sh` để cài ESO và `flex-apps` (chưa bật tự đồng bộ).
   5. Lượt đầu: build image của cả ba ứng dụng, ghi ba tag vào `flex-k8s` trong một commit, bật tự đồng bộ cho `flex-apps`, rồi chạy `deploy.yml` cho từng ứng dụng để xác nhận.
   6. Chạy Quickstart, rồi gỡ job Jenkins và `Jenkinsfile`.
@@ -196,7 +196,7 @@ Lượt đầu phải lên cùng nhau vì bước kiểm tra cần cả ba: endp
 
 ## Observability & Debug
 
-- **Log / Metric / Trace cần có**: mỗi lượt `deploy.yml` ghi app, tag cũ, tag mới, nguồn, số thứ tự, bước lỗi; trạng thái ExternalSecret; email khi `Degraded` hoặc đồng bộ lỗi.
+- **Log / Metric / Trace cần có**: mỗi lượt `deploy.yml` ghi app, tag cũ, tag mới, nguồn, số thứ tự, bước lỗi; trạng thái ExternalSecret; email khi `Degraded` hoặc đồng bộ lỗi nếu bật công tắc email (mặc định tắt).
 - **Dữ liệu KHÔNG ĐƯỢC log**: mật khẩu, khóa ký, token OpenBao, GitHub, Docker Hub, connection string, nội dung Secret.
 - **Cách kiểm tra sau release**: gọi endpoint phiên bản; `kubectl get externalsecret -A`; `kubectl top nodes`.
 
@@ -214,4 +214,4 @@ Không có vi phạm.
 - [x] Khối cấu trúc source code đã thay hoàn toàn bằng path thật.
 - [x] Bảng Kiểm tra constitution không còn blocker chưa được phê duyệt.
 
-<!-- spec-business-hash: e2906519ee69 -->
+<!-- spec-business-hash: a31b10832929 -->

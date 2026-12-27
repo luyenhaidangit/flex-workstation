@@ -81,7 +81,7 @@
 - [X] T027 [US3] Tạo `flex-k8s/scripts/release/verify.sh`: trong 5 phút, kiểm endpoint phiên bản và `POST /api/auth/login` trả 400 `INVALID_CREDENTIALS`; mã thoát khác nhau cho từng bước lỗi (phụ thuộc T026)
 - [X] T028 [US3] Sửa `flex-k8s/.github/workflows/deploy.yml`: ghi nhận bản tốt trước khi triển khai, gọi `verify.sh`, không đạt thì commit lại tag cũ và kết thúc lỗi, phân biệt "đã quay về bản cũ" với "chưa có bản tốt"; tóm tắt nêu app, tag, bước lỗi, liên kết (phụ thuộc T018, T027)
 - [X] T029 [P] [US3] Sửa `flex-k8s/argocd/install/kustomization.yaml`: bật notifications controller (`ndots: 1`), email SMTP, trigger `on-health-degraded` và `on-sync-failed` cho `flex-apps`, nội dung không chứa giá trị bí mật
-- [X] T030 [P] [US3] Tạo `flex-k8s/manifests/flex-secret-store/externalsecret.yaml`: ghi tài khoản SMTP và người nhận vào `argocd-notifications-secret` bằng `creationPolicy: Merge`; `flex-k8s/argocd/install-argocd.sh` đọc người nhận rồi gắn vào `flex-apps` vì Argo CD không thay biến ở phần người nhận
+- [X] T030 [P] [US3] Tạo `flex-k8s/argocd/notifications/externalsecret.yaml` (chỉ áp khi bật email, mặc định tắt): ghi tài khoản SMTP và người nhận vào `argocd-notifications-secret` bằng `creationPolicy: Merge`; `flex-k8s/argocd/install-argocd.sh` đọc người nhận rồi gắn vào `flex-apps` vì Argo CD không thay biến ở phần người nhận
 
 **Definition of Done (US3)**: Test T026 đạt; mọi nhánh lỗi đều kết thúc đỏ và khai báo khớp bản đang chạy.
 
@@ -125,13 +125,13 @@
 T039 nên chạy trước khi viết T008, T009, T010: nếu ESO không đạt thì dừng, chuyển sang phương án dự phòng R2 và cập nhật plan.
 
 - [X] T039 [OPS] Spike trên server: cài ESO `3.0.0` vào namespace thử, dùng token chỉ đọc, đọc một secret thử ở OpenBao. Bằng chứng: `Ready=True`; giá trị ngắn hoặc store sai địa chỉ thì `Ready=False` và Secret cũ giữ nguyên; lỗi không lộ giá trị; RAM của ESO qua `kubectl top pods`. Xong thì gỡ toàn bộ phần thử [Bằng chứng: đạt với OpenBao 2.4.0 tạm trong cụm; giá trị đúng Ready=True, giá trị ngắn hoặc store sai địa chỉ thì Ready=False và giữ Secret cũ; log không lộ giá trị; ESO khoảng 40Mi; đã gỡ sạch, 2026-12-27]
-- [ ] T040 [OPS] Push `flex-environment`, chờ `common/openbao-sync` đạt, điền `db_password` và ba khóa `notification` ở OpenBao. Bằng chứng: job xanh; `kubectl -n external-secrets get secret openbao-reader` tồn tại; reader bị từ chối khi đọc `flex/postgres`
+- [ ] T040 [OPS] Push `flex-environment`, chờ `common/openbao-sync` đạt, điền `db_password` ở OpenBao (ba khóa `notification` chỉ khi bật email). Bằng chứng: job xanh; `kubectl -n external-secrets get secret openbao-reader` tồn tại; reader bị từ chối khi đọc `flex/postgres`
 - [ ] T041 [OPS] Tạo token Docker Hub và fine-grained token chỉ trên `flex-k8s` (thử quyền `Actions: Read and write`), thêm `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DEPLOY_DISPATCH_TOKEN` vào ba repo ứng dụng; bật nhận email khi workflow lỗi. Bằng chứng: `gh secret list` hoặc màn hình cài đặt thấy đủ tên
-- [ ] T042 [OPS] Push `flex-k8s`, chạy `bash argocd/install-argocd.sh` trên server. Bằng chứng: ESO, notifications `Running`; `kubectl get externalsecret -A` đều `Ready=True`; RAM còn trống trên 500 MB
+- [ ] T042 [OPS] Push `flex-k8s`, chạy `bash argocd/install-argocd.sh` trên server. Bằng chứng: ESO `Running` (notifications chỉ khi bật email); `kubectl get externalsecret -A` đều `Ready=True`; RAM còn trống trên 500 MB
 - [ ] T043 [OPS] Mở PR ở ba repo ứng dụng. Bằng chứng: PR chạy test và thử build; một PR cố ý hỏng test báo đỏ và không có image mới (`quickstart.md` 8). Spec FE hỏng từ trước thì báo người dùng quyết định
 - [ ] T044 [OPS] Merge ba PR để có image, ghi ba tag vào `flex-k8s/manifests/<app>/deployment.yaml` trong một commit, bật `automated` (`prune` và `selfHeal` tắt) cho `flex-apps` trong `flex-k8s/argocd/application.yaml` rồi áp, chạy `deploy.yml` cho từng ứng dụng. Bằng chứng: ba lượt xanh, ba endpoint trả đúng tag
 - [ ] T045 [OPS] Chạy `quickstart.md` 1, 2, 3, 4, 5, 6, 10, 11, 12, 13, đo thời gian phát hành và thời gian nhận bí mật. Bằng chứng: kết quả từng kịch bản, phát hành trong 15 phút (FE 20 phút), bí mật về cụm trong 5 phút, ứng dụng dùng giá trị mới trong 5 phút sau khi Restart
-- [ ] T046 [OPS] Chạy `quickstart.md` 7 và 9. Bằng chứng: gọi web liên tục không lỗi, bản lỗi quay về trong 5 phút, nhận được email, tag cũ chạy lại không build
+- [ ] T046 [OPS] Chạy `quickstart.md` 7 và 9. Bằng chứng: gọi web liên tục không lỗi, bản lỗi quay về trong 5 phút, nhận được email của GitHub, tag cũ chạy lại không build
 - [ ] T047 [OPS] Gỡ hai job `flex-api-gateway`, `flex-auth-service` trong `flex-jenkins/job-dsl/misa.groovy`, xóa `flex-api-gateway/Jenkinsfile` và `flex-auth-service/Jenkinsfile`, rồi push (phụ thuộc T045, T046). Bằng chứng: Seed Job xanh, hai job không còn, `flex-ai-gateway` còn nguyên
 
 ---
@@ -224,4 +224,4 @@ T039 nên chạy trước khi viết T008, T009, T010: nếu ESO không đạt t
 - **File dùng chung, làm tuần tự**: `deploy.yml` (T018, T028); `release.test.sh` (T013, T026, T033); `set-image.sh` (T016, T034); `argocd/install/kustomization.yaml` (T002, T029).
 - **Chạy song song được**: T002 và T003; T004, T007, T008, T009, T010; T013, T014, T015; T019, T020, T021, T022; T029 và T030; T035, T036, T037.
 
-<!-- plan-hash: b4c77e068a2d -->
+<!-- plan-hash: 78b22d709067 -->
