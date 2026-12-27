@@ -13,6 +13,9 @@ Danh sách các vấn đề kỹ thuật / cải tiến **ảnh hưởng lớn**
 | ID | Mức độ | Repo ảnh hưởng | Vấn đề | Ngày ghi nhận |
 | --- | --- | --- | --- | --- |
 | `TD-001` | Cao | `flex-jenkins`, `flex-environment` | Tách job `database/flex-database-ci` khỏi Jenkins controller (`master`) sang build agent riêng (`database-ci-agent`) | 2026-12-24 |
+| `TD-002` | Trung bình | `flex-jenkins` | Đặt `lock_timeout` khi chạy migration, trước khi có `uat`/`prod` | 2026-12-27 |
+| `TD-003` | Trung bình | `flex-database` | Kiểm thử nâng cấp cần dữ liệu mẫu ở các bảng ngoài `roles` | 2026-12-27 |
+| `TD-004` | Thấp | `flex-database`, `flex-jenkins` | Baseline hoặc image PostgreSQL dựng sẵn để rút ngắn kiểm thử migration | 2026-12-27 |
 
 ---
 
@@ -47,3 +50,34 @@ Danh sách các vấn đề kỹ thuật / cải tiến **ảnh hưởng lớn**
 3. **Bước 3 — Chuyển job và xác minh**:
    - Đổi `ci.Jenkinsfile` sang `agent { label 'database-ci-agent' }`, chạy thử build thật và đối soát artifact `release/release.json` + `last-ci.json` + `flex-database-deploy` (`PREVIEW`).
    - PR đã được kiểm tra trên runner của GitHub (`specs/000055-standardize-database-cicd`), không cần agent riêng.
+
+### `TD-002` — Đặt `lock_timeout` khi chạy migration
+
+- **Mức độ**: Trung bình
+- **Repo ảnh hưởng**: `flex-jenkins`
+- **Ngày ghi nhận**: 2026-12-27
+- **Trạng thái**: Hoãn (đã review, chưa triển khai)
+- **Hiện trạng**: không tìm thấy `lock_timeout` trong `flex-database`, `flex-jenkins`, `flex-k8s`; migration chờ khóa không giới hạn sẽ làm truy vấn phía sau xếp hàng.
+- **Làm khi**: trước khi có `uat`/`prod`.
+- **Hướng xử lý**: truyền qua tham số `options` trên JDBC URL của Liquibase trong `flex-jenkins/pipelines/database/deploy.sh`; thử bằng cách giữ khóa một bảng ở database thử và xác nhận migration dừng đúng hạn.
+- **Đánh đổi**: hết thời gian chờ thì deploy thất bại, có thể phải `RECONCILE` hoặc `RESUME`.
+
+### `TD-003` — Dữ liệu mẫu ngoài `roles` cho kiểm thử nâng cấp
+
+- **Mức độ**: Trung bình
+- **Repo ảnh hưởng**: `flex-database`
+- **Ngày ghi nhận**: 2026-12-27
+- **Trạng thái**: Hoãn
+- **Hiện trạng**: `scripts/postgres-workspace.js` chỉ chèn một dòng đánh dấu vào `roles` trước khi nâng cấp, nên không bắt được lỗi do dữ liệu cũ ở bảng khác.
+- **Làm khi**: migration đầu tiên thêm `NOT NULL`, `UNIQUE` hoặc đổi kiểu cột trên bảng đã có.
+- **Hướng xử lý**: PR đó thêm dữ liệu thử cho bảng bị tác động vào bước dựng bản cũ; ghi quy tắc vào `docs/conventions.md`.
+
+### `TD-004` — Baseline hoặc image PostgreSQL dựng sẵn
+
+- **Mức độ**: Thấp
+- **Repo ảnh hưởng**: `flex-database`, `flex-jenkins`
+- **Ngày ghi nhận**: 2026-12-27
+- **Trạng thái**: Hoãn (chưa cần: mới có 3 changeset)
+- **Hiện trạng**: mỗi lượt kiểm thử chạy lại toàn bộ changelog từ `1.0.0.0`; job PR `migration` giới hạn 15 phút.
+- **Làm khi**: thời gian job tiến gần giới hạn 15 phút.
+- **Hướng xử lý**: chụp baseline định kỳ, hoặc dựng sẵn image PostgreSQL đã chạy tới mốc đó; không sửa changeset đã triển khai.
