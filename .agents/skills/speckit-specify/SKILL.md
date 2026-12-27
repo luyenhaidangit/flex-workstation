@@ -71,7 +71,8 @@ Create or update at most one feature per invocation:
    - If it warns that a Compact `spec.md` is over its limit, shorten it and rerun. If necessary content keeps it over, never drop a requirement: add `<!-- Vượt ngưỡng: <lý do> -->` to the file and give the reason in the report with a proposal (switch to `Full`, split the feature, or keep).
 
 6. **Completion Report**:
-   - Report `SPEC_FILE`, chosen `Chế độ Spec` (`Compact` or `Full`), checklist results summary, and readiness for the next phase: `/speckit-clarify` if ambiguities remain, otherwise `/speckit-plan`. State the `§20` result and its evidence so the user can correct it.
+   - Use `core/speckit/completion-report.md`. Summarize who benefits, the need, and the business scope agreed or awaiting clarification.
+   - Link `FEATURE_SPEC` and report the chosen `Chế độ Spec` (`Compact` or `Full`), checklist results, and readiness for the next phase. Suggest `speckit-clarify` if ambiguities remain, otherwise `speckit-plan`. State the `§20` result and its evidence so the user can correct it.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-clarify`, `/speckit-docbiz`, `/speckit-plan`, or any other command. Report completion and wait for the user to explicitly invoke the next step.
 

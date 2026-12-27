@@ -20,7 +20,7 @@ Consider this input before proceeding (if not empty).
 
 ## Shared Protocol
 
-- Right after setup, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`). Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` as the first line of the Completion Report.
+- Right after setup, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`). Print `ACTIVE_FEATURE_DIRECTORY: <relative feature directory>` as the first line of the Completion Report, using the setup result's `ACTIVE_FEATURE_DIRECTORY` value.
 - Setup returns `HOOKS`. Skip empty lists silently; otherwise follow `core/speckit/extension-hooks.md`: `HOOKS.before` after Step 1, `HOOKS.after` before the Completion Report.
 
 ## Outline
@@ -56,12 +56,14 @@ Consider this input before proceeding (if not empty).
    - Check the changed files against the `Verification` checklist of every selected specialist skill. Fix violations now, within task scope, and rerun the affected commands; do not leave them for `/speckit-converge`. Record any approved exception in the relevant artifact.
    - If only `[OPS]` tasks, or code tasks waiting for them, remain, set `**Trạng thái**` to `Chờ vận hành` and end the report with one list of the `[OPS]` tasks (command, where to run it, expected evidence), ordered by `node scripts/speckit-cli.js status --ops --feature "<FEATURE_DIR>"`. Otherwise keep `Đang triển khai`. Only `/speckit-converge` sets `Hoàn thành` and `Ngày reconcile cuối`.
 
-If `tasks.md` is incomplete, suggest `/speckit-tasks`.
+If `tasks.md` is missing or fails prerequisite validation, suggest `speckit-tasks` when a task-list update resolves the error.
 
 ## Completion Report
 
-Report work done, tasks completed vs remaining, validation results and blockers.
+Use `core/speckit/completion-report.md`.
 
-Suggested next step: when no code task is open and `spec.md` §20 reads `CẦN CẬP NHẬT`, `/speckit-docbiz` first, so one `/speckit-converge` can both review and close. Otherwise `/speckit-converge`, or `/speckit-converge fix` to also repair small gaps in that run.
+Describe the user-visible behavior delivered, tasks completed vs remaining, validation results and blockers.
+
+Suggest the action that resolves the current blocker first. If runnable code tasks remain after a filtered run, suggest `/speckit-implement` for the next task group. If only `[OPS]` or tasks waiting on them remain, give the next manual action and expected evidence. Once implementation and operational prerequisites are complete, suggest `/speckit-docbiz` when §20 reads `CẦN CẬP NHẬT`, and `/speckit-converge` or `/speckit-converge fix` otherwise.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-docbiz`, `/speckit-converge` or any other command. Report completion and wait for the user to explicitly invoke the next step.

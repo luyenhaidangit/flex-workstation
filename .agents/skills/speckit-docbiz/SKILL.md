@@ -110,7 +110,9 @@ appropriate existing category. Do not add an index row for a no-change assessmen
 
 ### 7. Completion Report
 
-Report to the user:
+Use `core/speckit/completion-report.md`.
+
+Lead with the changed business behavior and what readers of the documentation need to know:
 - Documentation impact: material / not material, with the reason
 - Mode: no change / updated / created
 - `DOC_FILES` — paths changed, if any

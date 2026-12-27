@@ -68,7 +68,9 @@ Limit to 50 findings; summarize the overflow. Cite specific locations and never 
 
 ### 5. Report
 
-Output Markdown, no file writes. IDs are stable and prefixed by category initial, so a rerun without changes gives the same IDs and counts.
+Use `core/speckit/completion-report.md`.
+
+Lead with the impact of the highest-priority findings and what must be resolved before implementation. Output Markdown, no file writes. Keep finding IDs stable and prefixed by category initial.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|

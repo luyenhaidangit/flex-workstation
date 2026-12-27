@@ -50,7 +50,9 @@ Consider this input before proceeding (if not empty).
 
 ## Completion Report
 
-- Path to `tasks.md`, total task count and count per story. In update mode, also the IDs added, changed and removed, and the done count before and after.
+Use `core/speckit/completion-report.md`.
+
+- Lead with the first deliverable and its dependencies. Include the `tasks.md` link, total and per-story counts, and in update mode the IDs added, changed and removed and the done count before and after.
 - Parallel opportunities, independent test criteria per story, and suggested MVP scope (typically User Story 1).
 - Validation result, and how the tasks cover every risk identified in `plan.md`.
 - Next step: `/speckit-implement`. If GitHub Issues are used, `/speckit-taskstoissues` first; if a cross-artifact quality gate is needed, `/speckit-analyze` first.

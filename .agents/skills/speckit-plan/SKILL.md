@@ -54,7 +54,9 @@ Consider this input before proceeding (if not empty).
 
 ## Completion Report
 
-Report branch, `IMPL_PLAN` path and generated artifacts.
+Use `core/speckit/completion-report.md`.
+
+Summarize the chosen approach, why it fits, and what will verify it. Include the branch, `IMPL_PLAN` link and generated artifacts.
 
 Suggested next step: `/speckit-implement` for `Compact` specs (it generates `tasks.md` itself; `/speckit-tasks` stays available to review tasks first), otherwise `/speckit-tasks`. When `tasks.md` already exists, always suggest `/speckit-tasks`: it updates the affected tasks and keeps recorded progress.
 

@@ -76,7 +76,9 @@ Reduce ambiguity in the active spec and record the answers in the spec file. Run
 
 ## Completion Report
 
-- Questions asked and answered, path to the spec, sections touched.
+Use `core/speckit/completion-report.md`.
+
+- Lead with the decisions made and how each changed a requirement. Include the questions answered, spec link and sections touched.
 - Requirements checklist before/after (e.g. "4/6 → 5/6") with the changes from step 7; list open items as needing attention.
 - Coverage table by category: Resolved, Deferred (over quota or better suited to planning, with the reason), Clear, Outstanding (low impact).
 - With Outstanding or Deferred items, recommend `/speckit-clarify` again or `/speckit-plan`; otherwise `/speckit-plan`. State the `§20` result if it changed.

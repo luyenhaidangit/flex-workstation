@@ -26,6 +26,8 @@ $ARGUMENTS
 
 ## Active Feature Reporting
 
+Use `core/speckit/completion-report.md`. Lead with the requirement gaps and whether they block planning.
+
 In the Completion Report, print `ACTIVE_FEATURE_DIRECTORY: <resolved FEATURE_DIR>` as the first line before any other result.
 
 Right after the setup command, tell the user in one line which feature is active and how it was chosen (`RESOLUTION_SOURCE`).

@@ -114,7 +114,9 @@ Only when this invocation has the standalone `fix` argument. The run qualifies w
 
 ## Completion Report
 
-- `tasks_appended`: number of tasks and phase, and `/speckit-implement` as the next step (a later converge finds fewer or none).
+Use `core/speckit/completion-report.md`.
+
+- `tasks_appended`: state the impact of the gaps, number of tasks and phase, and `/speckit-implement` as the next step.
 - `blocked`: the exact next command or manual action.
 - `converged`: "✅ Converged & Closed", reconciliation result, test results, specialist skills verified, waived IDs, and the `UNCOMMITTED` repos from `--verify-closed`. Say it is ready to open a PR only when none is listed.
 - Fix mode: also the tasks fixed and files changed.

@@ -83,4 +83,6 @@ git config --get remote.origin.url
 
 Dispatch `HOOKS.after` if non-empty per the Extension Hooks Protocol above; otherwise skip silently.
 
+Use `core/speckit/completion-report.md`. Summarize task coverage, issues created or reused, any failures, and link the resulting issues.
+
 **HARD STOP**: This command is complete. Do NOT auto-invoke any other `/speckit-*` command. Report completion and wait for the user to explicitly invoke the next step.

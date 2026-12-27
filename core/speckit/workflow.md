@@ -90,6 +90,8 @@ flowchart TD
 
 ## Ghi chú vận hành quan trọng
 
+Sau mỗi lệnh, [báo cáo cuối](completion-report.md) nêu mục tiêu, kết quả, điểm đang vướng và hành động kế tiếp nếu có. Người dùng chủ động gọi lệnh kế tiếp.
+
 Ở Phase 0 của `speckit-plan`, kiểm tra cách triển khai và dependency trong repo trước. Tra cứu bên ngoài khi còn quyết định kỹ thuật quan trọng chưa có lời giải. Ghi nguồn và lý do chọn phương án trong `plan.md` (Compact) hoặc `research.md` (Full).
 
 ### CLI đa nền tảng & làm việc song song nhiều feature (`scripts/speckit-cli.js`)
