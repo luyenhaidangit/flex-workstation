@@ -35,15 +35,30 @@ function parseTasks(markdown) {
 
 // IDs of open code tasks that cannot start until an open [OPS] task has run,
 // directly or through other open tasks.
-function findOpsBlocked(tasks) {
-  const byId = new Map(tasks.map((task) => [task.id, task]));
-  const waitsForOps = (task, seen) =>
-    task.deps.some((id) => {
-      const dep = byId.get(id);
-      if (!dep || dep.done || seen.has(id)) return false;
-      return dep.ops || waitsForOps(dep, new Set(seen).add(id));
-    });
-  return tasks.filter((task) => !task.done && !task.ops && waitsForOps(task, new Set([task.id]))).map((task) => task.id);
+function getOpsDependencies(tasks) {
+  const open = new Map(tasks.filter((task) => !task.done).map((task) => [task.id, task]));
+  const ready = [...open.values()].filter((task) => task.ops && task.deps.every((id) => !open.has(id))).map((task) => task.id);
+  const prerequisites = new Set();
+  const blocked = [];
+  for (const task of open.values()) {
+    if (task.ops) continue;
+    const seen = new Set([task.id]);
+    const pending = [...task.deps];
+    let waitsForOps = false;
+    while (pending.length > 0) {
+      const id = pending.pop();
+      const dep = open.get(id);
+      if (!dep || seen.has(id)) continue;
+      seen.add(id);
+      if (dep.ops) {
+        waitsForOps = true;
+        prerequisites.add(id);
+      }
+      pending.push(...dep.deps);
+    }
+    if (waitsForOps) blocked.push(task.id);
+  }
+  return { blocked, ready, readyPrerequisites: ready.filter((id) => prerequisites.has(id)) };
 }
 
-module.exports = { parseTasks, findOpsBlocked };
+module.exports = { parseTasks, getOpsDependencies };

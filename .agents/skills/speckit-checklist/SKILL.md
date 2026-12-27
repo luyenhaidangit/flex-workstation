@@ -64,7 +64,8 @@ The setup command below returns `HOOKS`. Empty lists (the normal case) are skipp
 
 7. **Evaluate the new items** against `spec.md` (and `plan.md` if it exists), so no item is left at `Chưa kiểm`:
    - `Status: Pass` (`[x]`) only when you can cite the section that satisfies it; `Status: Không áp dụng` (`[x]`) with a short reason; otherwise `Status: Fail` (`[ ]`) with `Phát hiện` and `Đề xuất` beneath it.
-   - Do not edit `spec.md` or `plan.md`, and never approve an exception yourself. Open items stop `/speckit-implement`; `/speckit-clarify` re-evaluates them after the spec changes.
+   - Keep one `**Vai trò**: Bắt buộc` field under `## Metadata` unless the user explicitly requests an advisory checklist. Use `**Vai trò**: Tham khảo` there for advisory lists, report open items and record agreed follow-up. Required open items block implementation and closeout. `requirements.md` always remains required.
+   - Do not edit `spec.md` or `plan.md`, and never approve an exception yourself. `speckit-clarify` re-evaluates affected items after the spec changes.
 
 8. **Report**: Print `ACTIVE_FEATURE_DIRECTORY: <FEATURE_DIR>` first, then output the full checklist path, item count, created vs appended mode, Pass/Fail counts with every Fail listed, focus areas/depth/audience, and suggested next step: if `spec.md §20` is `CHƯA ĐÁNH GIÁ` or `CẦN ĐÁNH GIÁ LẠI`, run `/speckit-docbiz` first; otherwise `/speckit-plan` (or `/speckit-clarify` if open ambiguities remain).
 

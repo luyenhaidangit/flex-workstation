@@ -78,19 +78,20 @@ function getFingerprint(paths) {
   return hash.digest('hex');
 }
 
-function convergeState(paths, { save = false } = {}) {
+function convergeState(paths, { save = false, reviewOnly = false } = {}) {
   const stateFile = path.join(paths.FEATURE_DIR, STATE_FILE);
   const fingerprint = getFingerprint(paths);
   let saved = null;
   if (fs.existsSync(stateFile)) {
     try {
-      saved = JSON.parse(fs.readFileSync(stateFile, 'utf8')).fingerprint;
+      saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
     } catch {
       saved = null;
     }
   }
-  if (save && fingerprint) fs.writeFileSync(stateFile, JSON.stringify({ fingerprint }) + '\n', 'utf8');
-  return { UNCHANGED: Boolean(fingerprint) && fingerprint === saved, SAVED: Boolean(save && fingerprint) };
+  const reviewed = Boolean(fingerprint) && fingerprint === saved?.fingerprint;
+  if (save && fingerprint) fs.writeFileSync(stateFile, JSON.stringify({ fingerprint, reviewOnly }) + '\n', 'utf8');
+  return { UNCHANGED: reviewed && !saved.reviewOnly, REVIEWED: reviewed, SAVED: Boolean(save && fingerprint) };
 }
 
 // Uncommitted files, relative to the repo root. NUL-separated output keeps names with

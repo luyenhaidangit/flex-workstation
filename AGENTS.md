@@ -69,6 +69,7 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 - Codex gọi `$speckit-<command>`; Antigravity IDE/CLI và Claude Code gọi `/speckit-<command>`. Không tạo workflow tự chạy toàn bộ vòng đời.
 - `Full`: `specify` → (`clarify`) → (`checklist`) → `plan` → `tasks` → (`analyze`) → `implement` → `converge`. `Compact`: `specify` → `plan` → `implement` → `converge`. Nếu §20 của spec là `CẦN CẬP NHẬT` thì chạy `docbiz` trước `converge`. Chi tiết: `core/speckit/workflow.md`.
 - Báo cáo cuối và câu hỏi tương tác của Speckit dùng tiếng Việt có dấu. Áp dụng mẫu tại `core/speckit/completion-report.md`.
+- Khi cần xác định bước tiếp theo của feature, ưu tiên quyết định từ `node scripts/speckit-cli.js status --feature <id> --json` và đối chiếu lỗi phát sinh trong lượt hiện tại.
 
 ### Gate bắt buộc giữa các bước
 

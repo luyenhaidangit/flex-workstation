@@ -17,6 +17,7 @@ Ghi chú bảo trì Speckit, runtime guidance, CLI kiểm tra tĩnh và constitu
 - Mọi thao tác giải quyết đường dẫn feature, khởi tạo spec (`setup-specify`), đọc `.specify/extensions.yml` (`HOOKS`), kiểm tra điều kiện tiên quyết (`check-prereqs`, `setup-plan`, `setup-tasks`) và kiểm tra tĩnh (`validate`) ưu tiên gọi `node scripts/speckit-cli.js` (thuần Node stdlib, chạy giống hệt nhau trên Windows local và Linux Cloud container `CLAUDE_CODE_REMOTE=true`).
 - Cách xử lý hook khi `.specify/extensions.yml` có khai báo nằm ở `core/speckit/extension-hooks.md`; skill chỉ giữ một dòng trỏ tới.
 - Áp dụng [mẫu báo cáo cuối](completion-report.md) cho mọi lệnh Speckit. Mỗi skill bổ sung nội dung và bằng chứng cần báo ở bước của mình.
+- Khi đổi gate hoặc thứ tự lệnh, kiểm tra cả `check-prereqs`, quyết định từ `status --json` và báo cáo của skill tương ứng. Giữ tương thích trường `next` khi bổ sung nội dung trong `decision`.
 - Thêm cờ hoặc lệnh con cho `speckit-cli.js` thì khai báo trong `scripts/speckit-args.js`; cờ không khai báo bị từ chối.
 - Khi rút gọn skill `speckit-*`, đối chiếu mọi điểm dừng, câu bắt buộc và lệnh CLI với bản trước. Tổng 8 skill vòng đời chính (specify, clarify, plan, tasks, analyze, implement, converge, docbiz) giữ dưới 68.200 byte.
 - Nhãn có cú pháp thật trong template (như `[OPS]`) phải nằm trong `TEMPLATE_SYNTAX` của `scripts/validate-speckit-artifact.js`, nếu không sẽ bị báo là placeholder chưa điền.

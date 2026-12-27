@@ -43,7 +43,7 @@ Run `node scripts/speckit-cli.js check-prereqs --stage converge --require-tasks 
 
 When `/speckit-implement` ran earlier in the same conversation, prefer delegating the inspection in Step 4 to a fresh read-only subagent (Claude Code: `general-purpose`; Antigravity: `research`; tell it to edit nothing) to avoid self-grading bias. Without subagents, say the pass is a self-review.
 
-**Skip re-assessment when nothing changed**: run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --json`. `UNCHANGED: true` means intent and code match the last pass with zero gaps and green validation: skip Steps 2–6 and the validation commands, say so, and go to the pre-close check in Step 7. Ignore it if the user asks for a full re-assessment.
+**Skip re-assessment when nothing changed**: run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --json`. `UNCHANGED: true` means intent and code match the last pass with zero gaps and green validation: skip Steps 2–6 and the validation commands, say so, and go to the pre-close check in Step 7. `REVIEWED: true` with `UNCHANGED: false` means the gap review can be reused, then resume at validation in Step 7. Reassess if the user asks for a full review.
 
 ### 2. Load Artifacts
 
@@ -94,9 +94,9 @@ Before any write, show the table `ID | Gap Type | Severity | Source | Evidence |
 
 **Without findings**:
 
-1. **Run the tests**: run the `Validation Commands` of `tasks.md` and report each result. Commands that need a server or credential belong to an `[OPS]` task: name them, do not run them. A failure becomes a finding (`tasks_appended`). If none can run here, report `blocked`.
+1. **Run the tests**: run the `Validation Commands` of `tasks.md` that can run here and report each result. Commands needing a server or credential belong to `[OPS]`. A failure becomes a finding (`tasks_appended`). If the remaining validation is assigned to open `[OPS]` tasks, record the clean review with `converge-state --feature "<FEATURE_DIR>" --save --review-only`, report the pending validation, and use `status --json` for the next action. On return, inspect the actual evidence for those validation tasks. Without runnable validation or evidence that the required tests passed, report `blocked`.
 2. When validation passed, run `node scripts/speckit-cli.js converge-state --feature "<FEATURE_DIR>" --save`.
-3. **Pre-close check, before touching `spec.md`**: run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --pre-close`. If it fails, report `blocked` with each error and what resolves it (`[OPS]` tasks: list them; documentation: `/speckit-docbiz`; then `/speckit-converge` again) and do not change `**Trạng thái**`. Exception: a requirement ID without a task gets a task as in Step 4 (`tasks_appended`).
+3. **Pre-close check, before touching `spec.md`**: run `node scripts/speckit-cli.js validate --feature "<FEATURE_DIR>" --stage converge --pre-close`. If it fails, report `blocked` with each error and what resolves it. For open `[OPS]` tasks, list the ready work from `status --ops`; for completed operations missing evidence, list IDs and request the actual result and date or an approved waiver. Use `status --json` for the action and reason, then stop without changing `**Trạng thái**`. Exception: a requirement ID without a task gets a task as in Step 4 (`tasks_appended`).
 4. **Spec Reconciliation**, only when the pre-close check passes. Compare actual behavior with `spec.md`:
    - No change: `**Ngày reconcile cuối**: YYYY-MM-DD — không đổi; kiểm thử: pass`.
    - Minor adjustments within approved scope: update only the affected sections and write `— đã cập nhật; kiểm thử: pass`.

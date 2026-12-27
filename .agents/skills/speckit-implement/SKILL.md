@@ -25,15 +25,13 @@ Consider this input before proceeding (if not empty).
 
 ## Outline
 
-1. Run `node scripts/speckit-cli.js check-prereqs --stage implement --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature) from repo root and parse `FEATURE_DIR`, `AVAILABLE_DOCS`, `CHECKLISTS`, `TASKS_MISSING` and `HOOKS`. If it exits non-zero, stop before editing anything, show its errors and name the command that fixes them. Show every entry of `WARNINGS`. If one says `plan.md` changed after tasks were generated, stop and recommend `/speckit-tasks`; continue only when the user confirms the tasks still hold.
+1. Run `node scripts/speckit-cli.js check-prereqs --stage implement --require-tasks --include-tasks --json` (adding `--feature "<feature-ref>"` if the user named a feature) from repo root and parse `FEATURE_DIR`, `AVAILABLE_DOCS`, `CHECKLISTS`, `TASKS_MISSING` and `HOOKS`. If it exits non-zero, stop before editing anything and report the errors. Use the feature's `status --json` decision to explain the next action. Report every entry of `WARNINGS`.
 
 1a. **Generate missing tasks (Compact only)**: if `TASKS_MISSING` is `true`, run `node scripts/speckit-cli.js setup-tasks --feature "<FEATURE_DIR>" --json`, then follow steps 2–5 of `.agents/skills/speckit-tasks/SKILL.md`, including its plan-readiness stop, size limit and `validate --stage tasks --stamp`. Stop on validation errors. Report the task count and IDs, then rerun step 1 and continue without a separate user command.
 
-2. **Checklists**: show `Checklist | Total | Completed | Incomplete | Status` from `CHECKLISTS`. Checked items count as complete, including `Status: Không áp dụng` and `Status: Fail (ngoại lệ đã phê duyệt)`; unchecked items and `[Status: Chưa kiểm]` do not.
-   - Any `FAIL`: **STOP** and ask in Vietnamese: `"Một số checklist chưa hoàn tất (còn mục chưa tick hoặc Chưa kiểm). Bạn có muốn tiếp tục triển khai không? (có/không)"`. Continue only on an explicit `"có"` / `"yes"` / `"tiếp tục"`.
-   - All pass: continue automatically.
+2. **Checklists**: the CLI blocks open required items before Compact task generation or code edits. For a blocker, show the item IDs, impact and person or decision needed when known. Report unresolved advisory items (`advisory: true`) with any agreed follow-up.
 
-3. **Load context**: read `tasks.md` and `plan.md` (required), then those that exist: `data-model.md`, `contracts/`, `research.md`, `quickstart.md`, `.specify/memory/constitution.md` and `repos.md`. Edit code only in `Edit` repos; re-run `flex-repo-scope` (updating `repos.md`) if a task needs a repo not listed.
+3. **Load context**: read `tasks.md` and `plan.md` (required), then those that exist: `data-model.md`, `contracts/`, `research.md`, `quickstart.md`, `.specify/memory/constitution.md` and `repos.md`. Edit code only in `Edit` repos; re-run `flex-repo-scope` (updating `repos.md`) if a task needs a repo not listed, then rerun the prerequisite gate before editing source.
 
 3a. **Route specialist skills**: use `flex-using-agent-skills` once with the concrete file paths and artifact types in the plan and tasks. Keep `speckit-implement` as the lifecycle skill and do not route it again; select only additional specialist skills, read them and apply them before editing source. Re-route only when a later task introduces an uncovered artifact domain; record when no specialist skill applies.
 
@@ -47,7 +45,7 @@ Consider this input before proceeding (if not empty).
    - Mark each finished task `[X]` in `tasks.md` right away and report progress.
    - If a sequential task fails, halt and report the error with context and the next step. If a `[P]` task fails, continue with the others and report it.
    - **Filter**: if the user names a story, phase or task IDs (`US1`, `Phase 3`, `T010-T020`), execute only those plus their unfinished prerequisites, then report what remains. With more than ~40 open tasks and no filter, recommend one user story at a time before starting.
-   - **Operational tasks (`[OPS]`)**: finish every non-`[OPS]` task that is not waiting for one first. Run an `[OPS]` task only when the user has authorized that action in this session; otherwise leave it `[ ]`. When done, mark it `[X]` and append `[Bằng chứng: <kết quả>, <YYYY-MM-DD>]` on the same line, without secrets.
+   - **Operational tasks (`[OPS]`)**: finish runnable code tasks first. Under `OPS_PENDING` or `OPS_UNBLOCKS_CODE`, run only authorized tasks listed in `decision.opsIds` from `status --json`; refresh the decision when dependencies change. Mark completed operations `[X]` and append `[Bằng chứng: <kết quả>, <YYYY-MM-DD>]` on the same line, without secrets.
    - **Waivers**: only on the user's explicit decision, using `[Miễn: <lý do>, <người duyệt>, <YYYY-MM-DD>]`.
 
 6. **Validate completion**:
@@ -64,6 +62,6 @@ Use `core/speckit/completion-report.md`.
 
 Describe the user-visible behavior delivered, tasks completed vs remaining, validation results and blockers.
 
-Suggest the action that resolves the current blocker first. If runnable code tasks remain after a filtered run, suggest `/speckit-implement` for the next task group. If only `[OPS]` or tasks waiting on them remain, give the next manual action and expected evidence. Once implementation and operational prerequisites are complete, suggest `/speckit-docbiz` when §20 reads `CẦN CẬP NHẬT`, and `/speckit-converge` or `/speckit-converge fix` otherwise.
+After edits and validation, run `node scripts/speckit-cli.js status --feature "<FEATURE_DIR>" --json`. Use `decision.next` and `decision.reason` for the next action, rendering commands for the current runtime. If the run encountered a failure, report it before the suggested action.
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-docbiz`, `/speckit-converge` or any other command. Report completion and wait for the user to explicitly invoke the next step.

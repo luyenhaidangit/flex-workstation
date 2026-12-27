@@ -106,16 +106,24 @@ test('speckit-cli only warns for legacy specs without the documentation gate sec
   assert.match(JSON.parse(res.stdout).WARNINGS.join(), /§20/);
 });
 
-test('speckit-cli warns when business sections of spec.md changed after planning', (t) => {
+test('changed business requirements send status and downstream gates back to plan', (t) => {
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
   fs.rmSync(sb.file('specs/000001-a/plan.md'));
   sb.write('specs/000001-a/plan.md', '# Plan đã điền\n');
   assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp').status, 0);
-  const warnings =() => JSON.parse(sb.cli('setup-tasks', '--feature', '000001-a', '--json').stdout).WARNINGS.join();
-  assert.doesNotMatch(warnings(), /sau khi lập plan/);
-  sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
-  assert.match(warnings(), /sau khi lập plan/);
+  const setupTasks = () => sb.cli('setup-tasks', '--feature', '000001-a', '--json');
+  assert.equal(setupTasks().status, 0);
+  sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới').replace('Hoàn thành', 'Đang triển khai'));
+  for (const res of [setupTasks(), sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'implement', '--json')]) {
+    assert.equal(res.status, 1, res.stdout);
+    assert.match(res.stderr, /sau khi lập plan.*speckit-plan/);
+  }
+  const [feature] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(feature.next, '/speckit-plan');
+  assert.equal(feature.decision.code, 'SPEC_CHANGED');
+  assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp').status, 0);
+  assert.equal(setupTasks().status, 0);
 });
 
 test('validate rejects unfilled template placeholders in spec.md and plan.md', (t) => {
@@ -136,6 +144,57 @@ test('validate refuses to close a feature with an incomplete checklist and rejec
   assert.equal(closed.status, 1);
   assert.match(closed.stderr, /requirements\.md/);
   assert.equal(sb.cli('validate', '--feature', '000001-a', '--stage', 'foo').status, 1);
+});
+
+test('required checklists block before Compact task generation and advisory items remain visible', (t) => {
+  const sb = speckitSandbox(t);
+  const feature = '000001-a';
+  seedFeature(sb, feature, { tasks: false });
+  sb.write(`specs/${feature}/spec.md`, openSpec());
+  const checklist = `specs/${feature}/checklists/ux.md`;
+  const openItem = '- [ ] CHK001 `[Status: Fail]` Kiểm tra luồng lỗi\n';
+  sb.write(checklist, openItem);
+  const implement = () => sb.cli('check-prereqs', '--feature', feature, '--stage', 'implement', '--json');
+  const blocked = implement();
+  assert.equal(blocked.status, 1, blocked.stdout);
+  assert.match(blocked.stderr, /ux\.md.*CHK001/);
+  assert.equal(fs.existsSync(sb.file(`specs/${feature}/tasks.md`)), false);
+  const [status] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(status.decision.code, 'CHECKLIST_BLOCKED');
+  sb.write(checklist, '## Metadata\n**Vai trò**: Bắt buộc\n\n## Ghi chú\n**Vai trò**: Tham khảo\n' + openItem);
+  assert.equal(implement().status, 1, 'a note outside Metadata cannot change the role');
+  sb.write(checklist, '## Metadata\n**Vai trò**: Tham khảo\n\n' + openItem);
+  const allowed = implement();
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.ok(JSON.parse(allowed.stdout).CHECKLISTS.some((c) => c.file === 'ux.md' && c.advisory && c.status === 'FAIL'));
+  sb.write(`specs/${feature}/tasks.md`, tasksDoc);
+  assert.equal(sb.cli('validate', '--feature', feature, '--stage', 'converge', '--pre-close').status, 0);
+  sb.write(`specs/${feature}/checklists/requirements.md`, '## Metadata\n**Vai trò**: Tham khảo\n' + openItem);
+  assert.equal(implement().status, 1, 'requirements.md is always mandatory');
+});
+
+test('closeout and status detect checked OPS items without evidence and accept approved waivers', (t) => {
+  const sb = speckitSandbox(t);
+  const feature = '000001-a';
+  seedFeature(sb, feature);
+  sb.write(`specs/${feature}/spec.md`, openSpec());
+  const preClose = () => sb.cli('validate', '--feature', feature, '--stage', 'converge', '--pre-close', '--json');
+  const task = '- [x] T001 [OPS] Kiểm tra dev';
+  sb.write(`specs/${feature}/tasks.md`, `${task}\n${validationDoc}`);
+  const blocked = preClose();
+  assert.equal(blocked.status, 1);
+  assert.deepEqual(JSON.parse(blocked.stdout).info.opsWithoutEvidence, ['T001']);
+  const [status] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(status.decision.code, 'OPS_EVIDENCE_MISSING');
+  assert.match(status.decision.reason, /T001/);
+  sb.write(`specs/${feature}/spec.md`, specDoc());
+  const historical = sb.cli('validate', '--feature', feature, '--stage', 'converge', '--verify-closed', '--json');
+  assert.equal(historical.status, 0, historical.stdout);
+  assert.match(JSON.parse(historical.stdout).warnings.join(), /T001/);
+  for (const annotation of ['[Bằng chứng: ảnh thông báo, 2026-01-02]', '[Miễn: môi trường đã ngừng, An, 2026-01-02]']) {
+    sb.write(`specs/${feature}/tasks.md`, `${task} ${annotation}\n${validationDoc}`);
+    assert.equal(preClose().status, 0);
+  }
 });
 
 test('speckit-cli pins an explicit feature locally and never rewrites the shared pointer', (t) => {
@@ -196,7 +255,7 @@ test('validate reports waived and [OPS] tasks separately', (t) => {
   assert.match(res.warnings.join(), /T001/);
 });
 
-test('business hash is stamped only by validate --stamp, and converge prereqs report drift', (t) => {
+test('business hash is stamped only by validate --stamp, and converge prereqs block drift', (t) => {
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
   fs.rmSync(sb.file('specs/000001-a/plan.md'));
@@ -207,7 +266,8 @@ test('business hash is stamped only by validate --stamp, and converge prereqs re
   sb.write('specs/000001-a/spec.md', specDoc(undefined, 'Luồng mới'));
   sb.cli('setup-plan', '--feature', '000001-a');
   const res = sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'converge', '--json');
-  assert.match(JSON.parse(res.stdout).WARNINGS.join(), /sau khi lập plan/);
+  assert.equal(res.status, 1, res.stdout);
+  assert.match(res.stderr, /sau khi lập plan/);
 });
 
 test('speckit-cli rejects a feature pointer to a missing directory', (t) => {
@@ -325,7 +385,7 @@ test('converge-state re-assesses when plan names a child repo but repos.md is mi
   sb.write('other.js', '1');
   for (const cwd of [sb.dir, sb.file('flex-x')]) assert.equal(spawnSync('git', ['init'], { cwd }).status, 0);
   const state = (...extra) => JSON.parse(sb.cli('converge-state', '--feature', '000001-a', '--json', ...extra).stdout);
-  assert.deepEqual(state('--save'), { UNCHANGED: false, SAVED: false });
+  assert.deepEqual(state('--save'), { UNCHANGED: false, REVIEWED: false, SAVED: false });
 
   sb.write('specs/000001-a/repos.md', reposDoc('flex-x'));
   assert.equal(state('--save').SAVED, true);
@@ -395,7 +455,7 @@ test('code tasks that wait for an [OPS] task are reported by validate and status
   sb.write('specs/000001-a/tasks.md', [
     '## Phase 1', '',
     '- [x] T001 [OPS] xong', '- [ ] T002 [OPS] build image (phụ thuộc T001)', '- [ ] T003 đổi tag (phụ thuộc T002)',
-    '- [ ] T004 sửa README (phụ thuộc T001 và T003)', '- [x] T005 [OPS] deploy', validationDoc,
+    '- [ ] T004 sửa README (phụ thuộc T001 và T003)', '- [ ] T005 [OPS] deploy', validationDoc,
   ].join('\n'));
   const res = JSON.parse(sb.cli('validate', '--feature', '000001-a', '--stage', 'tasks', '--json').stdout);
   assert.deepEqual(res.info.blockedByOps, ['T003', 'T004']);
@@ -403,17 +463,34 @@ test('code tasks that wait for an [OPS] task are reported by validate and status
   const next = () => JSON.parse(sb.cli('status', '--json').stdout).FEATURES[0].next;
   assert.equal(next(), 'chạy [OPS]');
   const [queue] = JSON.parse(sb.cli('status', '--ops', '--json').stdout).OPS_QUEUE;
-  assert.deepEqual(queue.tasks.map(({ id, waitsFor, unblocks }) => ({ id, waitsFor, unblocks })), [{ id: 'T002', waitsFor: [], unblocks: ['T003'] }]);
+  assert.deepEqual(queue.tasks.map(({ id, waitsFor, unblocks }) => ({ id, waitsFor, unblocks })), [
+    { id: 'T002', waitsFor: [], unblocks: ['T003'] }, { id: 'T005', waitsFor: [], unblocks: [] },
+  ]);
+  assert.deepEqual(queue.decision.opsIds, ['T002'], 'unrelated OPS does not run before review');
+  sb.write('specs/000001-a/tasks.md', '- [ ] T001 code (phụ thuộc T002)\n- [ ] T002 [OPS] setup (phụ thuộc T001)\n' + validationDoc);
+  assert.equal(next(), '/speckit-tasks', 'a dependency cycle has no ready OPS');
 
   sb.write('specs/000001-a/tasks.md', '- [ ] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n' + validationDoc);
   assert.equal(next(), '/speckit-implement');
   sb.write('specs/000001-a/tasks.md', '- [x] T001 code\n- [ ] T002 [OPS] deploy (phụ thuộc T001)\n' + validationDoc);
   assert.equal(next(), '/speckit-converge', 'review the code before running [OPS] tasks');
+  const [beforeReview] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(beforeReview.decision.code, 'REVIEW_BEFORE_OPS');
+  assert.match(beforeReview.decision.reason, /T002/);
+  const [beforeReviewQueue] = JSON.parse(sb.cli('status', '--ops', '--json').stdout).OPS_QUEUE;
+  assert.deepEqual(beforeReviewQueue.decision, beforeReview.decision);
   sb.write('specs/000001-a/converge-state.json', '{"fingerprint":"cũ"}');
   assert.equal(next(), '/speckit-converge', 'a stale converge result does not count');
   assert.equal(spawnSync('git', ['init'], { cwd: sb.dir }).status, 0);
+  sb.cli('converge-state', '--feature', '000001-a', '--save', '--review-only');
+  const reviewOnly = JSON.parse(sb.cli('converge-state', '--feature', '000001-a', '--json').stdout);
+  assert.equal(reviewOnly.REVIEWED, true);
+  assert.equal(reviewOnly.UNCHANGED, false, 'static review is not passing test evidence');
+  assert.equal(next(), 'chạy [OPS]');
   sb.cli('converge-state', '--feature', '000001-a', '--save');
   assert.equal(next(), 'chạy [OPS]');
+  const [afterReview] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(afterReview.decision.code, 'OPS_PENDING');
   sb.write('specs/000001-a/spec.md', openSpec('CẦN CẬP NHẬT'));
   assert.equal(next(), '/speckit-docbiz', 'documents are written before the closing converge');
 });
@@ -446,7 +523,12 @@ test('tasks.md reports a plan that changed after it was stamped', (t) => {
   sb.write('specs/000001-a/plan.md', '# Plan\n\nThiết kế mới\n');
   assert.match(validate(), /sau khi sinh tasks/);
   const implement = sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'implement', '--json');
-  assert.match(JSON.parse(implement.stdout).WARNINGS.join(), /sau khi sinh tasks/);
+  assert.equal(implement.status, 1, implement.stdout);
+  assert.match(implement.stderr, /sau khi sinh tasks/);
+  sb.write('specs/000001-a/spec.md', openSpec());
+  const [feature] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(feature.next, '/speckit-tasks');
+  assert.equal(feature.decision.code, 'PLAN_CHANGED');
   assert.doesNotMatch(validate('--stamp'), /sau khi sinh tasks/);
   assert.equal(sb.read('specs/000001-a/tasks.md').match(/plan-hash/g).length, 1);
 });
@@ -488,15 +570,29 @@ test('commands refuse a stored pointer to a closed feature unless it is named', 
   assert.equal(JSON.parse(named.stdout).RESOLUTION_SOURCE, 'arg');
 });
 
-test('validate warns when a Compact spec edits more than two repos', (t) => {
+test('plan, task generation, implementation and status enforce the Compact scope limit', (t) => {
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
   sb.write('workstation.json', workstationDoc('flex-x', 'flex-y', 'flex-z'));
-  const warn = () => sb.cli('validate', '--feature', '000001-a', '--stage', 'plan').stderr;
+  const validatePlan = () => sb.cli('validate', '--feature', '000001-a', '--stage', 'plan', '--stamp');
   sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y'));
-  assert.doesNotMatch(warn(), /marks/);
+  assert.equal(validatePlan().status, 0);
   sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y', 'flex-z'));
-  assert.match(warn(), /marks 3 repos as Edit/);
+  for (const res of [validatePlan(), sb.cli('setup-tasks', '--feature', '000001-a'), sb.cli('check-prereqs', '--feature', '000001-a', '--stage', 'implement')]) {
+    assert.equal(res.status, 1, res.stdout);
+    assert.match(res.stderr, /marks 3 repos as Edit/);
+  }
+  sb.write('specs/000001-a/spec.md', openSpec());
+  const [feature] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(feature.next, '/speckit-specify');
+  assert.equal(feature.decision.code, 'COMPACT_SCOPE_EXCEEDED');
+  sb.write('specs/000001-a/spec.md', openSpec().replace('Compact', 'Full'));
+  sb.write('specs/000001-a/plan.md', '# Plan\n**Chế độ Spec**: Compact\n');
+  assert.equal(validatePlan().status, 1, 'switching mode requires a plan update');
+  const [modeChanged] = JSON.parse(sb.cli('status', '--json').stdout).FEATURES;
+  assert.equal(modeChanged.decision.code, 'SPEC_MODE_CHANGED');
+  sb.write('specs/000001-a/plan.md', '# Plan\n**Chế độ Spec**: Full\n');
+  assert.equal(validatePlan().status, 0);
 });
 
 test('converge refuses to start while plan.md or tasks.md has validation errors', (t) => {
@@ -654,6 +750,8 @@ test('archive closes a feature with a reason and changes nothing else', (t) => {
 test('verify-closed lists repos in scope that still have uncommitted changes', (t) => {
   const sb = speckitSandbox(t);
   seedFeature(sb, '000001-a');
+  const fullSpec = specDoc().replace('Compact', 'Full');
+  sb.write('specs/000001-a/spec.md', fullSpec);
   sb.write('workstation.json', workstationDoc('flex-x', 'flex-y', 'flex-z'));
   sb.write('.gitignore', 'flex-*/\n');
   sb.write('specs/000001-a/repos.md', reposDoc('flex-x', 'flex-y', 'flex-z'));
@@ -673,7 +771,7 @@ test('verify-closed lists repos in scope that still have uncommitted changes', (
   sb.write('flex-y/a.js', '2');
   sb.write('unrelated.js', '1');
   assert.deepEqual(close(), [{ repo: 'flex-y', files: 1 }, { repo: 'flex-z', files: null }]);
-  sb.write('specs/000001-a/spec.md', `${specDoc()}\n`);
+  sb.write('specs/000001-a/spec.md', `${fullSpec}\n`);
   assert.deepEqual(close()[0], { repo: 'workstation', files: 1 });
 });
 

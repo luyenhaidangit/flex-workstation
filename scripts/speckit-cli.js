@@ -11,7 +11,7 @@
 //   node scripts/speckit-cli.js setup-plan [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js setup-tasks [--feature <ref>] [--json]
 //   node scripts/speckit-cli.js validate [--feature <ref>] --stage <specify|plan|tasks|implement|converge> [--stamp] [--pre-close|--verify-closed] [--json]
-//   node scripts/speckit-cli.js converge-state [--feature <ref>] [--save] [--json]
+//   node scripts/speckit-cli.js converge-state [--feature <ref>] [--save [--review-only]] [--json]
 //   node scripts/speckit-cli.js archive --feature <ref> --reason <text> [--json]
 //   node scripts/speckit-cli.js status [--all] [--ops] [--feature <ref>] [--json]
 
@@ -34,7 +34,7 @@ const {
 const { parseArgs } = require('./speckit-args');
 const { convergeState, listUncommittedRepos } = require('./speckit-converge-state');
 const { parseTasks } = require('./speckit-task-list');
-const { listFeatures, isoDate, getLastChanges, isStale, nextStep, listOpsQueue, statusOf, isClosedStatus } = require('./speckit-status');
+const { listFeatures, isoDate, getLastChanges, isStale, nextDecision, listOpsQueue, statusOf, isClosedStatus } = require('./speckit-status');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SPECIFY_DIR = path.join(REPO_ROOT, '.specify');
@@ -361,8 +361,8 @@ function outputResult(data, asJson) {
 }
 
 // Stops the command on gate errors; returns the warnings for the caller to report.
-function enforceGate(paths, stage) {
-  const res = validateStage(paths, stage, { allowLegacyDocBiz: true });
+function enforceGate(paths, stage, options) {
+  const res = validateStage(paths, stage, { allowLegacyDocBiz: true, ...options });
   if (!res.ok) throw new Error(res.errors.join('\nERROR: '));
   return res.warnings;
 }
@@ -417,15 +417,20 @@ function main(argv) {
       const pathsOf = (f) => resolveFeaturePaths({ feature: f.feature });
       const selected = listFeatures(SPECS_DIR).filter((f) => (only ? f.feature === only : args.all || !f.closed));
       if (args.ops) {
-        const queue = selected.map((f) => ({ feature: f.feature, tasks: listOpsQueue(pathsOf(f)) })).filter((f) => f.tasks.length > 0);
+        const queue = selected.flatMap((f) => {
+          const paths = pathsOf(f);
+          const tasks = listOpsQueue(paths);
+          return tasks.length > 0 ? [{ feature: f.feature, tasks, decision: nextDecision(paths) }] : [];
+        });
         if (asJson) {
           outputResult({ OPS_QUEUE: queue }, true);
           return 0;
         }
         for (const f of queue) {
           console.log(`${f.feature}: ${f.tasks.length} [OPS]`);
+          if (f.decision) console.log(`  tiếp: ${f.decision.next} — ${f.decision.reason}`);
           for (const t of f.tasks) {
-            const state = t.waitsFor.length > 0 ? `chờ ${t.waitsFor.join(', ')}` : 'sẵn sàng';
+            const state = t.waitsFor.length > 0 ? `chờ ${t.waitsFor.join(', ')}` : 'đủ phụ thuộc task';
             console.log(`  ${t.id} | ${state}${t.unblocks.length > 0 ? ` | mở khóa ${t.unblocks.join(', ')}` : ''} | ${t.summary}`);
           }
         }
@@ -434,13 +439,14 @@ function main(argv) {
       const changes = getLastChanges(REPO_ROOT);
       const features = selected.map((f) => {
         const lastChanged = changes.get(f.feature) || null;
-        return { ...f, lastChanged, stale: !f.closed && isStale(lastChanged), next: nextStep(pathsOf(f)) };
+        const decision = nextDecision(pathsOf(f));
+        return { ...f, lastChanged, stale: !f.closed && isStale(lastChanged), next: decision?.next ?? null, decision };
       });
       if (asJson) {
         outputResult({ FEATURES: features }, true);
       } else {
         for (const f of features) {
-          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}${f.blockedByOps ? ` | ${f.blockedByOps} task code chờ [OPS]` : ''} | đổi cuối ${f.lastChanged || 'chưa xác định'}${f.stale ? ' (bị bỏ quên)' : ''}${f.next ? ` | tiếp: ${f.next}` : ''}`);
+          console.log(`${f.feature} | ${f.status} | ${f.done}/${f.total} task${f.openOps ? ` | ${f.openOps} [OPS] chờ chạy` : ''}${f.blockedByOps ? ` | ${f.blockedByOps} task code chờ [OPS]` : ''} | đổi cuối ${f.lastChanged || 'chưa xác định'}${f.stale ? ' (bị bỏ quên)' : ''}${f.decision ? ` | tiếp: ${f.next} — ${f.decision.reason}` : ''}`);
         }
       }
       return 0;
@@ -583,10 +589,8 @@ function main(argv) {
       if (!fs.existsSync(paths.IMPL_PLAN)) {
         throw new Error(`plan.md not found in ${paths.FEATURE_DIR}. Run /speckit-plan first.`);
       }
-      const compactImplement =
-        args.stage === 'implement' && isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
-      // Converge reports a missing tasks.md together with plan errors, through its gate below.
-      if (args['require-tasks'] && !compactImplement && args.stage !== 'converge' && !fs.existsSync(paths.TASKS)) {
+      // Implementation and convergence report task and plan errors together through their gates.
+      if (args['require-tasks'] && !['implement', 'converge'].includes(args.stage) && !fs.existsSync(paths.TASKS)) {
         throw new Error(`tasks.md not found in ${paths.FEATURE_DIR}. Run /speckit-tasks first.`);
       }
       // Compact specs have no separate tasks step: implement generates tasks.md itself.
@@ -595,10 +599,8 @@ function main(argv) {
         !fs.existsSync(paths.TASKS) &&
         isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
       let warnings = [];
-      if (args.stage === 'implement' || args.stage === 'converge') warnings = enforceGate(paths, tasksMissing ? 'plan' : 'tasks');
-      if (args.stage === 'converge') {
-        const open = scanChecklists(paths.CHECKLISTS_DIR).filter((c) => c.status !== 'PASS').map((c) => c.file);
-        if (open.length > 0) warnings.push(`Checklist còn mục mở sẽ chặn bước đóng: ${open.join(', ')}. Chạy /speckit-clarify hoặc /speckit-specify.`);
+      if (args.stage === 'implement' || args.stage === 'converge') {
+        warnings = enforceGate(paths, args.stage, { allowMissingTasks: tasksMissing });
       }
       if (args.stage === 'analyze') {
         // Analysis is read-only and exists to report these errors, so it is not blocked by them.
@@ -680,7 +682,7 @@ function main(argv) {
       const compact = isCompactMode(specModeOf(fs.readFileSync(paths.FEATURE_SPEC, 'utf8')));
       const tpl = resolveTemplate(compact ? 'tasks-template-compact' : 'tasks-template');
       if (!tpl) throw new Error('tasks-template.md not found under .specify/templates/.');
-      const warnings = enforceGate(paths, 'plan');
+      const warnings = enforceGate(paths, 'plan', { requireCurrentPlan: true });
       const planText = fs.readFileSync(paths.IMPL_PLAN, 'utf8');
       const readinessSec = extractSection(planText, /^Checklist sẵn sàng cho/i);
       const readiness = readinessSec ? countCheckboxes(readinessSec) : { total: 0, completed: 0, incomplete: 0, incompleteItems: [] };
@@ -721,7 +723,7 @@ function main(argv) {
 
     if (sub === 'converge-state') {
       const paths = resolveFeaturePaths({ feature: args.feature });
-      outputResult(convergeState(paths, { save: Boolean(args.save) }), asJson);
+      outputResult(convergeState(paths, { save: Boolean(args.save), reviewOnly: Boolean(args['review-only']) }), asJson);
       return 0;
     }
 

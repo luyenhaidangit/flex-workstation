@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { parseTasks, findOpsBlocked } = require('./speckit-task-list');
+const { parseTasks, getOpsDependencies } = require('./speckit-task-list');
 const { convergeState, listChangedFiles } = require('./speckit-converge-state');
 const { getDocBizStatus, isDocBizPending, findOpenQuestions, getSpecBlockers, validateStage } = require('./validate-speckit-artifact');
 
@@ -33,7 +33,7 @@ function listFeatures(specsDir) {
         done: tasks.filter((t) => t.done).length,
         total: tasks.length,
         openOps: tasks.filter((t) => !t.done && t.ops).length,
-        blockedByOps: findOpsBlocked(tasks).length,
+        blockedByOps: getOpsDependencies(tasks).blocked.length,
         closed: isClosedStatus(status),
       };
     });
@@ -75,43 +75,65 @@ function isStale(lastChanged, today = isoDate(new Date())) {
   return Boolean(lastChanged) && (Date.parse(today) - Date.parse(lastChanged)) / DAY_MS > STALE_AFTER_DAYS;
 }
 
-function nextStep(paths) {
+function nextDecision(paths) {
   const spec = read(paths.FEATURE_SPEC);
   if (isClosedStatus(statusOf(spec))) return null;
   const docBiz = getDocBizStatus(spec);
+  const action = (next, code, reason) => ({ next, code, reason });
 
   // What setup-plan refuses, on a first plan and on a re-plan alike.
   const beforePlanning = () => {
-    if (findOpenQuestions(spec).length > 0) return '/speckit-clarify';
-    if (isDocBizPending(docBiz)) return '/speckit-docbiz';
-    return getSpecBlockers(paths, spec).length > 0 ? '/speckit-specify' : null;
+    if (findOpenQuestions(spec).length > 0) return action('/speckit-clarify', 'OPEN_QUESTIONS', 'Spec còn câu hỏi nghiệp vụ.');
+    if (isDocBizPending(docBiz)) return action('/speckit-docbiz', 'DOC_ASSESSMENT', 'Cần đánh giá tác động tài liệu nghiệp vụ.');
+    return getSpecBlockers(paths, spec).length > 0 ? action('/speckit-specify', 'SPEC_BLOCKED', 'Cần xử lý checklist yêu cầu.') : null;
   };
 
   if (!fs.existsSync(paths.IMPL_PLAN)) {
     const blocker = beforePlanning();
     if (blocker) return blocker;
-    return validateStage(paths, 'specify').ok ? '/speckit-plan' : '/speckit-specify';
+    return validateStage(paths, 'specify').ok
+      ? action('/speckit-plan', 'PLAN_MISSING', 'Spec đủ điều kiện lập kế hoạch.')
+      : action('/speckit-specify', 'SPEC_INVALID', 'Spec chưa qua kiểm tra đầu vào.');
   }
-  // Suggest what the next command's gate would ask for, not what the existing files imply.
-  const failsGate = (stage) => !validateStage(paths, stage, { allowLegacyDocBiz: true }).ok;
-  if (isDocBizPending(docBiz) && docBiz !== 'MISSING') return '/speckit-docbiz';
-  if (failsGate('plan')) return beforePlanning() || '/speckit-plan';
-  if (!fs.existsSync(paths.TASKS)) {
-    return /\*\*Chế độ Spec\*\*:\s*Compact\b/i.test(spec) ? '/speckit-implement' : '/speckit-tasks';
+  if (isDocBizPending(docBiz) && docBiz !== 'MISSING') return beforePlanning();
+  const tasksMissing = !fs.existsSync(paths.TASKS);
+  const plan = validateStage(paths, 'plan', { allowLegacyDocBiz: true, requireCurrentPlan: true });
+  if (plan.info.compactScopeExceeded) return action('/speckit-specify', 'COMPACT_SCOPE_EXCEEDED', 'Phạm vi Compact vượt hai repo Edit. Chuyển Full hoặc tách feature.');
+  if (plan.info.planModeChanged) return beforePlanning() || action('/speckit-plan', 'SPEC_MODE_CHANGED', 'Chế độ Spec đã đổi. Cần lập lại kế hoạch theo chế độ mới.');
+  if (plan.info.specChangedAfterPlan) return beforePlanning() || action('/speckit-plan', 'SPEC_CHANGED', 'Spec nghiệp vụ đã thay đổi sau khi lập kế hoạch.');
+  if (!plan.ok) return beforePlanning() || action('/speckit-plan', 'PLAN_INVALID', 'Kế hoạch chưa qua kiểm tra.');
+
+  const gate = validateStage(paths, 'implement', { allowLegacyDocBiz: true, allowMissingTasks: tasksMissing });
+  const info = gate.info;
+  if (info.blockingChecklists.length > 0) {
+    const files = info.blockingChecklists.map((c) => c.file).join(', ');
+    return action('xử lý checklist', 'CHECKLIST_BLOCKED', `Cần xử lý các mục bắt buộc trong ${files}.`);
+  }
+  if (info.planChangedAfterTasks) return action('/speckit-tasks', 'PLAN_CHANGED', 'Kế hoạch đã thay đổi sau khi sinh task.');
+  if (!gate.ok) return action('/speckit-tasks', 'TASKS_INVALID', 'Danh sách task chưa qua kiểm tra.');
+  if (tasksMissing) {
+    return /^Compact\b/i.test(info.specMode)
+      ? action('/speckit-implement', 'COMPACT_TASKS_MISSING', 'Lệnh triển khai sẽ sinh task cho Compact.')
+      : action('/speckit-tasks', 'TASKS_MISSING', 'Cần lập danh sách task cho Full.');
   }
 
-  if (failsGate('tasks')) return '/speckit-tasks';
-
-  const tasks = parseTasks(read(paths.TASKS));
-  const blocked = findOpsBlocked(tasks);
-  const openCode = tasks.filter((t) => !t.done && !t.ops);
-  if (openCode.length > blocked.length) return '/speckit-implement';
-  if (blocked.length > 0) return 'chạy [OPS]';
-  // Documents come first so that one converge pass can both review the code and close.
-  if (/^CẦN CẬP NHẬT$/i.test(docBiz)) return '/speckit-docbiz';
-  // Review the code before running [OPS] tasks, unless converge already passed on this exact code.
-  if (tasks.some((t) => !t.done) && convergeState(paths).UNCHANGED) return 'chạy [OPS]';
-  return '/speckit-converge';
+  if (info.openCodeTasks > info.blockedByOps.length) return action('/speckit-implement', 'CODE_PENDING', 'Còn task code có thể triển khai.');
+  const opsIds = info.openOpsTasks.join(', ');
+  if (info.blockedByOps.length > 0) {
+    if (info.readyOpsPrerequisites.length === 0) return action('/speckit-tasks', 'OPS_DEPENDENCY_BLOCKED', 'Chưa có task vận hành đủ phụ thuộc để mở khóa code. Kiểm tra lại thứ tự và vòng phụ thuộc.');
+    return { ...action('chạy [OPS]', 'OPS_UNBLOCKS_CODE', `Thực hiện ${info.readyOpsPrerequisites.join(', ')} để mở khóa code: ${info.blockedByOps.join(', ')}.`), opsIds: info.readyOpsPrerequisites };
+  }
+  if (/^CẦN CẬP NHẬT$/i.test(docBiz)) return action('/speckit-docbiz', 'DOC_UPDATE', 'Cần cập nhật tài liệu theo hành vi đã triển khai.');
+  if (info.openOpsTasks.length > 0) {
+    if (info.readyOps.length === 0) return action('/speckit-tasks', 'OPS_DEPENDENCY_BLOCKED', 'Chưa có task vận hành đủ phụ thuộc. Kiểm tra lại thứ tự và vòng phụ thuộc.');
+    return convergeState(paths).REVIEWED
+      ? { ...action('chạy [OPS]', 'OPS_PENDING', `Code đã qua review. Thực hiện và ghi bằng chứng cho: ${info.readyOps.join(', ')}.`), opsIds: info.readyOps }
+      : action('/speckit-converge', 'REVIEW_BEFORE_OPS', `Rà code và kiểm thử trước khi chạy [OPS]: ${opsIds}.`);
+  }
+  if (info.opsWithoutEvidence.length > 0) {
+    return action('bổ sung bằng chứng [OPS]', 'OPS_EVIDENCE_MISSING', `Cần kết quả và ngày xác minh của ${info.opsWithoutEvidence.join(', ')}.`);
+  }
+  return action('/speckit-converge', 'CLOSEOUT_REVIEW', 'Đối chiếu hành vi và xác nhận đủ điều kiện đóng feature.');
 }
 
 function summarize(text) {
@@ -133,4 +155,4 @@ function listOpsQueue(paths) {
     }));
 }
 
-module.exports = { listFeatures, isoDate, getLastChanges, isStale, nextStep, listOpsQueue, statusOf, isClosedStatus };
+module.exports = { listFeatures, isoDate, getLastChanges, isStale, nextDecision, listOpsQueue, statusOf, isClosedStatus };

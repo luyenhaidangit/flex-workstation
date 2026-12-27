@@ -6,6 +6,7 @@
 **Checklist ID**: `[CL-YYYYMMDD-001]` | **Ngày tạo**: `[DATE]` | **Người review**: `[Tên/Team]`  
 **Trạng thái review**: `[Chưa bắt đầu / Đang review / Hoàn tất]` | **Lần review**: `[Lần 1 / Final]`  
 **Tính năng**: `[Link tới spec.md]` | **Loại checklist**: `[Requirement Quality / Plan Readiness / Task Quality / Release Readiness / Custom]`  
+**Vai trò**: Bắt buộc
 **Bước hiện tại → Bước tiếp theo**: `[spec → /speckit-plan | plan → /speckit-tasks | tasks → /speckit-implement]`  
 **Artifact chính được kiểm tra**: `[spec.md / plan.md / tasks.md]` | **Nguồn tham chiếu**: `[constitution.md, spec.md, plan.md...]`
 

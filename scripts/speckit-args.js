@@ -16,7 +16,7 @@ const COMMAND_FLAGS = {
   'setup-plan': ['feature', 'pin', 'json'],
   'setup-tasks': ['feature', 'pin', 'json'],
   validate: ['feature', 'stage', 'stamp', 'pre-close', 'verify-closed', 'json'],
-  'converge-state': ['feature', 'save', 'json'],
+  'converge-state': ['feature', 'save', 'review-only', 'json'],
   archive: ['feature', 'reason', 'json'],
   status: ['all', 'ops', 'feature', 'json'],
 };
@@ -53,6 +53,7 @@ function parseArgs(argv) {
   if ((args['pre-close'] || args['verify-closed']) && args.stage !== 'converge') {
     throw new Error('--pre-close and --verify-closed need --stage converge.');
   }
+  if (args['review-only'] && !args.save) throw new Error('--review-only needs --save.');
   return args;
 }
 

@@ -9,6 +9,8 @@ Với lệnh gắn với feature, đặt `ACTIVE_FEATURE_DIRECTORY: <thư mục>
 
 Viết tiếng Việt có dấu. Mỗi mục thường cần một hoặc hai câu. Đặt bảng findings, coverage và chi tiết bắt buộc của từng lệnh sau phần tóm tắt. Nêu ảnh hưởng cụ thể trước mã trạng thái kỹ thuật. Khi bước chưa đạt hoặc chỉ chạy một phần, chỉ rõ phần đã hoàn tất và phần còn thiếu. Dừng sau báo cáo để người dùng chủ động gọi lệnh kế tiếp.
 
+Khi skill dùng `status --json`, trình bày hành động và lý do từ `decision` theo cú pháp của runtime. Nếu đang chờ vận hành, nói rõ cần rà code trước hay đã đến lượt thực hiện task `[OPS]`.
+
 ## Ví dụ đủ điều kiện đi tiếp
 
 `ACTIVE_FEATURE_DIRECTORY: specs/000123-kiem-tra-ket-noi`
@@ -25,7 +27,7 @@ Viết tiếng Việt có dấu. Mỗi mục thường cần một hoặc hai c�
 
 **Mục tiêu** — Người vận hành cần biết kết nối có hoạt động trước khi xuất bản cấu hình.
 
-**Kết quả bước này** — Đã hiển thị kết quả kiểm tra trong màn hình xuất bản. Unit test cho hai tình huống đã đạt. Feature đang ở trạng thái `Chờ vận hành`.
+**Kết quả bước này** — Đã hiển thị kết quả kiểm tra trong màn hình xuất bản. Unit test cho hai tình huống đã đạt. Code đã qua review và feature đang ở trạng thái `Chờ vận hành`.
 
 **Còn vướng** — Cần người phụ trách môi trường dev xác nhận thông báo lỗi hiển thị với cấu hình kết nối không hợp lệ.
 
