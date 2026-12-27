@@ -8,6 +8,7 @@
 | `auth-service` / `bootstrap_admin_password` | Đã khai báo | 12 |
 | `auth-service` / `db_password` | Mới | 12 |
 | `notification` / `smtp_username`, `smtp_password`, `recipient` | Mới | 10 |
+| `github_actions` / `dockerhub_username`, `dockerhub_token`, `deploy_dispatch_token` | Mới, chỉ lưu bản gốc để chép tay sang GitHub | Không kiểm |
 
 Mật khẩu database nhận mọi ký tự trừ xuống dòng.
 
