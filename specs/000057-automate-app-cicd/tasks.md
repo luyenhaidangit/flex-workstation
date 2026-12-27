@@ -237,3 +237,10 @@ T039 nên chạy trước khi viết T008, T009, T010: nếu ESO không đạt t
 - [X] T054 Bổ sung vào mục đổi bí mật của `flex-k8s/README.md`: chờ cả `flex-auth-service-secret` và `flex-auth-db-secret` đồng bộ rồi mới Restart Auth per BR-008, NFR-002 (partial)
 - [X] T055 Sửa tên job thành `common/openbao-sync` trong `flex-environment/SETUP_SERVER.md` và bỏ "Poll 5p" trong `flex-environment/mounts/nginx/html/runbook/cicd/index.html` per plan: tài liệu vận hành (contradicts)
 - [X] T056 Đổi ví dụ trong `flex-k8s/set-secret.sh` sang Secret không do ESO quản lý per plan: secret-contract (contradicts)
+
+## Phase 9: Convergence
+
+- [ ] T057 Đưa `src/app/core/interceptors/http.interceptor.spec.ts` vào `include` của target `test` trong `flex-microfrontend/angular.json` và chạy đạt cùng các spec hiện có per FR-007 (partial)
+- [ ] T058 Sửa `flex-k8s/restart.sh` để tên có dấu `/` ở cuối cũng bị từ chối, thêm ca kiểm vào `flex-k8s/tests/release.test.sh`, và sửa mục "Cấu trúc" của `flex-k8s/README.md` không còn hướng dẫn `kubectl apply` cho thư mục của `flex-apps` per FR-010, BR-006 (partial)
+- [ ] T059 Cập nhật hai dòng PostgreSQL đã cũ trong `core/architecture/system-map.md` §5 (PostgreSQL trong k3s đã chạy; database riêng của Auth đã thay bằng `flex_core`) per plan: tài liệu vận hành (contradicts)
+- [ ] T060 Đổi `infra/openbao-sync` và `infra/k8s-secret-sync` thành `common/...` ở mọi chỗ còn lại trong `flex-environment`, `flex-k8s` và `core/architecture/c4-deployment.md`, sửa mô tả lúc job tự chạy trong `flex-environment/mounts/openbao/readers.list` per plan: tài liệu vận hành (contradicts)
