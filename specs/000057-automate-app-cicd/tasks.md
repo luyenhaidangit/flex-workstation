@@ -224,4 +224,16 @@ T039 nên chạy trước khi viết T008, T009, T010: nếu ESO không đạt t
 - **File dùng chung, làm tuần tự**: `deploy.yml` (T018, T028); `release.test.sh` (T013, T026, T033); `set-image.sh` (T016, T034); `argocd/install/kustomization.yaml` (T002, T029).
 - **Chạy song song được**: T002 và T003; T004, T007, T008, T009, T010; T013, T014, T015; T019, T020, T021, T022; T029 và T030; T035, T036, T037.
 
-<!-- plan-hash: 78b22d709067 -->
+<!-- plan-hash: 8b243abb2959 -->
+
+## Phase 8: Convergence
+
+- [X] T048 CRITICAL: Thay mật khẩu dạng chữ trong `flex-auth-service/src/Flex.Auth/appsettings.json` và `flex-auth-service/src/Flex.Auth/appsettings.Development.json` bằng placeholder, ghi cách nạp giá trị khi chạy local, không in giá trị cũ; hỏi người dùng mật khẩu đó có dùng lại ở nơi khác không per Constitution III, SEC-002 (contradicts)
+- [X] T049 Rút ngắn đường phát hiện lỗi và quay về trong `flex-k8s/scripts/release/verify.sh` và `flex-k8s/.github/workflows/deploy.yml` để tổng thời gian không quá 5 phút, thêm ca kiểm vào `flex-k8s/tests/release.test.sh`; nếu không đạt được vì bản tốt cũng cần hơn 3 phút thì dừng và hỏi người dùng về việc đổi NFR-003 per NFR-003 (contradicts)
+- [X] T050 Thêm `queue: max` vào `concurrency` của `flex-k8s/.github/workflows/deploy.yml` để lượt đang chờ không bị hủy per FR-016 (partial)
+- [X] T051 Sửa `flex-k8s/restart.sh` để không áp các thư mục do `flex-apps` quản lý từ clone local, cập nhật `flex-k8s/AGENTS.md` và `flex-k8s/README.md` theo đó per FR-010, BR-006 (partial)
+- [X] T052 Cập nhật trạng thái "chưa triển khai" đã cũ trong `flex-k8s/README.md` và `core/architecture/system-map.md` §5 per plan: tài liệu vận hành (contradicts)
+- [X] T053 Sửa bước trả lại tag trong `flex-k8s/.github/workflows/deploy.yml` để ưu tiên phiên bản đang chạy trước khi triển khai, và thử lại khi đọc phiên bản bằng `flex-k8s/scripts/release/verify.sh --current` per FR-014 (partial)
+- [X] T054 Bổ sung vào mục đổi bí mật của `flex-k8s/README.md`: chờ cả `flex-auth-service-secret` và `flex-auth-db-secret` đồng bộ rồi mới Restart Auth per BR-008, NFR-002 (partial)
+- [X] T055 Sửa tên job thành `common/openbao-sync` trong `flex-environment/SETUP_SERVER.md` và bỏ "Poll 5p" trong `flex-environment/mounts/nginx/html/runbook/cicd/index.html` per plan: tài liệu vận hành (contradicts)
+- [X] T056 Đổi ví dụ trong `flex-k8s/set-secret.sh` sang Secret không do ESO quản lý per plan: secret-contract (contradicts)

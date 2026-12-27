@@ -44,7 +44,7 @@
 | DEC-005 | Triển khai và quay về | `deploy.yml` trong `flex-k8s` | R6, R7 | Argo Rollouts, Image Updater |
 | DEC-006 | Tag image | `sha-<commit12>` | Dùng lại được cho mọi môi trường, cùng quy ước `flex-database` | `1.0.<build>-dev` |
 | DEC-007 | Tài khoản Auth | Role `flex_auth_app`, CronJob và init container | R8 | Dùng `flex_core_migrator` |
-| DEC-008 | Chu kỳ Argo CD đọc Git | 60 giây | Đủ cho NFR-003 mà không cần webhook | Webhook GitHub |
+| DEC-008 | Chu kỳ Argo CD đọc Git | 15 giây (người dùng chọn ngày 2026-12-27; ban đầu 60 giây) | Đo thật: chu kỳ 60 giây làm Argo CD nhận commit sau 67–132 giây, không kịp NFR-003; 15 giây đủ mà không cần webhook | Webhook GitHub |
 | DEC-009 | Áp dụng bí mật mới | Người vận hành bấm Restart trên Argo CD | R5 | Reloader tự khởi động lại |
 
 DEC-002 và DEC-003 thêm thành phần mới và dùng Helm chart. Người dùng đã đồng ý ngày 2026-12-27.
@@ -79,7 +79,7 @@ DEC-002 và DEC-003 thêm thành phần mới và dùng Helm chart. Người dù
 | US-005 / FR-019 | P2 | `deploy.yml` với `source=manual` | `deploy.yml` | release-contract | Lần triển khai | Quickstart 9 |
 | BR-001..BR-006 | P1 | Chỉ `dev`; migration ngoài luồng; `selfHeal` tắt; ghi rõ trong tài liệu | `flex-k8s/README.md`, `AGENTS.md` | Không áp dụng | Không áp dụng | Review |
 | SEC-001, SEC-002, SEC-003 | P1 | Kiểm tra đầu vào, token hẹp, reader hẹp, không in giá trị | `deploy.yml`, `readers.list` | Hai contract | Bí mật | Review log, thử tham số sai |
-| NFR-001..NFR-004 | P1 | Build ngoài server, chu kỳ 60 giây và 2 phút, kiểm tra 5 phút | Các path trên | Không áp dụng | Không áp dụng | Đo khi chạy Quickstart |
+| NFR-001..NFR-004 | P1 | Build ngoài server, chu kỳ 15 giây và 2 phút, kiểm tra 3 phút | Các path trên | Không áp dụng | Không áp dụng | Đo khi chạy Quickstart |
 
 ## Phân tích tác động
 
@@ -143,14 +143,14 @@ flex-k8s/
 ├── .github/workflows/deploy.yml             # mới
 ├── argocd/application.yaml                  # thêm flex-apps, loại thư mục khỏi flex
 ├── argocd/platform/external-secrets.yaml   # mới
-├── argocd/install/kustomization.yaml        # chu kỳ 60 giây, công tắc email (replicas, mặc định 0)
+├── argocd/install/kustomization.yaml        # chu kỳ 15 giây, công tắc email (replicas, mặc định 0)
 ├── argocd/install-argocd.sh                 # áp thêm platform
 ├── manifests/flex-secret-store/{clustersecretstore,externalsecret}.yaml   # mới
 ├── manifests/flex-auth-db/{configmap,cronjob,externalsecret}.yaml         # mới
 ├── manifests/flex-auth-service/{deployment,externalsecret}.yaml
 ├── manifests/flex-api-gateway/{deployment,externalsecret}.yaml
 ├── manifests/flex-microfrontend/deployment.yaml
-├── scripts/release/{set-image,push-image,verify}.sh    # mới
+├── scripts/release/{set-image,push-image,verify,rollback}.sh    # mới
 ├── tests/{release,auth-db-access}.test.sh   # mới
 └── README.md, AGENTS.md
 flex-environment/

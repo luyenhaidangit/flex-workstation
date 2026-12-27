@@ -21,7 +21,7 @@ Mỗi repo ứng dụng có hai workflow: `pr.yml` (`pull_request`, `publish: fa
 | `source` | `ci` hoặc `manual` (mặc định, dùng để quay lại) |
 | `seq` | Bắt buộc với `ci`; nhỏ hơn số đang ghi thì bỏ qua |
 
-Mỗi ứng dụng một nhóm `concurrency`, không hủy lượt đang chạy. Kết quả: thành công, bỏ qua, đã quay về bản cũ (báo lỗi), thất bại (báo lỗi).
+Mỗi ứng dụng một nhóm `concurrency`, không hủy lượt đang chạy hoặc đang chờ. Kết quả: thành công, bỏ qua, đã quay về bản cũ (báo lỗi), thất bại (báo lỗi).
 
 ## Endpoint phiên bản
 
@@ -35,9 +35,9 @@ Mỗi ứng dụng một nhóm `concurrency`, không hủy lượt đang chạy.
 
 ## Kiểm tra sau triển khai
 
-Trong 5 phút, ở `https://flex.luyenhaidangit.pro`:
+Trong 3 phút, ở `https://flex.luyenhaidangit.pro`:
 
 1. Endpoint phiên bản trả đúng tag 5 lần liên tiếp.
 2. `POST /api/auth/login` với tài khoản không tồn tại trả HTTP 400 và mã `INVALID_CREDENTIALS`. Kết quả này chứng minh Gateway, Auth và database đều phản hồi.
 
-Không đạt thì trả lại tag cũ. Endpoint phiên bản có phản hồi trước khi triển khai: ghi "đã quay về bản cũ". Không phản hồi: ghi "thất bại, chưa có bản tốt".
+Đúng phiên bản mà đăng nhập hỏng 6 lần liên tiếp thì kết luận lỗi ngay. Không đạt thì trả lại bản đang chạy trước đó (không có thì tag cũ trong Git); phát hiện và quay về nằm trong 5 phút (NFR-003). Endpoint phiên bản có phản hồi trước khi triển khai: ghi "đã quay về bản cũ". Không phản hồi: ghi "thất bại, chưa có bản tốt".
