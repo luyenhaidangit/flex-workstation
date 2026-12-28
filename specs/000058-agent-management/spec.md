@@ -3,7 +3,7 @@
 **Branch**: `000058-agent-management`  
 **Ngày tạo**: 2026-12-28  
 **Chế độ Spec**: Full  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Chờ vận hành  
 **Ngày reconcile cuối**: Chưa reconcile  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  

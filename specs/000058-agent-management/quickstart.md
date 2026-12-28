@@ -6,7 +6,7 @@ Contract: [agents-api.md](./contracts/agents-api.md). Quy tắc dữ liệu: [da
 
 - .NET SDK 9, Node.js 20 trở lên, Liquibase và công cụ PostgreSQL 16.
 - Một database PostgreSQL cá nhân. KHÔNG chạy `update` tay vào database dùng chung.
-- Biến `LIQUIBASE_URL`, `LIQUIBASE_USERNAME`, `LIQUIBASE_PASSWORD` trỏ tới database cá nhân.
+- Biến `LIQUIBASE_COMMAND_URL`, `LIQUIBASE_COMMAND_USERNAME`, `LIQUIBASE_COMMAND_PASSWORD` trỏ tới database cá nhân.
 - Cấu hình agent service đặt ngoài git.
 
 ## 1. Kiểm tra migration

@@ -47,6 +47,10 @@
       "value": "http://localhost:7001"
     },
     {
+      "key": "agentId",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
       "key": "facebookAgentId",
       "value": "00000000-0000-0000-0000-000000000000"
     },
@@ -503,6 +507,145 @@
               "response": []
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Flex Agent Service - Agents",
+      "description": "Quản lý AI Agent. Cần accessToken hợp lệ; chạy request 02 trước để có agentId.",
+      "item": [
+        {
+          "name": "01. Danh sách Agent",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents",
+            "description": "Không kèm chỉ dẫn."
+          },
+          "response": []
+        },
+        {
+          "name": "02. Tạo Agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('agentId', pm.response.json().data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Trợ lý kế toán\",\n  \"description\": \"Hỗ trợ tra cứu nghiệp vụ\",\n  \"category\": \"finance_accounting\",\n  \"instructions\": \"<p>Bạn là trợ lý kế toán.</p>\",\n  \"avatarBase64\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{agentBaseUrl}}/api/v1/agents",
+            "description": "Agent mới luôn ở trạng thái chưa phát hành. Khi thành công, agentId được lưu cho các request sau. avatarBase64 là nội dung ảnh PNG, JPG hoặc WebP tối đa 2 MB, không có tiền tố data:."
+          },
+          "response": []
+        },
+        {
+          "name": "03. Chi tiết Agent",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}",
+            "description": "Kèm chỉ dẫn."
+          },
+          "response": []
+        },
+        {
+          "name": "04. Sửa Agent",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Trợ lý kế toán 2\",\n  \"description\": \"Hỗ trợ tra cứu nghiệp vụ\",\n  \"category\": \"finance_accounting\",\n  \"instructions\": \"<p>Bạn là trợ lý kế toán.</p>\",\n  \"avatarBase64\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}",
+            "description": "Không đổi trạng thái. avatarBase64 là null thì giữ ảnh hiện có."
+          },
+          "response": []
+        },
+        {
+          "name": "05. Ảnh đại diện",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}/avatar",
+            "description": "Trả 404 AGENT_AVATAR_NOT_FOUND khi Agent dùng ảnh mặc định."
+          },
+          "response": []
+        },
+        {
+          "name": "06. Phát hành",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}/publish",
+            "description": "Chỉ áp dụng cho Agent chưa phát hành; sai trạng thái trả 409 AGENT_STATUS_CONFLICT."
+          },
+          "response": []
+        },
+        {
+          "name": "07. Ngừng hoạt động",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}/deactivate",
+            "description": "Chỉ áp dụng cho Agent đã phát hành. Không ngắt các kênh đã kết nối."
+          },
+          "response": []
+        },
+        {
+          "name": "08. Kích hoạt lại",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}/reactivate",
+            "description": "Chỉ áp dụng cho Agent đã ngừng hoạt động."
+          },
+          "response": []
+        },
+        {
+          "name": "09. Xóa Agent",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{agentBaseUrl}}/api/v1/agents/{{agentId}}",
+            "description": "Chỉ xóa được Agent chưa phát hành; trạng thái khác trả 409 AGENT_STATUS_CONFLICT."
+          },
+          "response": []
         }
       ]
     },
