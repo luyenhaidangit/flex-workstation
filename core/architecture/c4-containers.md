@@ -18,7 +18,7 @@ C4Container
   }
 
   System_Boundary(data, "Data stores") {
-    ContainerDb(agentdb, "PostgreSQL agentdb", "PostgreSQL", "Agent catalog")
+    ContainerDb(agentdb, "PostgreSQL flex_core", "PostgreSQL", "Agent, kênh, hội thoại")
     ContainerDb(authdb, "PostgreSQL auth", "PostgreSQL", "Identity của auth-service")
     ContainerDb(qdrant, "Qdrant", "Vector DB", "Tri thức agent theo tenant")
     System_Ext(oracle, "Oracle Cloud DB", "Legacy, đang bỏ dần")
@@ -46,8 +46,8 @@ C4Container
 | frontend → gateway → auth | `Inferred` | `system-map.md` mục 6 (sơ đồ cũ) |
 | auth → PostgreSQL | `Confirmed`, đang migrate | `specs/000009-auth-postgres-migration` |
 | auth → Oracle | `Confirmed by user`, sẽ bỏ | `system-map.md` mục 5 |
-| agent → agentdb, Qdrant | `Confirmed` | `specs/000008-agent-platform-mvp`, mục 5 |
-| dbmigrate → agentdb | `Confirmed by user` | `flex-database/agentdb/` |
+| agent → agentdb, Qdrant | `Confirmed` | `specs/000008-agent-platform-mvp`, `specs/000059-deploy-agent-service`, mục 5 |
+| dbmigrate → agentdb | `Confirmed by user` | `flex-database/databases/flex_core/` |
 | `flex-exchange-service` | Chạy độc lập, chưa có cạnh | `system-map.md` mục 4 |
 
 ## Chưa vẽ (cần xác minh)

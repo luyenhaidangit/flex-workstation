@@ -515,6 +515,16 @@
       "description": "Quản lý AI Agent. Cần accessToken hợp lệ; chạy request 02 trước để có agentId.",
       "item": [
         {
+          "name": "00. Phiên bản dịch vụ Agent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{agentBaseUrl}}/api/v1/agents/version",
+            "description": "Không cần đăng nhập."
+          },
+          "response": []
+        },
+        {
           "name": "01. Danh sách Agent",
           "request": {
             "method": "GET",
