@@ -3,8 +3,8 @@
 **Branch**: `000058-agent-management`  
 **Ngày tạo**: 2026-12-28  
 **Chế độ Spec**: Full  
-**Trạng thái**: Chờ vận hành  
-**Ngày reconcile cuối**: Chưa reconcile  
+**Trạng thái**: Hoàn thành  
+**Ngày reconcile cuối**: 2026-12-28 — không đổi; kiểm thử: pass  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Khảo sát MISA AMIS Agentwork để đánh giá và đề xuất chức năng quản lý AI Agent cho Flex. Trước mắt tập trung vào tạo, xem, sửa, xóa; chưa làm chat.
