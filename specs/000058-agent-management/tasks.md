@@ -235,3 +235,8 @@
 - [X] T057 Sửa lưu ý trong `flex-microfrontend/src/app/features/agent-catalog/components/agent-deactivate-confirm-modal/agent-deactivate-confirm-modal.component.html`: vẫn nói rõ kênh chưa bị ngắt, bỏ lời dẫn tới nút "Ngắt kết nối" vì nút này không hiển thị được per FR-016 (partial)
 - [X] T058 Xử lý hai yêu cầu cùng lưu ảnh đầu tiên của một Agent trong `flex-agent-service/src/Flex.Agent.Infrastructures/Repositories/UnitOfWork.cs` để lần lưu sau được giữ thay vì trả lỗi 500 do trùng `pk_agent_avatars`; kiểm chứng với PostgreSQL per spec §6 (partial)
 - [X] T059 Ghi `agent.status.conflict` ở mức Warning trong `flex-agent-service/src/Flex.Agent.Application/Agents/Commands/ChangeAgentStatus/ChangeAgentStatusCommand.cs`, `flex-agent-service/src/Flex.Agent.Application/Agents/Commands/DeleteAgent/DeleteAgentCommand.cs` và `flex-agent-service/src/Flex.Agent.Application/Agents/Commands/UpdateAgent/UpdateAgentCommand.cs` per plan: Observability & Debug (contradicts)
+
+## Phase 9: Convergence
+
+- [X] T060 Thay công tắc kênh trong `flex-microfrontend/src/app/features/agent-catalog/components/agent-editor-wizard/steps/agent-step-publish/agent-step-publish.component.html` bằng nút mở hoặc đóng hướng dẫn kết nối, để người dùng không hiểu là lựa chọn được lưu cùng Agent; thêm test per FR-005 (partial)
+- [X] T061 Chuyển lỗi khóa ngoại `fk_agent_avatars_agent` trong `flex-agent-service/src/Flex.Agent.Infrastructures/Repositories/UnitOfWork.cs` thành kết quả Agent không còn tồn tại (404) khi Agent bị xóa trong lúc lưu ảnh đầu tiên; thêm test và kiểm chứng với PostgreSQL per spec §6 (partial)
