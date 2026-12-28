@@ -228,3 +228,10 @@
 - **Tương thích**: T021 và T030 làm API không nhận client cũ, nên không phát hành riêng backend trước T026 và T032.
 
 <!-- plan-hash: dc9d61c81b8b -->
+
+## Phase 8: Convergence
+
+- [X] T056 Sửa `onToggleChannel` trong `flex-microfrontend/src/app/features/agent-catalog/components/agent-editor-wizard/agent-editor-wizard.component.ts` để bật hoặc tắt kênh không còn báo thành công khi lựa chọn chưa được lưu; thêm test trong `flex-microfrontend/src/app/features/agent-catalog/components/agent-editor-wizard/agent-editor-wizard.component.spec.ts` per FR-005 (contradicts)
+- [X] T057 Sửa lưu ý trong `flex-microfrontend/src/app/features/agent-catalog/components/agent-deactivate-confirm-modal/agent-deactivate-confirm-modal.component.html`: vẫn nói rõ kênh chưa bị ngắt, bỏ lời dẫn tới nút "Ngắt kết nối" vì nút này không hiển thị được per FR-016 (partial)
+- [X] T058 Xử lý hai yêu cầu cùng lưu ảnh đầu tiên của một Agent trong `flex-agent-service/src/Flex.Agent.Infrastructures/Repositories/UnitOfWork.cs` để lần lưu sau được giữ thay vì trả lỗi 500 do trùng `pk_agent_avatars`; kiểm chứng với PostgreSQL per spec §6 (partial)
+- [X] T059 Ghi `agent.status.conflict` ở mức Warning trong `flex-agent-service/src/Flex.Agent.Application/Agents/Commands/ChangeAgentStatus/ChangeAgentStatusCommand.cs`, `flex-agent-service/src/Flex.Agent.Application/Agents/Commands/DeleteAgent/DeleteAgentCommand.cs` và `flex-agent-service/src/Flex.Agent.Application/Agents/Commands/UpdateAgent/UpdateAgentCommand.cs` per plan: Observability & Debug (contradicts)
