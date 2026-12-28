@@ -3,8 +3,8 @@
 **Branch**: `000059-deploy-agent-service`  
 **Ngày tạo**: 2026-12-28  
 **Chế độ Spec**: Full  
-**Trạng thái**: Chờ vận hành  
-**Ngày reconcile cuối**: Chưa reconcile  
+**Trạng thái**: Hoàn thành  
+**Ngày reconcile cuối**: 2026-12-28 — không đổi; kiểm thử: pass  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Đưa dịch vụ quản lý AI Agent lên môi trường dev để chức năng tạo, xem, sửa, xóa Agent dùng được trên web. Bước này chỉ lập đặc tả, chưa thay đổi server.
