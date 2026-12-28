@@ -155,8 +155,8 @@
 
 ## Phase Vận hành
 
-- [ ] T054 [OPS] Sau khi người dùng cho phép push `flex-database`, theo dõi job Jenkins `database/flex-database-deploy` triển khai release `1.0.0.2` lên dev; bằng chứng: build thành công, bước verification đạt, tag `deployed/flex_core/dev/<commit>` mới
-- [ ] T055 [OPS] Đọc số dòng trong `agentdb` trên server dev bằng `SELECT count(*) FROM agents;`. Nếu có dữ liệu cần giữ, chuyển bảy bảng theo mục "Dữ liệu cũ" của `specs/000058-agent-management/data-model.md` sau khi người dùng duyệt; bằng chứng: số dòng từng bảng khớp, tên, vai trò, trạng thái, kênh của Agent mẫu giữ nguyên; hoặc ghi "không có dữ liệu" (phụ thuộc T054)
+- [X] T054 [OPS] Sau khi người dùng cho phép push `flex-database`, theo dõi job Jenkins `database/flex-database-deploy` triển khai release `1.0.0.2` lên dev; bằng chứng: build thành công, bước verification đạt, tag `deployed/flex_core/dev/<commit>` mới [Bằng chứng: job deploy build 20 (CI 309) verified release 1.0.0.2, tag `deployed/flex_core/dev/ff21b6f85dac`; đọc trực tiếp thấy đủ 8 bảng, 2 unique index, 3 changeset, 2026-12-28]
+- [X] T055 [OPS] Đọc số dòng trong `agentdb` trên server dev bằng `SELECT count(*) FROM agents;`. Nếu có dữ liệu cần giữ, chuyển bảy bảng theo mục "Dữ liệu cũ" của `specs/000058-agent-management/data-model.md` sau khi người dùng duyệt; bằng chứng: số dòng từng bảng khớp, tên, vai trò, trạng thái, kênh của Agent mẫu giữ nguyên; hoặc ghi "không có dữ liệu" (phụ thuộc T054) [Bằng chứng: không có dữ liệu; PostgreSQL dev chỉ có `flex_core` và `postgres`, không có database hay role `agentdb`, 2026-12-28]
 
 ---
 
