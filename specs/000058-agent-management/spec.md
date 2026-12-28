@@ -297,7 +297,6 @@ Người quản lý ngừng Agent không còn dùng, kích hoạt lại khi cầ
 
 <!-- Gate bắt buộc trước /speckit-plan: /speckit-specify và /speckit-clarify đánh giá (CẦN CẬP NHẬT / KHÔNG CẦN CẬP NHẬT); /speckit-docbiz viết tài liệu sau khi code xong (CÓ CẬP NHẬT). -->
 
-- **Trạng thái**: CẦN CẬP NHẬT
+- **Trạng thái**: CÓ CẬP NHẬT
 - **Căn cứ**: §8 thêm vòng đời ba trạng thái và quy tắc chỉ xóa Agent chưa phát hành; §9 thêm nhóm do người dùng chọn; FR-005 bỏ nút "Lưu nháp" mà BR-005 của tài liệu hiện hành đang mô tả.
-- **Tài liệu cần cập nhật**: `docs/business/12-agent-creation-and-configuration.md`
-- **Tài liệu đã cập nhật**: Chưa có — thực hiện bằng `/speckit-docbiz` sau khi code xong.
+- **Tài liệu đã cập nhật**: `docs/business/12-agent-creation-and-configuration.md`, `docs/business/business-docs-index.md` (mô tả dòng MVP 12)
