@@ -240,7 +240,7 @@ T039 nên chạy trước khi viết T008, T009, T010: nếu ESO không đạt t
 
 ## Phase 9: Convergence
 
-- [ ] T057 Đưa `src/app/core/interceptors/http.interceptor.spec.ts` vào `include` của target `test` trong `flex-microfrontend/angular.json` và chạy đạt cùng các spec hiện có per FR-007 (partial)
-- [ ] T058 Sửa `flex-k8s/restart.sh` để tên có dấu `/` ở cuối cũng bị từ chối, thêm ca kiểm vào `flex-k8s/tests/release.test.sh`, và sửa mục "Cấu trúc" của `flex-k8s/README.md` không còn hướng dẫn `kubectl apply` cho thư mục của `flex-apps` per FR-010, BR-006 (partial)
-- [ ] T059 Cập nhật hai dòng PostgreSQL đã cũ trong `core/architecture/system-map.md` §5 (PostgreSQL trong k3s đã chạy; database riêng của Auth đã thay bằng `flex_core`) per plan: tài liệu vận hành (contradicts)
-- [ ] T060 Đổi `infra/openbao-sync` và `infra/k8s-secret-sync` thành `common/...` ở mọi chỗ còn lại trong `flex-environment`, `flex-k8s` và `core/architecture/c4-deployment.md`, sửa mô tả lúc job tự chạy trong `flex-environment/mounts/openbao/readers.list` per plan: tài liệu vận hành (contradicts)
+- [X] T057 Đưa `src/app/core/interceptors/http.interceptor.spec.ts` vào `include` của target `test` trong `flex-microfrontend/angular.json` và chạy đạt cùng các spec hiện có per FR-007 (partial)
+- [X] T058 Sửa `flex-k8s/restart.sh` để tên có dấu `/` ở cuối cũng bị từ chối, thêm ca kiểm vào `flex-k8s/tests/release.test.sh`, và sửa mục "Cấu trúc" của `flex-k8s/README.md` không còn hướng dẫn `kubectl apply` cho thư mục của `flex-apps` per FR-010, BR-006 (partial)
+- [X] T059 Cập nhật hai dòng PostgreSQL đã cũ trong `core/architecture/system-map.md` §5 (PostgreSQL trong k3s đã chạy; database riêng của Auth đã thay bằng `flex_core`) per plan: tài liệu vận hành (contradicts)
+- [X] T060 Đổi `infra/openbao-sync` và `infra/k8s-secret-sync` thành `common/...` ở mọi chỗ còn lại trong `flex-environment`, `flex-k8s` và `core/architecture/c4-deployment.md`, sửa mô tả lúc job tự chạy trong `flex-environment/mounts/openbao/readers.list` per plan: tài liệu vận hành (contradicts)
