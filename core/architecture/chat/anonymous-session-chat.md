@@ -4,7 +4,7 @@ Nếu xây dựng một sản phẩm Chat AI tương tự ChatGPT, Gemini, Claud
 
 Người dùng chưa đăng nhập vẫn được hệ thống cấp một định danh tạm thời để quản lý hội thoại, ngữ cảnh, giới hạn sử dụng và chi phí AI.
 
-Tôi sẽ thiết kế theo hướng có thể triển khai Production, sử dụng **.NET, Redis, MySQL, Kubernetes** để phù hợp với các công nghệ bạn đang làm việc.
+Tôi sẽ thiết kế theo hướng có thể triển khai Production, sử dụng **.NET, Redis, PostgreSQL, Kubernetes** để phù hợp với các công nghệ bạn đang làm việc.
 
 ---
 
@@ -63,7 +63,7 @@ flowchart TB
 
     subgraph DATA["Data Layer"]
         REDIS[("Redis")]
-        DB[("MySQL")]
+        DB[("PostgreSQL")]
         MQ["Message Queue"]
         LOG[("ClickHouse")]
     end
@@ -96,7 +96,7 @@ flowchart TB
 | AI Orchestrator | Xây dựng prompt, context và xử lý phản hồi AI |
 | Model Gateway | Điều phối các nhà cung cấp AI |
 | Redis | Session, cache, quota, khóa đồng thời |
-| MySQL | Lưu hội thoại, tin nhắn, thông tin tài khoản |
+| PostgreSQL | Lưu hội thoại, tin nhắn, thông tin tài khoản |
 | Message Queue | Xử lý các tác vụ bất đồng bộ |
 | ClickHouse | Phân tích usage, hiệu năng, chi phí |
 
@@ -235,7 +235,7 @@ sequenceDiagram
     participant FE as Frontend
     participant BE as Chat API
     participant R as Redis
-    participant DB as MySQL
+    participant DB as PostgreSQL
 
     U->>FE: Truy cập website
     FE->>BE: GET /api/session
@@ -286,7 +286,7 @@ sequenceDiagram
     participant FE as Frontend
     participant API as Chat API
     participant R as Redis
-    participant DB as MySQL
+    participant DB as PostgreSQL
     participant AI as AI Provider
 
     U->>FE: Nhập câu hỏi
@@ -349,13 +349,13 @@ sequenceDiagram
 
 Giả sử người dùng thực hiện hội thoại sau.
 
-> **User:** Tôi đang sử dụng MySQL 8.0.
+> **User:** Tôi đang sử dụng PostgreSQL 16.
 >
-> **AI:** Bạn cần hỗ trợ vấn đề gì với MySQL?
+> **AI:** Bạn cần hỗ trợ vấn đề gì với PostgreSQL?
 >
 > **User:** Làm sao kiểm tra các câu query chậm?
 
-Để AI hiểu câu hỏi thứ hai đang đề cập đến MySQL 8.0, Backend cần quản lý context hội thoại.
+Để AI hiểu câu hỏi thứ hai đang đề cập đến PostgreSQL 16, Backend cần quản lý context hội thoại.
 
 ## 6.1. Frontend gửi lên Backend
 
@@ -381,11 +381,11 @@ Frontend chỉ cần gửi câu hỏi mới cùng định danh hội thoại.
     },
     {
       "role": "user",
-      "content": "Tôi đang sử dụng MySQL 8.0."
+      "content": "Tôi đang sử dụng PostgreSQL 16."
     },
     {
       "role": "assistant",
-      "content": "Bạn cần hỗ trợ vấn đề gì với MySQL?"
+      "content": "Bạn cần hỗ trợ vấn đề gì với PostgreSQL?"
     },
     {
       "role": "user",
@@ -449,7 +449,7 @@ Chưa cần triển khai Vector Database chỉ để phục vụ chức năng nh
 
 ## 7.1. So sánh các phương án
 
-| Tiêu chí | LocalStorage | Redis | MySQL | Redis + MySQL |
+| Tiêu chí | LocalStorage | Redis | PostgreSQL | Redis + PostgreSQL |
 |---|---|---|---|---|
 | Refresh không mất chat | ✅ | ✅ | ✅ | ✅ |
 | Quản lý quyền phía server | ❌ | ✅ | ✅ | ✅ |
@@ -469,15 +469,15 @@ Chưa cần triển khai Vector Database chỉ để phục vụ chức năng nh
 | Token Quota | Redis |
 | Distributed Lock | Redis |
 | Context Cache | Redis |
-| Conversation | MySQL |
-| Message | MySQL |
-| AI Request | MySQL |
-| Usage và chi phí cần đối soát | MySQL |
+| Conversation | PostgreSQL |
+| Message | PostgreSQL |
+| AI Request | PostgreSQL |
+| Usage và chi phí cần đối soát | PostgreSQL |
 | Analytics | ClickHouse nếu cần |
 | Cấu hình giao diện | LocalStorage |
 | Nội dung đang nhập | SessionStorage nếu cần |
 
-MySQL là nguồn dữ liệu chính của hội thoại. Redis phục vụ những dữ liệu ngắn hạn và truy xuất thường xuyên.
+PostgreSQL là nguồn dữ liệu chính của hội thoại. Redis phục vụ những dữ liệu ngắn hạn và truy xuất thường xuyên.
 
 ---
 
@@ -498,14 +498,14 @@ erDiagram
         uuid id PK
         string email
         string plan
-        datetime created_at
+        timestamptz created_at
     }
 
     GUESTS {
         uuid id PK
         string status
-        datetime created_at
-        datetime expires_at
+        timestamptz created_at
+        timestamptz expires_at
         uuid claimed_by
     }
 
@@ -515,9 +515,9 @@ erDiagram
         uuid guest_id FK
         string title
         text summary
-        datetime created_at
-        datetime updated_at
-        datetime expires_at
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz expires_at
     }
 
     MESSAGES {
@@ -526,10 +526,10 @@ erDiagram
         uuid request_id FK
         string role
         text content
-        int sequence_no
+        bigint sequence_no
         int token_count
         string status
-        datetime created_at
+        timestamptz created_at
     }
 
     AI_REQUESTS {
@@ -538,8 +538,8 @@ erDiagram
         uuid client_message_id
         string model
         string status
-        datetime created_at
-        datetime completed_at
+        timestamptz created_at
+        timestamptz completed_at
     }
 
     AI_USAGE {
@@ -548,7 +548,7 @@ erDiagram
         string provider
         int input_tokens
         int output_tokens
-        decimal cost
+        numeric cost
         int latency_ms
     }
 ```
@@ -557,46 +557,45 @@ erDiagram
 
 ```sql
 CREATE TABLE conversations (
-    id BINARY(16) PRIMARY KEY,
+    id UUID PRIMARY KEY,
 
-    user_id BINARY(16) NULL,
-    guest_id BINARY(16) NULL,
+    user_id UUID NULL,
+    guest_id UUID NULL,
 
     title VARCHAR(255) NULL,
-    summary MEDIUMTEXT NULL,
+    summary TEXT NULL,
 
-    created_at DATETIME(3) NOT NULL,
-    updated_at DATETIME(3) NOT NULL,
-    expires_at DATETIME(3) NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ NULL,
 
-    INDEX idx_user_updated (
-        user_id,
-        updated_at
-    ),
-
-    INDEX idx_guest_updated (
-        guest_id,
-        updated_at
-    ),
-
-    INDEX idx_expires_at (
-        expires_at
-    ),
-
-    CONSTRAINT chk_conversation_owner
-    CHECK (
+    CONSTRAINT chk_conversation_owner CHECK (
         (user_id IS NOT NULL AND guest_id IS NULL)
         OR
         (user_id IS NULL AND guest_id IS NOT NULL)
     )
 );
+
+CREATE INDEX idx_conversations_user_updated
+    ON conversations (user_id, updated_at DESC)
+    WHERE user_id IS NOT NULL;
+
+CREATE INDEX idx_conversations_guest_updated
+    ON conversations (guest_id, updated_at DESC)
+    WHERE guest_id IS NOT NULL;
+
+CREATE INDEX idx_conversations_expires_at
+    ON conversations (expires_at)
+    WHERE guest_id IS NOT NULL AND expires_at IS NOT NULL;
 ```
+
+PostgreSQL hỗ trợ kiểu `UUID` native (nên sinh `UUIDv7` ở tầng ứng dụng để tối ưu locality cho B-tree index; từ PostgreSQL 18 có thể dùng `uuidv7()` native) và Partial Index giúp giảm đáng kể kích thước index cho các truy vấn theo `user_id`, `guest_id` và cleanup dữ liệu hết hạn.
 
 Ví dụ dữ liệu.
 
 | id | user_id | guest_id | title | expires_at |
 |---|---|---|---|---|
-| C001 | NULL | G001 | Tối ưu MySQL | 30/12/2026 |
+| C001 | NULL | G001 | Tối ưu PostgreSQL | 30/12/2026 |
 | C002 | NULL | G001 | Kubernetes | 30/12/2026 |
 | C003 | U001 | NULL | CI/CD Database | NULL |
 
@@ -606,35 +605,32 @@ Một cuộc hội thoại chỉ có duy nhất một chủ sở hữu tại m�
 
 ```sql
 CREATE TABLE messages (
-    id BINARY(16) PRIMARY KEY,
+    id UUID PRIMARY KEY,
 
-    conversation_id BINARY(16) NOT NULL,
-    request_id BINARY(16) NOT NULL,
+    conversation_id UUID NOT NULL,
+    request_id UUID NOT NULL,
 
     role VARCHAR(20) NOT NULL,
-    content MEDIUMTEXT NOT NULL,
+    content TEXT NOT NULL,
 
     sequence_no BIGINT NOT NULL,
-    token_count INT DEFAULT 0,
+    token_count INTEGER NOT NULL DEFAULT 0,
 
     status VARCHAR(20) NOT NULL,
 
-    created_at DATETIME(3) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
 
-    UNIQUE KEY uk_conversation_sequence (
-        conversation_id,
-        sequence_no
-    ),
+    CONSTRAINT uq_messages_conversation_sequence
+        UNIQUE (conversation_id, sequence_no),
 
-    INDEX idx_request_id (
-        request_id
-    ),
-
-    CONSTRAINT fk_message_conversation
-    FOREIGN KEY (conversation_id)
-    REFERENCES conversations(id)
-    ON DELETE CASCADE
+    CONSTRAINT fk_messages_conversation
+        FOREIGN KEY (conversation_id)
+        REFERENCES conversations(id)
+        ON DELETE CASCADE
 );
+
+CREATE INDEX idx_messages_request_id
+    ON messages (request_id);
 ```
 
 Các trạng thái Message có thể sử dụng.
@@ -809,13 +805,13 @@ flowchart TD
     BUF --> DONE{"Hoàn thành?"}
 
     DONE -->|Chưa| CHECK["Checkpoint định kỳ nếu cần"]
-    CHECK --> DB[("MySQL")]
+    CHECK --> DB[("PostgreSQL")]
 
     DONE -->|Rồi| SAVE["Lưu nội dung hoàn chỉnh"]
     SAVE --> DB
 ```
 
-Không nên ghi MySQL theo từng token vì sẽ phát sinh quá nhiều thao tác ghi.
+Không nên ghi PostgreSQL theo từng token vì sẽ phát sinh quá nhiều thao tác ghi.
 
 Đề xuất thực hiện như sau.
 
@@ -945,7 +941,7 @@ sequenceDiagram
     participant FE as Frontend
     participant AUTH as Auth Service
     participant API as Chat API
-    participant DB as MySQL
+    participant DB as PostgreSQL
     participant R as Redis
 
     U->>FE: Đăng nhập
@@ -980,7 +976,7 @@ SET
     expires_at = NULL
 WHERE guest_id = @GuestId
   AND user_id IS NULL
-  AND expires_at > UTC_TIMESTAMP(3);
+  AND expires_at > NOW();
 ```
 
 Nếu gói tài khoản có chính sách giới hạn lưu trữ thì cập nhật `expires_at` theo gói tương ứng.
@@ -1039,7 +1035,7 @@ flowchart TD
     AI --> W
 
     W --> R[("Redis Streams")]
-    W --> DB[("MySQL")]
+    W --> DB[("PostgreSQL")]
 
     R --> SSE["Streaming API"]
     SSE --> FE
@@ -1071,7 +1067,7 @@ Tôi đề xuất phương án A cho Chat AI dạng text thông thường ở gi
 | AI Provider trả 429 | Backoff hoặc fallback có kiểm soát |
 | Mất mạng khi streaming | Lưu partial response |
 | Redis mất kết nối | Tạm từ chối Guest nếu không xác minh được quota |
-| MySQL mất kết nối | Không tiếp nhận request mới nếu chưa lưu được |
+| PostgreSQL mất kết nối | Không tiếp nhận request mới nếu chưa lưu được |
 | Pod restart | Reconciliation Job xử lý request bị treo |
 | Người dùng bấm Stop | Hủy upstream và ghi nhận chi phí |
 | Request bị retry | Tra cứu kết quả theo Idempotency Key |
@@ -1084,7 +1080,7 @@ Tôi đề xuất phương án A cho Chat AI dạng text thông thường ở gi
 Nên có unique constraint trong Database theo định danh người gửi và `client_message_id`.
 
 ```sql
-UNIQUE KEY uk_actor_client_message (
+CONSTRAINT uq_ai_requests_actor_client_message UNIQUE (
     actor_type,
     actor_id,
     client_message_id
@@ -1114,7 +1110,7 @@ FROM conversations
 WHERE id = @ConversationId
   AND guest_id = @CurrentGuestId
   AND user_id IS NULL
-  AND expires_at > UTC_TIMESTAMP(3);
+  AND expires_at > NOW();
 ```
 
 `@CurrentGuestId` được Backend xác định từ session đã xác thực.
@@ -1169,17 +1165,22 @@ flowchart TD
 schedule: "*/10 * * * *"
 ```
 
-Xóa dữ liệu theo batch để hạn chế ảnh hưởng Database.
+Xóa dữ liệu theo batch để hạn chế ảnh hưởng Database (PostgreSQL không hỗ trợ `ORDER BY ... LIMIT` trực tiếp trong `DELETE`, nên dùng subquery kèm `FOR UPDATE SKIP LOCKED` để an toàn khi chạy đồng thời).
 
 ```sql
 DELETE FROM conversations
-WHERE expires_at <= UTC_TIMESTAMP(3)
-  AND guest_id IS NOT NULL
-ORDER BY expires_at
-LIMIT 1000;
+WHERE id IN (
+    SELECT id
+    FROM conversations
+    WHERE expires_at <= NOW()
+      AND guest_id IS NOT NULL
+    ORDER BY expires_at
+    LIMIT 1000
+    FOR UPDATE SKIP LOCKED
+);
 ```
 
-Cần cấu hình quan hệ cascade hoặc xóa dữ liệu liên quan theo đúng thứ tự, bao gồm AI Request.
+Cần cấu hình quan hệ cascade hoặc xóa dữ liệu liên quan theo đúng thứ tự, bao gồm AI Request. Với lưu lượng Guest lớn, cần tinh chỉnh `autovacuum` cho bảng `conversations` và `messages` để tránh phình bảng (table bloat) do thao tác xóa định kỳ.
 
 Ngoài ra, phải xác định chính sách lưu trữ của backup, log và nhà cung cấp AI. Không nên cam kết mọi bản sao dữ liệu biến mất tuyệt đối sau 24 giờ nếu các thành phần này có thời hạn lưu trữ khác.
 
@@ -1215,10 +1216,10 @@ flowchart TB
     P3 --> DATA
 
     DATA --> REDIS[("Redis HA")]
-    DATA --> MYSQL[("MySQL HA")]
+    DATA --> PG[("PostgreSQL HA")]
 
-    JOB --> MYSQL
-    WORKER --> MYSQL
+    JOB --> PG
+    WORKER --> PG
 
     P1 --> LLM["AI Provider Gateway"]
     P2 --> LLM
@@ -1234,9 +1235,9 @@ flowchart TB
 | Frontend | Next.js hoặc React + TypeScript |
 | Backend | ASP.NET Core |
 | Streaming | SSE + Fetch API |
-| ORM | EF Core hoặc Dapper |
+| ORM | EF Core (Npgsql) hoặc Dapper |
 | Distributed Cache | Redis |
-| Database | MySQL 8 |
+| Database | PostgreSQL 16+ |
 | Message Queue | RabbitMQ hoặc Kafka khi cần |
 | Container | Docker |
 | Orchestration | Kubernetes |
@@ -1259,7 +1260,7 @@ sequenceDiagram
     participant P1 as Pod 1
     participant P2 as Pod 2
     participant R as Redis
-    participant DB as MySQL
+    participant DB as PostgreSQL
 
     U->>LB: Câu hỏi 1
     LB->>P1: Forward
@@ -1284,7 +1285,7 @@ Kết nối streaming đang mở vẫn gắn với Pod đang xử lý cho đến
 - Sử dụng graceful shutdown khi rollout.
 - Ngừng nhận request mới trước khi Pod bị terminate.
 - Cấu hình thời gian graceful termination đủ cho các request đang xử lý.
-- Không giữ MySQL Connection trong suốt quá trình AI streaming.
+- Không giữ PostgreSQL Connection trong suốt quá trình AI streaming (cân nhắc dùng PgBouncer khi số Pod tăng).
 - Không giữ Database Transaction trong lúc chờ AI.
 - Không lưu Session duy nhất trong RAM của Pod.
 
@@ -1337,7 +1338,7 @@ AIChat/
 │   │   └── Policies/
 │   │
 │   ├── AIChat.Infrastructure/
-│   │   ├── MySql/
+│   │   ├── PostgreSql/
 │   │   ├── Redis/
 │   │   ├── Providers/
 │   │   │   ├── OpenAI/
@@ -1583,7 +1584,7 @@ Tôi đề xuất chia thành ba nhóm dashboard.
 | Error Rate | Tỷ lệ lỗi |
 | Provider Error Rate | Lỗi từ AI Provider |
 | Redis Latency | Độ trễ Redis |
-| MySQL Slow Query | Truy vấn chậm |
+| PostgreSQL Slow Query | Truy vấn chậm (pg_stat_statements) |
 | Interrupted Streams | Streaming bị ngắt |
 
 ### Dashboard chi phí
@@ -1610,7 +1611,7 @@ Tôi đề xuất chia thành ba nhóm dashboard.
 | Conversation Claim Rate | Tỷ lệ nhận lịch sử sau đăng nhập |
 | Bot Block Rate | Tỷ lệ chặn bot |
 
-Với hệ thống có ClickHouse, có thể đẩy các sự kiện usage bất đồng bộ sang ClickHouse để phân tích, tránh tạo tải báo cáo trực tiếp lên MySQL. Hạn chế lưu nội dung chat trong dữ liệu analytics.
+Với hệ thống có ClickHouse, có thể đẩy các sự kiện usage bất đồng bộ sang ClickHouse để phân tích, tránh tạo tải báo cáo trực tiếp lên PostgreSQL. Hạn chế lưu nội dung chat trong dữ liệu analytics.
 
 ---
 
@@ -1622,7 +1623,7 @@ Triển khai các thành phần cần thiết để sản phẩm hoạt động 
 
 - Guest Session bằng HttpOnly Cookie.
 - Redis quản lý Session và Quota.
-- MySQL lưu Conversation và Message.
+- PostgreSQL lưu Conversation và Message.
 - Một AI Provider.
 - Backend quản lý Context.
 - Streaming SSE.
@@ -1642,7 +1643,7 @@ Triển khai các thành phần cần thiết để sản phẩm hoạt động 
 - Token Usage và quản lý chi phí.
 - Dashboard Grafana.
 - Autoscaling.
-- Redis HA và MySQL HA.
+- Redis HA và PostgreSQL HA.
 - Load test và kiểm thử bảo mật.
 
 ## Giai đoạn 3 — Mở rộng
@@ -1683,7 +1684,7 @@ flowchart TB
     Q --> R
     C --> R
 
-    C --> DB[("MySQL")]
+    C --> DB[("PostgreSQL")]
     AI --> DB
 
     AI --> LLM["AI Provider"]
@@ -1701,7 +1702,7 @@ flowchart TB
 | Lưu thông tin xác thực | HttpOnly Cookie |
 | Quản lý phiên | Redis |
 | Thời hạn Guest | 24 giờ |
-| Lưu hội thoại | MySQL |
+| Lưu hội thoại | PostgreSQL |
 | Quản lý Context | Backend |
 | Context Strategy | Sliding Window theo token |
 | Streaming | HTTP POST + SSE |
