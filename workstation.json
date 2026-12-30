@@ -22,7 +22,7 @@
       {
         "name": "flex-environment",
         "url": "https://github.com/luyenhaidangit/flex-environment",
-        "scope": "Stack hạ tầng local/dev dùng chung (Docker Compose): docker-compose*.yml, service phụ trợ, biến môi trường dev; không chứa app triển khai (xem flex-k8s)",
+        "scope": "Stack hạ tầng local/dev dùng chung (Docker Compose): docker-compose*.yml, Nginx, OpenBao (secrets.list/openbao-sync), service phụ trợ, biến môi trường dev; không chứa app triển khai (xem flex-k8s)",
         "preload": true
       },
       {

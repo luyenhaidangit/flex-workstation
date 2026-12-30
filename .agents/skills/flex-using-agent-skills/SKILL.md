@@ -34,7 +34,8 @@ Do not invoke this skill recursively when the task is solely to review or update
 
 Reuse the selected skills while the task scope remains unchanged. Route again only
 when the repository, primary artifact, or lifecycle changes; for example, from a C#
-review to a Liquibase migration, or from planning to implementation.
+review to a Liquibase migration, from planning to implementation, or from a read-only
+status check to guiding/changing infrastructure, secrets, or deployment configuration.
 
 ## Speckit integration
 
@@ -77,7 +78,7 @@ Select only skills that directly govern the task.
 | PostgreSQL schema, Liquibase changelog, migration, seed, index, constraint, database function, view, or trigger | `flex-database-engineering` |
 | C#/.NET, ASP.NET Core, EF Core, dependency injection, tests, architecture, or service implementation | `flex-dotnet-engineering` |
 | Angular UI in `flex-microfrontend`, including components, templates, forms, modals, and tables | `flex-frontend-engineering` |
-| Dockerfile, Docker Compose, Nginx, Jenkins, CI/CD, deployment scripts, environment configuration, container networking, health checks, observability, rollout, rollback, or setting up/provisioning/rebuilding/migrating a new Flex server | `flex-devops-engineering` |
+| Dockerfile, Docker Compose, Nginx, Jenkins, CI/CD, deployment scripts, OpenBao, secrets, ExternalSecret, environment configuration, container networking, health checks, observability, rollout, rollback, or setting up/provisioning/rebuilding/migrating a new Flex server | `flex-devops-engineering` |
 | Server error, outage, 5xx, unhealthy container, or a request to check logs/state on a remote Flex server (dev or prod, SSH) | `flex-prod-troubleshooting` |
 | Backend/domain/public-contract naming | `flex-naming-convention` |
 | Draw or document system architecture as C4 Mermaid diagrams (context, container, component, deployment, dynamic) written to `core/architecture/` | `flex-c4-architecture` |
