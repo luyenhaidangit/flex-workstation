@@ -73,9 +73,10 @@ Chi tiết đầy đủ (Rationale, Alternatives, Sources) xem tại [research.m
   - `Flex.Agent.Domain/GuestChat`: Entity (`Guest`, `ChatConversation`, `ChatMessage`, `ChatAiRequest`, `ChatAiUsage`), enum trạng thái (`GuestStatus`, `ChatMessageStatus`, `ChatAiRequestStatus`), policy constants (`GuestChatLimits`). Không phụ thuộc HTTP/EF/Redis.
   - `Flex.Agent.Application/GuestChat`: Ports (`IGuestSessionStore`, `IGuestQuotaService`, `IGuestChatRepository`, `IGuestTokenCounter`, `IGuestGenerationRegistry`), Use-case services (`GuestSessionService`, `GuestConversationService`, `GuestChatStreamService`, `GuestContextBuilder`).
   - `Flex.Agent.Infrastructures/GuestChat`: Triển khai Redis session & Lua quota, EF Core configurations trên `AppDbContext`, `GuestChatRepository`, `GuestDataCleanupWorker` (`BackgroundService`), OpenTelemetry/System.Diagnostics.Metrics `GuestChatMetrics`.
-  - `Flex.Agent.Api/Controllers/GuestChat`: 4 controller mỏng (`GuestSessionController`, `GuestConversationsController`, `GuestChatController`, `GuestQuotaController`), filter xác thực phiên khách & middleware kiểm tra `Origin` CSRF.
+  - `Flex.Agent.Api/Controllers/GuestChat`: 4 controller mỏng (`GuestSessionController`, `GuestConversationsController`, `GuestChatController`, `GuestQuotaController`), filter xác thực phiên khách (`GuestSessionAuthenticationFilter`, kèm kiểm tra kill switch `GuestChat:Enabled` và gắn `Cache-Control: no-store, private` cho các endpoint `GET`) & middleware kiểm tra `Origin` CSRF (`GuestOriginValidationMiddleware`).
 - **Luồng lỗi & Idempotency / Concurrency**:
-  - Idempotency bằng `ux_chat_ai_requests_actor_client_message (actor_type, actor_id, client_message_id)`: nếu đang chạy trả `409 CHAT_REQUEST_IN_PROGRESS`; nếu đã xong trả thông tin trạng thái đã lưu, không gọi AI lần 2.
+  - Idempotency bằng `ux_chat_ai_requests_actor_client_message (actor_type, actor_id, client_message_id)`: nếu đang chạy trả `409 CHAT_REQUEST_IN_PROGRESS`; nếu đã hoàn tất phát lại kết quả đã lưu qua SSE (`started` + `delta` + `completed`) mà không gọi AI lần 2.
+  - Kill switch `GuestChat:Enabled = false`: `GET /api/session` trả `canChat: false`, các endpoint tạo phiên/gửi chat trả `503 GUEST_CHAT_DISABLED`.
   - Đồng thời bằng khóa Redis `chat:lock:{guestId}` trong cùng Lua script giữ quota: đảm bảo còn 1 lượt cuối mà bắn nhiều request cùng lúc chỉ tối đa 1 request chạy.
   - Ngắt kết nối/reload hoặc Stop Generation: hủy `CancellationTokenSource`, lưu partial content với trạng thái `interrupted` hoặc `cancelled` bằng `CancellationToken.None`, đối soát chi phí và luôn giải phóng `chat:lock:{guestId}` trong `finally`.
 
@@ -141,10 +142,10 @@ Chi tiết đầy đủ (Rationale, Alternatives, Sources) xem tại [research.m
   - HTTP SSE endpoint tests cho `POST /api/chat/stream` và `POST /api/chat/requests/{id}/stop` (mock `IChatClient`).
 - **Permission / Security test**:
   - Cross-session access: phiên B đọc/đổi tên/xóa/chat vào `conversationId` của phiên A → `404` (AC-009).
-  - Xóa cookie / hết hạn 24h → `401` (AC-010, AC-012).
+  - Xóa cookie / hết hạn 24h / `DELETE /api/guest/session` → `401` (AC-010, AC-012); xác nhận header `Cache-Control: no-store, private` trên các `GET` endpoint (`SEC-004`), bỏ qua field giả mạo `guestId`/`model`/`systemPrompt` (`FR-012`, `BR-005`), kill switch `GuestChat:Enabled=false` trả `503` và XSS sanitization trên FE (`SEC-003`).
   - Origin CSRF validation: request `POST`/`PATCH`/`DELETE` với `Origin` lạ → `403`.
   - Xác nhận các endpoint `[Authorize]` cũ (`/api/v1/agents`, `/api/v1/ai/chat`) không bị ảnh hưởng (`EndpointAuthorizationTests`).
-- **E2E / Manual / Quickstart validation**: Thực hiện đầy đủ 5 kịch bản đầu-cuối trong [quickstart.md](./quickstart.md) tương ứng `US-001`..`US-005`.
+- **E2E / Manual / Quickstart validation**: Thực hiện đầy đủ 5 kịch bản đầu-cuối trong [quickstart.md](./quickstart.md) tương ứng `US-001`..`US-005`, kèm chạy unit test Angular (`npm --prefix flex-microfrontend test -- --watch=false --browsers=ChromeHeadless`) và cập nhật luồng gọi API mới vào `flex.postman_collection.json` (theo quy ước `AGENTS.md`).
 - **Regression test**: Chạy toàn bộ `dotnet test flex-agent-service/Flex.Agent.sln` để bảo đảm tính năng Agent Catalog, Meta Channels và AI Chat nội bộ hiện hữu vẫn xanh.
 
 ## Tác động tài liệu nghiệp vụ
@@ -201,9 +202,12 @@ flex-agent-service/
 │       │   ├── GuestChatController.cs
 │       │   └── GuestQuotaController.cs
 │       ├── DTOs/GuestChat/
+│       ├── Filters/GuestSessionAuthenticationFilter.cs             # xác thực cookie phiên khách, kill switch và Cache-Control: no-store, private
 │       ├── Mappers/GuestChatMapper.cs
 │       ├── Middleware/GuestOriginValidationMiddleware.cs
-│       └── Extensions/ServiceExtensions.cs                         # đăng ký DI + options + hosted service
+│       └── Extensions/
+│           ├── ServiceExtensions.cs                                # đăng ký DI + options + hosted service + meter Flex.Agent.GuestChat
+│           └── ApplicationExtensions.cs                            # gắn GuestOriginValidationMiddleware vào pipeline
 └── tests/Flex.Agent.Tests/GuestChat/
     ├── GuestContextBuilderTests.cs
     ├── GuestSessionServiceTests.cs
@@ -251,7 +255,7 @@ flex-k8s/
 
 - **Log / Metric / Trace cần có**:
   - Structured log (Serilog ECS) dùng raw dotted business-event keys: `guest_chat.session.created`, `guest_chat.session.expired`, `guest_chat.request.started`, `guest_chat.request.completed`, `guest_chat.request.cancelled`, `guest_chat.request.interrupted`, `guest_chat.request.failed`, `guest_chat.quota.rejected`, `guest_chat.budget.exceeded`, `guest_chat.cleanup.completed`. Kèm trường tương quan `TraceId`, `GuestId`, `ConversationId`, `RequestId`, `Status`, `LatencyMs`.
-  - Metrics (`System.Diagnostics.Metrics`, meter `Flex.Agent.GuestChat`): `guest_chat_requests_total` (tag `status`), `guest_chat_active_streams`, `guest_chat_ttft_ms`, `guest_chat_response_duration_ms`, `guest_chat_quota_rejections_total` (tag `reason`), `guest_chat_daily_cost_usd`.
+  - Metrics (`System.Diagnostics.Metrics`, meter `Flex.Agent.GuestChat`, đăng ký trong `ServiceExtensions.cs` cùng pipeline telemetry của `flex-agent-service`): `guest_chat_requests_total` (tag `status`), `guest_chat_active_streams`, `guest_chat_ttft_ms`, `guest_chat_response_duration_ms`, `guest_chat_quota_rejections_total` (tag `reason`), `guest_chat_daily_cost_usd`.
 - **Dữ liệu KHÔNG ĐƯỢC log**: Session token gốc (cookie value), nội dung câu hỏi/câu trả lời của khách (prompt/response content), API key nhà cung cấp AI, connection string DB/Redis, địa chỉ IP thô chưa băm.
 - **Cách kiểm tra sau release**: Chạy `GET /api/session` qua gateway (kỳ vọng `200` `type: "anonymous"`), gửi 1 luồng chat SSE qua `/public/chat`, kiểm tra reload giữ hội thoại, kiểm tra log không chứa cookie/prompt và metric ghi nhận đủ sự kiện.
 

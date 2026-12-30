@@ -31,6 +31,7 @@ Không gắn với một MVP cụ thể — đào sâu kỹ thuật/nghiệp v�
 | --- | --- | --- |
 | [12-agent-creation-and-configuration.md](12-agent-creation-and-configuration.md) | MVP 12 | Tạo Agent, mở khóa cấu hình, phân nhóm và vòng đời phát hành, ngừng, xóa |
 | [13-meta-channel-connections.md](13-meta-channel-connections.md) | MVP 13 | Kết nối tài khoản Instagram và trang Facebook qua Meta |
+| [17-anonymous-ai-chat.md](17-anonymous-ai-chat.md) | MVP 60 | Chat AI ẩn danh nhiều lượt cho khách chưa đăng nhập (phiên 24 giờ, khôi phục hội thoại, quyền truy cập và hạn mức) |
 
 ## 5. Nghiệp vụ Kho tri thức video
 

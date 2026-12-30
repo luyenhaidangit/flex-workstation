@@ -3,7 +3,7 @@
 **Branch**: `000060-anonymous-chat-mvp`  
 **Ngày tạo**: 2026-12-29  
 **Chế độ Spec**: Full  
-**Trạng thái**: Bản nháp  
+**Trạng thái**: Chờ vận hành  
 **Ngày reconcile cuối**: Chưa reconcile  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
@@ -331,6 +331,6 @@ Không có — toàn bộ các quyết định phạm vi, quyền truy cập h�
 
 <!-- Gate bắt buộc trước /speckit-plan: /speckit-specify và /speckit-clarify đánh giá (CẦN CẬP NHẬT / KHÔNG CẦN CẬP NHẬT); /speckit-docbiz viết tài liệu sau khi code xong (CÓ CẬP NHẬT). -->
 
-- **Trạng thái**: CẦN CẬP NHẬT
+- **Trạng thái**: CÓ CẬP NHẬT
 - **Căn cứ**: Tính năng bổ sung một luồng nghiệp vụ đầu-cuối mới hoàn toàn so với tài liệu AI Chat hiện hữu (`docs/business/10-ai-chat-basics.md` hiện chỉ mô tả tóm tắt một lượt cho người dùng đã đăng nhập): thêm vai trò khách chưa đăng nhập (`§4`), kịch bản chat nhiều lượt và khôi phục hội thoại (`§5`), quy tắc phiên 24 giờ, quyền sở hữu hội thoại, hạn mức lượt và ngân sách khách (`§7`, `§8`, `§10`) cùng tập thực thể nghiệp vụ mới (`§9`).
-- **Tài liệu đã cập nhật**: Dự kiến tạo mới tài liệu nghiệp vụ trong `docs/business/` (ví dụ `docs/business/17-anonymous-ai-chat.md`) và cập nhật mục lục `docs/business/business-docs-index.md` sau khi hoàn tất triển khai qua `/speckit-docbiz`.
+- **Tài liệu đã cập nhật**: `docs/business/17-anonymous-ai-chat.md`, `docs/business/business-docs-index.md`.

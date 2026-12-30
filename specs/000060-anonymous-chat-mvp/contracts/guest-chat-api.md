@@ -3,7 +3,9 @@
 **Feature**: `specs/000060-anonymous-chat-mvp`  
 **Base URL qua Gateway**: `/api` (route công khai `AuthorizationPolicy: anonymous` trên `flex-api-gateway`, chuyển tiếp tới `flex-agent-service`)  
 **Xác thực phiên**: HttpOnly Cookie `__Host-guest_session` (HTTPS) hoặc `guest_session` (local HTTP dev khi tắt `UseHostPrefixCookie`).  
-**Bảo vệ CSRF**: Các request `POST`, `PATCH`, `DELETE` PHẢI có header `Origin` (hoặc `Referer`) khớp allowlist frontend.
+**Bảo vệ CSRF**: Các request `POST`, `PATCH`, `DELETE` PHẢI có header `Origin` (hoặc `Referer`) khớp allowlist frontend.  
+**Chống lưu đệm dùng chung (`SEC-004`)**: Mọi endpoint `GET` (`/api/session`, `/api/conversations*`, `/api/quota`) PHẢI trả header `Cache-Control: no-store, private` và `Pragma: no-cache`.  
+**Kill switch (`GuestChat:Enabled`)**: Khi `GuestChat:Enabled = false`, `GET /api/session` trả `"canChat": false` và mọi thao tác tạo phiên/gửi tin nhắn (`POST /api/guest/session`, `POST /api/chat/stream`) trả `503 Service Unavailable` (`GUEST_CHAT_DISABLED`).
 
 ---
 
@@ -41,7 +43,7 @@
   "sessionExpired": false
 }
 ```
-*(Nếu trình duyệt gửi cookie cũ nhưng phiên đã quá 24 giờ hoặc bị thu hồi, trả `"sessionExpired": true` và kèm header xóa cookie để UI hiển thị thông báo phiên đã hết hạn theo AC-012.)*
+*(Nếu trình duyệt gửi cookie cũ nhưng phiên đã quá 24 giờ hoặc bị thu hồi, trả `"sessionExpired": true` và kèm header xóa cookie để UI hiển thị thông báo phiên đã hết hạn theo AC-012. Quy tắc tính `canChat`: chỉ bằng `true` khi `GuestChat:Enabled = true`, ngân sách khách ngày chưa cạn, và — nếu đang ở trạng thái `guest` — `quota.remaining > 0`; ngược lại `canChat = false`.)*
 
 - **Response `200 OK` — Phiên khách còn hiệu lực**:
 ```json
@@ -71,6 +73,21 @@
   - Body: cùng cấu trúc trạng thái `guest` của `GET /api/session`.
 - **Lỗi**:
   - `429 Too Many Requests` (`GUEST_SESSION_RATE_LIMITED`): vượt giới hạn 20 phiên mới/giờ theo IP.
+  - `503 Service Unavailable` (`GUEST_CHAT_DISABLED` hoặc `QUOTA_SERVICE_UNAVAILABLE`): chế độ khách đang tắt hoặc Redis không khả dụng.
+
+### 2.2a. `DELETE /api/guest/session`
+
+- **Response `204 No Content`**: Thu hồi phiên khách trong Redis (nếu còn tồn tại), đánh dấu `guests.status = 'revoked'` trong PostgreSQL và trả header `Set-Cookie` hết hạn (`Max-Age=0`) để xóa cookie. Idempotent nếu trình duyệt chưa có phiên.
+
+### 2.2b. `POST /api/conversations` & `GET /api/conversations/{id}`
+
+- **`POST /api/conversations`**:
+  - Request (tùy chọn): `{ "title": "Tiêu đề tùy chọn" }` (nếu bỏ trống dùng mặc định `"Cuộc trò chuyện mới"`).
+  - Response `201 Created`: trả đối tượng hội thoại `{ id, title, createdAt, updatedAt, expiresAt }`.
+  - Lỗi: `401` (`GUEST_SESSION_REQUIRED`/`GUEST_SESSION_EXPIRED`), `403` (`CSRF_ORIGIN_INVALID`), `409` (`GUEST_CONVERSATION_LIMIT_REACHED` khi đã đủ 5 hội thoại).
+- **`GET /api/conversations/{id}`**:
+  - Response `200 OK`: trả `{ id, title, createdAt, updatedAt, expiresAt }` kèm header `Cache-Control: no-store, private`.
+  - Lỗi: `401` (không có/hết hạn phiên), `404` (`CONVERSATION_NOT_FOUND`).
 
 ### 2.3. `GET /api/conversations` & `GET /api/conversations/{id}/messages`
 
@@ -137,7 +154,7 @@
   "content": "Làm sao kiểm tra các câu query chậm?"
 }
 ```
-*(Nếu `conversationId` là `null`, backend tự tạo cuộc hội thoại mới sau khi kiểm tra giới hạn tối đa 5 hội thoại.)*
+*(Nếu `conversationId` là `null`, backend tự tạo cuộc hội thoại mới sau khi kiểm tra giới hạn tối đa 5 hội thoại và tự sinh `title` mặc định bằng cách chuẩn hóa khoảng trắng/xuống dòng của câu hỏi đầu và cắt tối đa 80 ký tự. Nếu `Idempotency-Key` trùng một request **đã hoàn tất** (`completed`/`cancelled`/`interrupted`) thuộc cùng phiên khách, backend KHÔNG gọi lại AI Provider mà phát lại trực tiếp luồng SSE gồm `started` + 1 `delta` chứa nội dung đã lưu + `completed`.)*
 
 - **Response Streaming (`200 OK`, `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-store`, `X-Accel-Buffering: no`)**:
 ```text
@@ -162,7 +179,7 @@ data: {"requestId":"019fd52b-...","messageId":"019fd52b-...","status":"completed
   - `404 Not Found`: `CONVERSATION_NOT_FOUND` (không thuộc phiên hoặc đã hết hạn).
   - `409 Conflict`: `GUEST_CONCURRENT_REQUEST_ACTIVE` (đang có 1 phản hồi AI chưa xong), `GUEST_CONVERSATION_LIMIT_REACHED` (đã đạt 5 hội thoại), `CHAT_REQUEST_IN_PROGRESS` (trùng `Idempotency-Key` đang chạy).
   - `429 Too Many Requests`: `GUEST_DAILY_QUOTA_EXCEEDED` (hết 10 lượt/ngày), `GUEST_RATE_LIMIT_EXCEEDED` (vượt 5 lượt/phút), `IP_RATE_LIMIT_EXCEEDED` (vượt 30 lượt/phút).
-  - `503 Service Unavailable`: `GUEST_DAILY_BUDGET_EXCEEDED` (hết ngân sách khách 100 USD/ngày), `QUOTA_SERVICE_UNAVAILABLE` (Redis không khả dụng — fail-closed), `AI_SERVICE_UNAVAILABLE`.
+  - `503 Service Unavailable`: `GUEST_CHAT_DISABLED` (kill switch `GuestChat:Enabled=false`), `GUEST_DAILY_BUDGET_EXCEEDED` (hết ngân sách khách 100 USD/ngày), `QUOTA_SERVICE_UNAVAILABLE` (Redis không khả dụng — fail-closed), `AI_SERVICE_UNAVAILABLE`.
 
 ### 2.6. `POST /api/chat/requests/{id}/stop`
 
@@ -174,3 +191,18 @@ data: {"requestId":"019fd52b-...","messageId":"019fd52b-...","status":"completed
 }
 ```
 - **Lỗi**: `401` (không có phiên), `404` (request không thuộc phiên hiện tại).
+
+### 2.7. `GET /api/quota`
+
+- **Response `200 OK`** (kèm `Cache-Control: no-store, private`):
+```json
+{
+  "dailyLimit": 10,
+  "used": 8,
+  "remaining": 2,
+  "showLowQuotaWarning": true,
+  "budgetAvailable": true,
+  "canChat": true
+}
+```
+- **Lỗi**: `401` (`GUEST_SESSION_REQUIRED` / `GUEST_SESSION_EXPIRED`), `503` (`QUOTA_SERVICE_UNAVAILABLE`).

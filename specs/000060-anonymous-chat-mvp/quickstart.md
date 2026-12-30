@@ -36,6 +36,7 @@ dotnet build flex-api-gateway/Flex.ApiGateway.sln
 
 # 4. Frontend build & unit tests (flex-microfrontend)
 npm --prefix flex-microfrontend run build
+npm --prefix flex-microfrontend test -- --watch=false --browsers=ChromeHeadless
 ```
 
 ---

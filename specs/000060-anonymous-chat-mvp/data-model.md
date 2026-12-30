@@ -110,7 +110,7 @@ Ghi nhận mức tiêu thụ token, chi phí ước tính và độ trễ phục
 | Cột | Kiểu dữ liệu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | `id` | `UUID` | `PK` (`pk_chat_ai_usage`) | Khóa chính (UUIDv7) |
-| `request_id` | `UUID` | `NOT NULL`, `FK` → `chat_ai_requests(id)` `ON DELETE CASCADE` (`fk_chat_ai_usage_request`) | Liên kết yêu cầu AI |
+| `request_id` | `UUID` | `NULL`, `FK` → `chat_ai_requests(id)` `ON DELETE SET NULL` (`fk_chat_ai_usage_request`) | Liên kết yêu cầu AI; giữ lại bản ghi đối soát chi phí (không chứa nội dung chat) sau khi dọn dẹp hội thoại hết hạn 24h (`spec.md §11`) |
 | `provider` | `VARCHAR(50)` | `NOT NULL` | Nhà cung cấp AI (vd: `ollama`) |
 | `input_tokens` | `INTEGER` | `NOT NULL DEFAULT 0` | Tổng token đầu vào (gồm context) |
 | `output_tokens` | `INTEGER` | `NOT NULL DEFAULT 0` | Tổng token đầu ra |
@@ -119,7 +119,7 @@ Ghi nhận mức tiêu thụ token, chi phí ước tính và độ trễ phục
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Thời điểm ghi nhận |
 
 **Index**:
-- `ux_chat_ai_usage_request_id` (UNIQUE INDEX) trên `(request_id)`.
+- `ux_chat_ai_usage_request_id` (UNIQUE PARTIAL INDEX) trên `(request_id) WHERE request_id IS NOT NULL`.
 - `ix_chat_ai_usage_created_at` trên `(created_at DESC)`.
 
 ---
@@ -147,4 +147,4 @@ Ghi nhận mức tiêu thụ token, chi phí ước tính và độ trễ phục
 3. **Chuyển trạng thái `chat_messages` / `chat_ai_requests`**:
    - `pending` → `streaming` → `completed` | `cancelled` | `interrupted` | `failed`
    - `pending` → `failed` (khi AI provider lỗi ngay từ đầu)
-4. **Dọn dẹp định kỳ**: Xóa theo batch 1.000 dòng với `FOR UPDATE SKIP LOCKED` trên `chat_conversations` (`guest_id IS NOT NULL AND expires_at <= NOW()`), sau đó xóa `guests` (`expires_at <= NOW()`) không còn bản ghi con.
+4. **Dọn dẹp định kỳ**: Xóa theo batch 1.000 dòng với `FOR UPDATE SKIP LOCKED` trên `chat_conversations` (`guest_id IS NOT NULL AND expires_at <= NOW()`), cascade xóa `chat_messages` và `chat_ai_requests` đồng thời giữ lại `chat_ai_usage` (`request_id` chuyển thành `NULL` để đối soát chi phí dài hạn), sau đó xóa `guests` (`expires_at <= NOW()`) không còn bản ghi con.
