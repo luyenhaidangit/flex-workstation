@@ -1,6 +1,6 @@
 ---
 name: flex-devops-engineering
-description: Designs, implements, reviews, diagnoses, and safely operates Flex infrastructure and delivery workflows. Use when working with Dockerfiles, Docker Compose, Kubernetes manifests, Nginx, Jenkins, CI/CD, deployment scripts, environment configuration, secrets, container networking, health checks, observability, rollout, rollback, infrastructure production-readiness, or provisioning a new server.
+description: Designs, implements, reviews, and safely operates Flex infrastructure and delivery workflows. Use when working with Dockerfiles, Docker Compose, Kubernetes manifests, Nginx, Jenkins, CI/CD, deployment scripts, environment configuration, secrets, container networking, health checks, observability, rollout, rollback, infrastructure production-readiness, or provisioning a new server. Not for live remote server incident triage via SSH (use flex-prod-troubleshooting), read-only security audits (use flex-security-audit), or cross-service latency/SLO audits (use flex-slo-engineering).
 ---
 
 # Flex DevOps Engineering

@@ -31,8 +31,6 @@ flowchart TD
         plan["$speckit-plan hoặc /speckit-plan\nTạo repos.md + thiết kế kỹ thuật\nCompact: inline | Full: Phase 0/1 files"]
         mode_gate{Chế độ Spec?}
         tasks["$speckit-tasks hoặc /speckit-tasks\nSinh tasks.md + static validation"]
-        issues_gate{Dùng\nGitHub Issues?}
-        taskstoissues["$speckit-taskstoissues\nChuyển tasks → GitHub Issues"]
         analyze_gate{Cần quality\ngate?}
         analyze["$speckit-analyze\nCross-artifact consistency check"]
         docs_gate{§20 là\nCẦN CẬP NHẬT?}
@@ -55,9 +53,7 @@ flowchart TD
     checklist_gate -->|Không| plan
     plan --> mode_gate
     mode_gate -->|Compact — implement tự sinh tasks.md| implement
-    mode_gate -->|Full| tasks --> issues_gate
-    issues_gate -->|Có| taskstoissues --> analyze_gate
-    issues_gate -->|Không| analyze_gate
+    mode_gate -->|Full| tasks --> analyze_gate
     analyze_gate -->|Có| analyze --> implement
     analyze_gate -->|Không| implement
     implement --> docs_gate
@@ -83,10 +79,9 @@ flowchart TD
 | 3 | `$speckit-checklist [domain]` / `/speckit-checklist [domain]` | **Optional** | `ux` / `security` / `api` | `checklists/<domain>.md` |
 | 4 | `$speckit-plan` / `/speckit-plan` | Core | Tech stack + architecture | `repos.md` (nếu chạm sub-repo), `plan.md` (+ `research.md`, `data-model.md`, `contracts/`, `quickstart.md` ở chế độ `Full`) |
 | 5 | `$speckit-tasks` / `/speckit-tasks` | Core ở `Full`, **Optional** ở `Compact` | — | `tasks.md` (đã qua kiểm tra tĩnh) |
-| 6 | `$speckit-taskstoissues` / `/speckit-taskstoissues` | **Optional** | — | GitHub Issues từ `tasks.md` |
-| 7 | `$speckit-analyze` / `/speckit-analyze` | **Optional** | — | Báo cáo cross-artifact read-only (ưu tiên subagent độc lập) |
-| 8 | `$speckit-implement` / `/speckit-implement` | Core | Lọc tùy chọn: `US1`, `Phase 3` | Code, mark tasks `[X]`, `Đang triển khai` hoặc `Chờ vận hành` |
-| 9 | `$speckit-converge` / `/speckit-converge` | Core · Convergence & Closeout | Tùy chọn: `fix` | Còn gap/vi phạm → append `tasks.md`; còn `[OPS]` hoặc tài liệu chờ viết → `blocked`; sạch → Spec Reconciliation + `Trạng thái: Hoàn thành` |
+| 6 | `$speckit-analyze` / `/speckit-analyze` | **Optional** | — | Báo cáo cross-artifact read-only (ưu tiên subagent độc lập) |
+| 7 | `$speckit-implement` / `/speckit-implement` | Core | Lọc tùy chọn: `US1`, `Phase 3` | Code, mark tasks `[X]`, `Đang triển khai` hoặc `Chờ vận hành` |
+| 8 | `$speckit-converge` / `/speckit-converge` | Core · Convergence & Closeout | Tùy chọn: `fix` | Còn gap/vi phạm → append `tasks.md`; còn `[OPS]` hoặc tài liệu chờ viết → `blocked`; sạch → Spec Reconciliation + `Trạng thái: Hoàn thành` |
 
 ## Ghi chú vận hành quan trọng
 

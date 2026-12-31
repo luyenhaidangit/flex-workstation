@@ -55,6 +55,6 @@ Use `core/speckit/completion-report.md`.
 - Lead with the first deliverable and its dependencies. Include the `tasks.md` link, total and per-story counts, and in update mode the IDs added, changed and removed and the done count before and after.
 - Parallel opportunities, independent test criteria per story, and suggested MVP scope (typically User Story 1).
 - Validation result, and how the tasks cover every risk identified in `plan.md`.
-- Next step: `/speckit-implement`. If GitHub Issues are used, `/speckit-taskstoissues` first; if a cross-artifact quality gate is needed, `/speckit-analyze` first.
+- Next step: `/speckit-implement` (or `/speckit-analyze` first if a cross-artifact quality gate is needed).
 
 **HARD STOP**: This command is complete. Do NOT auto-invoke `/speckit-analyze`, `/speckit-implement`, or any other command. Report completion and wait for the user to explicitly invoke the next step.

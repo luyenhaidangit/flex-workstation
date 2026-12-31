@@ -1,6 +1,6 @@
 ---
 name: flex-slo-engineering
-description: Audits cross-service system performance against SLI/SLO targets — latency, error rate, availability, error budget — and traces a slow or unreliable user journey end-to-end through frontend, API, database, and infrastructure to find the actual bottleneck stage. Use when the user asks to review, audit, or optimize system performance, define or check SLI/SLO or error budget, investigate why a flow "feels slow" or breaches a latency target, or wants a periodic performance health check across services.
+description: Audits cross-service system performance against SLI/SLO targets — latency, error rate, availability, error budget — and traces a slow or unreliable user journey end-to-end through frontend, API, database, and infrastructure to find the actual bottleneck stage. Use when the user asks to review, audit, or optimize system performance, define or check SLI/SLO or error budget, investigate why a flow "feels slow" or breaches a latency target, or wants a periodic performance health check across services. Not for live remote server outages/5xx triage via SSH (use flex-prod-troubleshooting), local code/test bug debugging (use flex-systematic-debugging), or single-service code changes (use the owning engineering skill).
 ---
 
 # Flex SLO Engineering

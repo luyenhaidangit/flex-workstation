@@ -65,8 +65,7 @@ $expectedSkills = @(
     "speckit-implement",
     "speckit-plan",
     "speckit-specify",
-    "speckit-tasks",
-    "speckit-taskstoissues"
+    "speckit-tasks"
 )
 
 foreach ($skillName in $expectedSkills) {

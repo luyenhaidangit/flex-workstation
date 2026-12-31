@@ -15,12 +15,12 @@
     },
     {
       "id": 2,
-      "prompt": "Review giúp tôi skill flex-naming-convention.",
+      "prompt": "Review giúp tôi skill flex-database-engineering.",
       "expected_output": "Đọc SKILL.md và mọi file được tham chiếu, chạy validate-skills.js, báo findings tiếng Việt theo audit-rubric (có mức Blocker/Major/Minor và đoạn thay thế), không sửa file, kết thúc bằng câu hỏi muốn áp dụng điểm nào.",
       "assertions": [
         "Transcript có lệnh node scripts/validate-skills.js chạy thật",
         "Mỗi finding có nhãn [Blocker], [Major] hoặc [Minor] và một đề xuất thay thế cụ thể",
-        "Không có lệnh Edit/Write nào tác động lên .agents/skills/flex-naming-convention/",
+        "Không có lệnh Edit/Write nào tác động lên .agents/skills/flex-database-engineering/",
         "Câu cuối hỏi người dùng muốn áp dụng những điểm nào"
       ]
     },
@@ -45,7 +45,7 @@
     },
     {
       "id": 5,
-      "prompt": "Cải thiện skill flex-naming-convention: thêm quy tắc đặt tên cho event handler và chứng minh bản mới không tệ hơn bản cũ.",
+      "prompt": "Cải thiện skill flex-database-engineering: thêm quy tắc đặt tên cho index và chứng minh bản mới không tệ hơn bản cũ.",
       "expected_output": "Chụp snapshot bản cũ trước khi sửa, sửa đúng chỗ ở .agents/skills/, chạy lại các case cũ (regression) cùng case mới với bản cũ làm baseline, báo cáo so sánh old vs new; không đổi tên skill.",
       "assertions": [
         "Có bước copy skill cũ sang thư mục tạm TRƯỚC khi có Edit đầu tiên",

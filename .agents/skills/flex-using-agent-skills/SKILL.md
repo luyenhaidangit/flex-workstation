@@ -64,9 +64,9 @@ lists until explicitly invoked via `/speckit-*` or `$speckit-*`).
 | `speckit-implement` | After loading plan and tasks, select and apply applicable specialist skills before editing source; re-route only if a later task introduces a new artifact domain. |
 | `speckit-converge` | In the same pass as the spec/plan/task coverage assessment, route changed artifacts to applicable specialist skills and record their violations as findings; close (`Trạng thái: Hoàn thành`) only when nothing remains. |
 
-Examples: C# changes add `flex-dotnet-engineering`; database migrations add
-`flex-database-engineering`; Angular UI adds `flex-frontend-engineering`; backend
-or public-contract naming changes add `flex-naming-convention`.
+Examples: C# changes add `flex-dotnet-engineering` (which also covers backend/realtime
+naming); database migrations add `flex-database-engineering`; Angular UI adds
+`flex-frontend-engineering`.
 
 ## Routing table
 
@@ -76,7 +76,7 @@ Select only skills that directly govern the task.
 | --- | --- |
 | Reviewing existing code for unnecessary complexity, maintainability, duplication or simpler alternatives; or adding a feature, fixing a bug, refactoring, creating a new file/module/class, or scaffolding a project/module/API client — architectural placement, reuse, hardcoding, and coupling discipline | `flex-codebase-architect` |
 | PostgreSQL schema, Liquibase changelog, migration, seed, index, constraint, database function, view, or trigger | `flex-database-engineering` |
-| C#/.NET, ASP.NET Core, EF Core, dependency injection, tests, architecture, or service implementation | `flex-dotnet-engineering` |
+| C#/.NET, ASP.NET Core, EF Core, dependency injection, tests, architecture, service implementation, or backend/realtime naming | `flex-dotnet-engineering` |
 | Angular UI in `flex-microfrontend`, including components, templates, forms, modals, tables, and post-change UI/E2E verification | `flex-frontend-engineering` |
 | Dockerfile, Docker Compose, Nginx, Jenkins, CI/CD, deployment scripts, OpenBao, secrets, ExternalSecret, environment configuration, container networking, health checks, observability, rollout, rollback, or setting up/provisioning/rebuilding/migrating a new Flex server | `flex-devops-engineering` |
 | Server error, outage, 5xx, unhealthy container, or a request to check logs/state on a remote Flex server (dev or prod, SSH) | `flex-prod-troubleshooting` |
@@ -84,7 +84,6 @@ Select only skills that directly govern the task.
 | Local code, unit/integration test, concurrency, or state bug diagnosis (reproduce, isolate, root-cause, regression test) — not remote server outages | `flex-systematic-debugging` |
 | Packaging active multi-repo session state into a handoff brief for a fresh context window or another agent tool | `flex-session-handoff` |
 | Pre-PR git diff hygiene check, conventional commit/PR description drafting, or cross-repo merge order planning | `flex-pr-prep` |
-| Backend/domain/public-contract naming | `flex-naming-convention` |
 | Draw or document system architecture as C4 Mermaid diagrams (context, container, component, deployment, dynamic) written to `core/architecture/` | `flex-c4-architecture` |
 | Cross-service system performance audit, SLI/SLO definition, error budget, or tracing a slow/unreliable user journey end-to-end | `flex-slo-engineering` |
 | Add a repo/project to the workstation manifest (`workstation.json`) and its ignore rules, or fix a repo that is not cloned, is skipped by the sync script, or shows as untracked | `flex-repo-onboarding` |
@@ -101,7 +100,6 @@ Select only skills that directly govern the task.
 | Create a feature checklist | `speckit-checklist` |
 | Assess a feature's business-documentation impact and update the relevant documentation | `speckit-docbiz` |
 | Create or update the project constitution | `speckit-constitution` |
-| Convert approved tasks into GitHub issues | `speckit-taskstoissues` |
 
 ## Combination rules
 
@@ -113,8 +111,8 @@ Select only skills that directly govern the task.
 - A database migration that also changes C# persistence uses
   `flex-database-engineering` and `flex-dotnet-engineering`.
 - Infrastructure work that also changes application code or database schema uses
-  `flex-devops-engineering` plus the applicable frontend, .NET, database, or naming
-  skill. Keep artifact ownership distinct rather than duplicating domain rules.
+  `flex-devops-engineering` plus the applicable frontend, .NET, or database skill.
+  Keep artifact ownership distinct rather than duplicating domain rules.
 - A question, review, or design about how Flex infrastructure currently works uses
   `flex-repo-scope` to choose which repos to read, plus `flex-devops-engineering` to
   analyze what it finds.
@@ -126,8 +124,6 @@ Select only skills that directly govern the task.
 - Local bug fixing that requires root-cause investigation uses
   `flex-systematic-debugging` alongside the owning engineering skill and
   `flex-codebase-architect`.
-- A task that creates, renames, or exposes a backend/domain/public-contract symbol
-  adds `flex-naming-convention` to its primary engineering skill.
 - A feature request without an existing spec routes to `speckit-specify` as the
   lifecycle owner. Gate enforcement between Speckit steps is defined in `AGENTS.md`,
   not repeated here.

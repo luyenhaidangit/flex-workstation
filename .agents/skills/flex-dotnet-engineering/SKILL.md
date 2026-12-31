@@ -1,6 +1,6 @@
 ---
 name: flex-dotnet-engineering
-description: Design, implement, refactor, review, diagnose, and performance-harden production .NET and C# systems using maintainable, secure, observable, and evidence-driven conventions. Use for .sln, .slnx, .csproj, C# source, ASP.NET Core APIs, workers, class libraries, EF Core, dependency injection, async and concurrency, caching, messaging, distributed or multi-tenant systems, testing, CI/CD, architecture decisions, code reviews, clean-code requests, performance work, and production-readiness assessments. Use when a user asks for .NET best practices, conventions, Clean Architecture, maintainability, scalability, reliability, security, or a concrete implementation or review of those concerns.
+description: Design, implement, refactor, and review production .NET and C# systems (ASP.NET Core APIs, workers, class libraries, EF Core, SignalR, DI, async/concurrency, caching, messaging, multi-tenancy, and .NET tests). Use when editing or reviewing .sln, .slnx, .csproj, or C# source files, applying .NET/Clean Architecture conventions, or checking backend/realtime naming (via references/naming-convention.md). Not for read-only security/OWASP audits (use flex-security-audit), root-cause local debugging workflows (pair with flex-systematic-debugging), cross-service latency/SLO audits (use flex-slo-engineering), Docker/K8s/Jenkins CI/CD changes (use flex-devops-engineering), or language-agnostic architectural complexity reviews alone (pair with flex-codebase-architect).
 version: "1.0.0"
 metadata:
   author: flex-workstation
@@ -93,10 +93,11 @@ Before implementation, trace the current input-to-output call path, find the clo
 
 Load only the relevant guidance and choose the simplest fitting architecture:
 
-During this phase, invoke `flex-naming-convention` before implementation when the task creates, renames, exposes, or changes the responsibility of a symbol or public contract. If the task has no naming-affecting change, record naming review as not applicable and continue. Resolve `ERROR` findings or explicitly accept documented `WARNING`/`SUGGESTION` findings before Phase 3.
+During this phase, read [naming-convention.md](references/naming-convention.md) before implementation when the task creates, renames, exposes, or changes the responsibility of a symbol, realtime contract, or public API. If the task has no naming-affecting change, record naming review as not applicable and continue. Resolve `ERROR` findings or explicitly accept documented `WARNING`/`SUGGESTION` findings before Phase 3.
 
 | Concern | Read |
 | --- | --- |
+| Backend/domain/public-contract and realtime naming | [naming-convention.md](references/naming-convention.md) |
 | Clean Architecture implementation, layer ownership, vertical slices, or dependency direction | [architecture.md](references/architecture.md) first, then the relevant data, API, security, messaging, and testing references |
 | Architecture, boundaries, project layout, DI | [architecture.md](references/architecture.md) |
 | C# naming, types, APIs, nullability, async | [csharp-and-api-design.md](references/csharp-and-api-design.md) |
