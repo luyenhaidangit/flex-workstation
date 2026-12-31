@@ -1,6 +1,6 @@
 ---
 name: flex-frontend-engineering
-description: Build and modify Angular UI (components, HTML templates, SCSS, forms, modals, tables) in flex-microfrontend using the existing Skote/Bootstrap 5 design system instead of ad-hoc markup. Use when creating or editing pages, list/table views, modals, reactive forms, or any user-facing screen in this repo, or when a screen's look/behavior feels inconsistent with the rest of the app.
+description: Build, modify, and verify Angular UI (components, HTML templates, SCSS, forms, modals, tables) in flex-microfrontend using the existing Skote/Bootstrap 5 design system instead of ad-hoc markup. Use when creating or editing pages, list/table views, modals, reactive forms, or any user-facing screen in this repo, verifying UI/E2E behavior after changes, or when a screen's look/behavior feels inconsistent with the rest of the app. Not for read-only security/XSS audits (use flex-security-audit), root-cause debugging of complex state/async bugs alone (pair with flex-systematic-debugging), or backend .NET/API changes (use flex-dotnet-engineering).
 ---
 
 # Flex Frontend Engineering (Angular + Skote)
@@ -17,6 +17,11 @@ This skill is descriptive of what the codebase already does (verified against `p
 - Adding or editing a modal (create/edit/delete/approve/reject/detail)
 - Touching reactive forms and needing validation UX
 - A generated screen "doesn't look right" — check it against the patterns below before guessing
+
+Do not use for:
+- Read-only security/XSS/token audits (`flex-security-audit`)
+- Root-cause investigation of complex state/RxJS/async bugs alone (pair with `flex-systematic-debugging`)
+- Backend .NET or API contract implementation (`flex-dotnet-engineering`)
 
 ## Required checks before writing markup
 
@@ -286,6 +291,23 @@ Non-editable/system fields (e.g. codes after creation) use `class="form-control 
 - Component folder = one feature/modal, colocating `.ts`/`.html`/`.scss` (and `.config.ts`/`.models.ts` for list pages).
 - All user-facing text (labels, placeholders, toasts, confirmations) is Vietnamese; keep code identifiers (variables, methods, selectors) in English.
 
+## Post-Change UI & E2E Verification
+
+Passing `ng build` confirms compilation, not that templates, modals, forms, or HTTP
+error states behave properly in a real browser. After non-trivial UI changes, read
+`references/ui-verification-checklist.md` and verify in this order:
+
+1. **Static build & unit tests first**: run the repo's Angular build/type-check and
+   affected unit tests locally.
+2. **Browser / E2E smoke check when runnable**: if a local dev server or target UI
+   URL is available, verify the changed screen in a real browser (using Playwright,
+   existing E2E specs, or the `/browser` subagent) for console errors, duplicate API
+   calls, three-state table rendering, modal/form validation, and single-owner HTTP
+   error UX.
+3. **Never fabricate browser results**: if the dev server or backend API is not
+   running in the current session, report the browser/E2E pass explicitly as
+   unverified rather than assuming it works.
+
 ## Common Rationalizations
 
 | Rationalization | Reality |
@@ -296,6 +318,7 @@ Non-editable/system fields (e.g. codes after creation) use `class="form-control 
 | "I'll write my own validation message logic, it's just a few lines" | `isFieldInvalid`/`getFieldError` + `invalid-tooltip` is the established pattern across every modal — a different validation UI on one screen breaks consistency for no benefit. |
 | "The color doesn't really matter, I'll just use btn-primary everywhere" | Action color is semantic (success=create, warning=edit, danger=delete/reject, info/primary=view/approve) and tied consistently to header + icon + submit button — using primary for a delete action misleads the user. |
 | "The interceptor will toast it, but I will add a clearer toast in the component too" | This creates duplicate notifications for one HTTP failure. Use the interceptor by default, or opt out and fully own the feature-specific recovery UX. |
+| "`ng build` succeeded, so the screen works." | Compilation does not catch broken modal bindings, console errors, duplicate API calls, or missing empty/error states — run `references/ui-verification-checklist.md`, or explicitly state that browser verification was not run. |
 
 ## Red Flags
 
@@ -327,3 +350,4 @@ Non-editable/system fields (e.g. codes after creation) use `class="form-control 
 - [ ] Action/semantic colors are consistent between modal title, icon, and submit button
 - [ ] Each failed HTTP request has exactly one notification owner: `AppHttpInterceptor` by default, or the component after opting out with `Header.SkipToastError`
 - [ ] A list request that opts out of the global toast renders an inline error state with Retry, not its ordinary empty state
+- [ ] Static build/tests ran after the final edit, and browser/E2E smoke checks from `references/ui-verification-checklist.md` were executed (or explicitly reported as unverified when no runtime URL was available)

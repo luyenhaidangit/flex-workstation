@@ -77,9 +77,13 @@ Select only skills that directly govern the task.
 | Reviewing existing code for unnecessary complexity, maintainability, duplication or simpler alternatives; or adding a feature, fixing a bug, refactoring, creating a new file/module/class, or scaffolding a project/module/API client — architectural placement, reuse, hardcoding, and coupling discipline | `flex-codebase-architect` |
 | PostgreSQL schema, Liquibase changelog, migration, seed, index, constraint, database function, view, or trigger | `flex-database-engineering` |
 | C#/.NET, ASP.NET Core, EF Core, dependency injection, tests, architecture, or service implementation | `flex-dotnet-engineering` |
-| Angular UI in `flex-microfrontend`, including components, templates, forms, modals, and tables | `flex-frontend-engineering` |
+| Angular UI in `flex-microfrontend`, including components, templates, forms, modals, tables, and post-change UI/E2E verification | `flex-frontend-engineering` |
 | Dockerfile, Docker Compose, Nginx, Jenkins, CI/CD, deployment scripts, OpenBao, secrets, ExternalSecret, environment configuration, container networking, health checks, observability, rollout, rollback, or setting up/provisioning/rebuilding/migrating a new Flex server | `flex-devops-engineering` |
 | Server error, outage, 5xx, unhealthy container, or a request to check logs/state on a remote Flex server (dev or prod, SSH) | `flex-prod-troubleshooting` |
+| Security audit, OWASP review, auth/RBAC flaws, multi-tenant isolation, AI agent prompt-injection/tool boundaries, secret exposure, or pre-production security readiness | `flex-security-audit` |
+| Local code, unit/integration test, concurrency, or state bug diagnosis (reproduce, isolate, root-cause, regression test) — not remote server outages | `flex-systematic-debugging` |
+| Packaging active multi-repo session state into a handoff brief for a fresh context window or another agent tool | `flex-session-handoff` |
+| Pre-PR git diff hygiene check, conventional commit/PR description drafting, or cross-repo merge order planning | `flex-pr-prep` |
 | Backend/domain/public-contract naming | `flex-naming-convention` |
 | Draw or document system architecture as C4 Mermaid diagrams (context, container, component, deployment, dynamic) written to `core/architecture/` | `flex-c4-architecture` |
 | Cross-service system performance audit, SLI/SLO definition, error budget, or tracing a slow/unreliable user journey end-to-end | `flex-slo-engineering` |
@@ -117,6 +121,11 @@ Select only skills that directly govern the task.
 - A server incident uses `flex-prod-troubleshooting` to diagnose; once the cause
   needs an infrastructure, code, or schema change, add the skill that owns that
   artifact (e.g. `flex-devops-engineering`) rather than fixing under diagnosis rules.
+- A security audit of child repos uses `flex-repo-scope` plus `flex-security-audit`
+  (read-only); any approved fix afterwards adds the owning engineering skill.
+- Local bug fixing that requires root-cause investigation uses
+  `flex-systematic-debugging` alongside the owning engineering skill and
+  `flex-codebase-architect`.
 - A task that creates, renames, or exposes a backend/domain/public-contract symbol
   adds `flex-naming-convention` to its primary engineering skill.
 - A feature request without an existing spec routes to `speckit-specify` as the
