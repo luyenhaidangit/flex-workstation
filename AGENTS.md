@@ -81,6 +81,12 @@ Mọi tính năng bắt đầu bằng spec nghiệp vụ trước khi có bất 
 - Trạng thái spec: `Bản nháp` → `Đang triển khai` → `Chờ vận hành` (chỉ còn task `[OPS]` hoặc task code đang chờ `[OPS]`) → `Hoàn thành`.
 - Spec của feature đã `Hoàn thành` hoặc `Lưu trữ` là lịch sử; nguồn sự thật là code, test và `docs/business`. Khi spec mâu thuẫn với chúng, tin code/test/docs và báo lệch, không làm theo spec.
 
+## Môi trường chạy (Runtime)
+
+- **Máy trạm local (Windows)**: chỉ dùng để soạn code, chạy build/test tĩnh cục bộ (`.NET`, `Node`, `PowerShell`/WSL bash) và điều phối AI; **không dùng Docker Desktop** và không dựng container, database hay cluster Kubernetes cục bộ — không hướng dẫn người dùng bật Docker Desktop trên máy dev.
+- **Server từ xa (Ubuntu VPS)**: toàn bộ container và service của hệ thống chạy trên server Linux từ xa bằng Docker, Docker Compose (`flex-environment`: Nginx, Jenkins, OpenBao, Portainer, tools...) và Kubernetes/k3s (`flex-k8s`: PostgreSQL `flex_core`, Argo CD, các service ứng dụng).
+- **Truy cập & bảo mật địa chỉ**: IP, cổng và tài khoản SSH của server chỉ lưu trong `~/.ssh/config` trên máy người vận hành qua alias `flex-prod-*` (ví dụ `flex-prod-app`), không ghi IP/user/port thật vào repo hay tài liệu. Chẩn đoán sự cố từ xa đi qua `flex-prod-troubleshooting` (read-only trước); thay đổi hạ tầng/deploy đi qua Git, CI/CD (`flex-jenkins`, GitHub Actions, Argo CD) hoặc xác nhận tường minh theo `flex-devops-engineering`.
+
 ## Tooling & Verify Commands
 
 ```bash

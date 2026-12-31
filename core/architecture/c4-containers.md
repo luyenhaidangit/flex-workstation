@@ -53,6 +53,6 @@ C4Container
 ## Chưa vẽ (cần xác minh)
 
 - `flex-k8s`: mới khởi tạo, chưa có workload.
-- `flex-environment`: stack local/dev (Redis, RabbitMQ, MinIO, Elasticsearch, Kibana, Jenkins, Portainer, Ollama). Nên vẽ ở `c4-deployment.md`.
+- `flex-environment`: stack hạ tầng dùng chung trên server dev (Docker Compose: Redis, RabbitMQ, MinIO, Elasticsearch, Kibana, Jenkins, Portainer, Ollama). Nên vẽ ở `c4-deployment.md`.
 - MySQL database-per-tenant và PostgreSQL `flexdb`: chưa rõ service nào truy cập.
 - Giao thức `gateway → auth`, `agent → qdrant` đang ghi theo giả định, cần đối chiếu code.

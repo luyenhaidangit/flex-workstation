@@ -10,7 +10,7 @@ Tài liệu này gộp bản đồ cấu trúc `flex-workstation` (repo, bootstr
 | Audience | Developer, DevOps, security reviewer, AI agent |
 | Architecture style | `Inferred`: multi-repo platform gồm frontend, gateway, backend service và environment stack |
 | Primary database (legacy) | `Confirmed by user` (2026-06-18): Oracle Cloud Database — đang trong lộ trình thay thế dần, xem [Data Architecture](#5-data-architecture) |
-| Local infrastructure | `Confirmed`: `flex-environment/docker-compose*.yml` |
+| Runtime infrastructure | `Confirmed`: chạy trên server Ubuntu từ xa (`flex-environment/docker-compose*.yml` + k3s tại `flex-k8s`); máy trạm Windows không chạy Docker Desktop cục bộ |
 
 ## 2. Snapshot cấu trúc workstation
 
@@ -29,7 +29,7 @@ flex-workstation/
 ├── flex-auth-service/    # Repo con độc lập - service xác thực/ủy quyền
 ├── flex-api-gateway/     # Repo con độc lập - API Gateway
 ├── flex-microfrontend/   # Repo con độc lập - frontend client
-├── flex-environment/     # Repo con độc lập - local/dev infrastructure stack
+├── flex-environment/     # Repo con độc lập - stack hạ tầng dùng chung trên server (Docker Compose)
 ├── flex-agent-service/   # Repo con độc lập - nền tảng AI Agent đa tenant
 ├── flex-database/        # Repo con độc lập - migration/schema script dùng chung cho các database
 ├── flex-exchange-service/ # Repo con độc lập - lõi khớp lệnh limit in-memory (demo REST API)
@@ -94,9 +94,9 @@ Vai trò/phạm vi từng repo nằm ở trường `scope` trong `workstation.js
 | PostgreSQL `flex_core` | Database dùng chung của các service Flex, gồm nhóm bảng identity và nhóm bảng Agent (`agents`, `agent_avatars`, kênh, hội thoại); database duy nhất do pipeline CI/CD database quản lý. | `Confirmed` (2026-12-25, đọc trực tiếp trên server dev: baseline `v1.0`, 2 changeset) | Migration: repo `flex-database`, `databases/flex_core/`; quy ước `flex-database/docs/conventions.md`. Triển khai: `flex-jenkins/docs/database-deployment.md`. `flex-auth-service` dùng database này bằng role `flex_auth_app` (chỉ đọc, ghi dữ liệu; khai báo ở `flex-k8s/manifests/flex-auth-db/`): đang chạy trên dev từ 2026-12-27 (spec `000057`). Gateway, Auth và FE phát hành qua GitHub Actions và Argo CD, xem `flex-k8s/README.md`. Bảng Agent thuộc release `1.0.0.2` (spec `000058`): đã áp lên dev (2026-12-28). `flex-agent-service` dùng role riêng `flex_agent_app`, chỉ đọc, ghi 8 bảng Agent (khai báo ở `flex-k8s/manifests/flex-agent-db/`, spec `000059`): đã triển khai trên dev ngày 2026-12-28. |
 | MySQL (database-per-tenant) | Dữ liệu vận hành riêng theo tenant. | `Confirmed` | `specs/000005-mysql-tenant-db`. |
 | Qdrant | Vector search cho tri thức agent, filter theo `tenant_id`. | `Confirmed` | `specs/000008-agent-platform-mvp/plan.md`. |
-| Redis | Cache/local infrastructure. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `redisdb`. |
-| RabbitMQ | Message broker/local infrastructure. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `rabbitmq`. |
-| MinIO | Object storage/local infrastructure. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `minio`. |
+| Redis | Cache/shared infrastructure. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `redisdb`. |
+| RabbitMQ | Message broker/shared infrastructure. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `rabbitmq`. |
+| MinIO | Object storage/shared infrastructure. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `minio`. |
 | Elasticsearch + Kibana | Search/analytics và UI quan sát dữ liệu log/search. | `Confirmed` | `flex-environment/docker-compose.yml` khai báo `elasticsearch`, `kibana`. |
 
 ## 6. System Context
