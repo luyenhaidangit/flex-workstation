@@ -52,7 +52,7 @@ return only additional specialist skills. Do not route the same `speckit-*` skil
 again and do not recursively invoke this router.
 
 Note on catalog visibility: `speckit-specify` is model-invocable so natural-language
-feature requests route to it directly; the remaining 10 `speckit-*` skills set
+feature requests route to it directly; the remaining 9 `speckit-*` skills set
 `disable-model-invocation: true` to enforce user-gated transitions and reside on disk
 under `.agents/skills/speckit-*/SKILL.md` (even when hidden from auto-invoked `<skills>`
 lists until explicitly invoked via `/speckit-*` or `$speckit-*`).
@@ -135,6 +135,22 @@ Select only skills that directly govern the task.
 - Select multiple skills only when each governs a distinct artifact or decision.
   Do not add a skill merely because it appears later in a generic delivery lifecycle.
 
+## Priority & Execution Order
+
+When multiple instructions or skills apply to the same task:
+
+1. **Instruction precedence:** Explicit user instructions and `AGENTS.md` override
+   skills; workspace skills override default agent behavior.
+2. **Execution order (scope/process before domain):** Run scope and read-only
+   diagnostic skills first (`flex-repo-scope`, `speckit-*`,
+   `flex-prod-troubleshooting`, `flex-security-audit`, `flex-systematic-debugging`),
+   then apply the owning domain engineering skill (`flex-dotnet-engineering`,
+   `flex-frontend-engineering`, `flex-database-engineering`, `flex-devops-engineering`)
+   and `flex-codebase-architect`.
+3. **Conflict resolution:** When two active skills overlap, the skill owning the
+   specific artifact wins on domain rules, while read-only or safety-gate skills
+   always win on whether a write or mutation is permitted.
+
 ## Routing result
 
 Before performing the task, report:
@@ -157,6 +173,10 @@ Chỉ khi người dùng hỏi đáp thuần, không đọc hay sửa file và k
 | --- | --- | --- |
 | "I already selected a skill earlier in this session." | Reuse is only valid while scope is unchanged; the artifact, repository, or lifecycle can shift without feeling like a new task. | Check scope against the reuse rule above before skipping re-route. |
 | "No skill matches exactly, I'll use the closest one." | Forcing an unrelated skill applies instructions written for a different artifact and produces confidently wrong guidance. | Record that no skill applies and continue under `AGENTS.md`/`CLAUDE.md` instead. |
+| "Let me read a few files or run `git status` first, then route." | Scope and diagnostic skills govern *how* and *where* you inspect from the very first tool call. | Print `Kết quả định tuyến` and load the selected skill(s) before any other tool call. |
+| "I just need to ask the user a clarifying question first." | Clarifying questions are still part of the routed task and may depend on the skill's own clarification gate. | Print `Kết quả định tuyến` before asking the user. |
+| "I remember what this skill says, no need to read `SKILL.md`." | Skills in `.agents/skills/` evolve; relying on memory applies stale rules or misses new gates. | Read the current `SKILL.md` on disk before acting. |
+| "It's a small 1–2 line change, skipping the router is faster." | Small edits to Nginx, OpenBao, migrations, or public contracts carry the highest blast radius when conventions are skipped. | Route whenever a workspace or repo file is touched; keep the selected set minimal instead of skipping. |
 
 ## Verification
 
