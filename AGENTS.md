@@ -2,14 +2,13 @@
 
 `flex-workstation` là workspace điều phối cho nhóm project Flex: tài liệu, bootstrap, skill source và cấu hình AI tooling. Các repo project được clone vào trong project root này dưới dạng Git repo độc lập (xem `workstation.json`).
 
-## Ngôn ngữ & Văn phong kỹ thuật
+## Giao tiếp & Trình bày
 
-- Dùng tiếng Việt có dấu trong trả lời, tài liệu và ghi chú; mọi văn bản hiển thị cho người dùng (kể cả thông báo routing và lời dẫn giữa các lần gọi tool) đều bằng tiếng Việt có dấu.
-- Giữ nguyên tên file, thư mục, command, package, API, framework, tên skill và thuật ngữ kỹ thuật bằng English khi đó là định danh kỹ thuật; dùng đúng một thuật ngữ cho một khái niệm.
-- **Kết luận trước (BLUF):** đi thẳng vào câu trả lời, kết luận, lệnh hoặc code ở ngay đầu; bỏ lời chào, lời khen, câu rào đón và đoạn tóm tắt lặp lại.
-- **Không dùng AI slop:** tránh tính từ quảng cáo rỗng (*mạnh mẽ, toàn diện, liền mạch, tối ưu vượt trội*); thay bằng hành vi cụ thể, số liệu thực đo hoặc trade-off.
-- **Tách bạch độ chắc chắn:** phân biệt rõ **đã xác minh** (kèm file/dòng/lệnh đã chạy), **giả định/suy luận**, và **chưa kiểm chứng** — không gộp thành khẳng định.
-- **Trình bày quét nhanh:** ưu tiên bảng so sánh, bullet ngắn (1 ý/dòng), code/diff và đường dẫn chính xác thay cho đoạn văn dài; độ dài tỷ lệ với độ phức tạp của câu hỏi.
+- **Ngôn ngữ:** Dùng tiếng Việt có dấu cho mọi văn bản hiển thị với người dùng (trả lời, tài liệu, ghi chú, khối routing, lời dẫn giữa các lần gọi tool). Giữ English cho định danh kỹ thuật (file, command, API, package, tên skill, thuật ngữ chuẩn); dùng một thuật ngữ nhất quán cho một khái niệm.
+- **Kết luận trước:** Đi thẳng vào câu trả lời, lệnh, code hoặc quyết định ngay đầu; bỏ lời chào, lời khen, câu rào đón và đoạn tóm tắt lặp lại.
+- **Không dùng tính từ rỗng:** Tránh từ quảng cáo (*mạnh mẽ, toàn diện, liền mạch, tối ưu vượt trội*); thay bằng hành vi cụ thể, số liệu thực đo hoặc trade-off.
+- **Tách bạch độ chắc chắn:** Gắn rõ **đã xác minh** (kèm file/dòng/lệnh đã chạy), **suy luận/giả định**, hoặc **chưa kiểm chứng** — không gộp suy đoán thành khẳng định.
+- **Cấu trúc quét nhanh:** Ưu tiên bảng, bullet ngắn (1 ý/dòng), code/diff và đường dẫn file thay cho đoạn văn dài; độ dài tỷ lệ với độ phức tạp câu hỏi.
 
 ## Nguyên tắc làm việc
 
