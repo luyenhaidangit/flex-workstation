@@ -3,8 +3,8 @@
 **Branch**: `000062-jenkins-openbao-sync`  
 **Ngày tạo**: 2027-01-01  
 **Chế độ Spec**: Full  
-**Trạng thái**: Đang triển khai  
-**Ngày reconcile cuối**: Chưa reconcile  
+**Trạng thái**: Hoàn thành  
+**Ngày reconcile cuối**: 2027-01-01 — đã cập nhật; kiểm thử: pass  
 **Người phụ trách**: Luyện Hải Đăng  
 **Stakeholder xác nhận**: Luyện Hải Đăng  
 **Đầu vào**: Người vận hành muốn job đồng bộ OpenBao được quản lý và chạy hoàn toàn trong Jenkins, không còn đăng nhập vào server hay chạy script trên server, và giữ nguyên hành vi hiện có.
@@ -182,7 +182,7 @@ Người vận hành chuyển server đang chạy sang cách mới và dựng đ
 - **SC-001**: 100% lần chạy đồng bộ sau chuyển đổi không cần kết nối đăng nhập vào server.
 - **SC-002**: Người vận hành xác định được nguyên nhân một lần chạy lỗi chỉ từ log của job.
 - **SC-003**: Không dịch vụ nào mất khả năng đọc secret do việc chuyển đổi.
-- **SC-004**: Dựng server mới không cần bước chạy tay nào ngoài khởi tạo, mở khoá và thiết lập quyền gốc của kho secret.
+- **SC-004**: Dựng server mới không cần bước chạy tay nào của riêng việc đồng bộ ngoài khởi tạo, mở khoá và thiết lập quyền gốc của kho secret, nhập giá trị thật cho các secret Jenkins cần lúc khởi động (BR-001) và cấp quyền truy cập cụm k3s (§17).
 
 ---
 
