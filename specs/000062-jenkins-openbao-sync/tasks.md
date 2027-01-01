@@ -93,7 +93,7 @@ Không áp dụng — ba repo đã sẵn sàng, không thêm dependency.
 
 ## Phase Vận hành
 
-- [ ] T027 [OPS] Đợt 1: commit và push `flex-k8s`, Sync app `flex` trên Argo CD, chạy quickstart bước 1 và 2; bằng chứng: Secret còn dữ liệu, `can-i patch` trả yes đúng một Secret. Secret bị trống thì dừng và theo mục Rollback (phụ thuộc T004)
+- [X] T027 [OPS] Đợt 1: commit và push `flex-k8s`, Sync app `flex` trên Argo CD, chạy quickstart bước 1 và 2; bằng chứng: Secret còn dữ liệu, `can-i patch` trả yes đúng một Secret. Secret bị trống thì dừng và theo mục Rollback (phụ thuộc T004) [Bằng chứng: người vận hành xác nhận Secret openbao-reader còn token 36 ký tự base64, can-i patch trả yes, can-i create secrets trả no, 2027-01-01]
 - [ ] T028 [OPS] Đợt 2: sao lưu volume `jenkins_data`, commit và push `flex-environment`, pull trên server, recreate Jenkins khi không có build chạy, quickstart bước 3; bằng chứng: Jenkins lên, đọc được token đồng bộ, đã lưu `sha256sum` các file vault (phụ thuộc T005, T027)
 - [ ] T029 [OPS] Đợt 3: commit (`git add --chmod=+x` cho script) và push `flex-jenkins`, chờ Seed Job, chạy quickstart bước 4 đến 8; bằng chứng: hai build xanh dưới 5 phút, không kết nối SSH, `sha256sum` không đổi, ba consumer đọc được secret (phụ thuộc T013, T016, T017, T028)
 - [ ] T030 [OPS] Đợt 4: push `flex-environment` và `flex-jenkins`, chạy `infra/jenkins-host-access` ở chế độ apply, pull và recreate Jenkins, quickstart bước 9; bằng chứng: `init-host-ops.sh --check` đạt, không còn launcher `flex-openbao-sync`, `nginx-deploy static` xanh (phụ thuộc T018, T019, T022, T023, T024, T025)
