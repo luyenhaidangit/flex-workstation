@@ -110,7 +110,7 @@ Không áp dụng — ba repo đã sẵn sàng, không thêm dependency.
 ## Validation Commands
 
 - **Build**: `docker compose -f docker-compose.infra.yml config` (trên server hoặc CI), `kubectl apply --dry-run=client -R -f manifests/`
-- **Tests**: `bash tests/openbao-sync.test.sh`, `bash tests/host-runner.test.sh` (`flex-jenkins`); `bash jenkins/tests/host-transaction.test.sh`, `bash jenkins/tests/host-bootstrap.test.sh` (`flex-environment`); `bash tests/release.test.sh` (`flex-k8s`)
+- **Tests**: `bash tests/openbao-sync.test.sh`, `bash tests/host-runner.test.sh` (`flex-jenkins`); `bash jenkins/tests/host-transaction.test.sh`, `bash jenkins/tests/host-bootstrap.test.sh`, `bash jenkins/tests/bao-init.test.sh` (`flex-environment`); `bash tests/release.test.sh` (`flex-k8s`)
 - **Quickstart / Smoke check**: `specs/000062-jenkins-openbao-sync/quickstart.md`
 
 ---
@@ -164,3 +164,8 @@ Không áp dụng — ba repo đã sẵn sàng, không thêm dependency.
 - **Tuần tự**: T006–T010, T014, T015 dùng chung script và file test.
 
 <!-- plan-hash: 092cccfe978e -->
+
+## Phase 6: Convergence
+
+- [X] T032 Bỏ bước tạo tay ba secret `jenkins`, `dockerhub`, `github` ở UI khi dựng server mới (Jenkins cần `github-ssh` trước khi job tạo được secret), ví dụ để `flex-environment/scripts/openbao/bao-init.sh --setup` tạo khung secret theo `secrets.list`, và cập nhật `SETUP_SERVER.md`, trang runbook per SC-004, MVP-004 (partial)
+- [X] T033 Sửa mô tả job trong `flex-jenkins/job-dsl/common.groovy`: mục quay lại cách cũ của `common/openbao-sync` (phải revert cả `flex-environment` và cài lại launcher), bước tay khi dựng server mới, và bỏ "Docker secret k8s_sync_vault" ở mô tả `common/k8s-secret-sync` per FR-016 (contradicts)
