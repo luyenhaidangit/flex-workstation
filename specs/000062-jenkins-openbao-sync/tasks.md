@@ -72,12 +72,12 @@ Không áp dụng — ba repo đã sẵn sàng, không thêm dependency.
 - [X] T017 [P] [US3] Đổi đường dẫn mặc định sang `/run/flex-secrets/k8s_sync_vault/vault` trong `flex-jenkins/pipelines/infra/k8s-secret-sync.sh` và comment của `k8s-secret-sync.Jenkinsfile`; `bash -n` đạt
 
 ### Đợt 4 (chỉ sửa sau khi T029 đạt)
-- [ ] T018 [US3] Bỏ secret `k8s_sync_vault` của service `jenkins` trong `flex-environment/docker-compose.infra.yml`; `docker compose config` không lỗi (phụ thuộc T029)
-- [ ] T019 [P] [US3] Gỡ action `openbao-sync` khỏi `flex-jenkins/shared/host-runner/run-on-host.sh`; `bash tests/host-runner.test.sh` đạt (phụ thuộc T029)
-- [ ] T020 [US3] Gỡ `openbao-sync` và `openbao-run` khỏi `flex-environment/jenkins/host-transaction.sh`, nhánh `openbao-run` trong `jenkins/host-bootstrap.sh` (phụ thuộc T029)
-- [ ] T021 [US3] Gỡ launcher, sudoers openbao trong `flex-environment/setup/init-host-ops.sh` và cho chế độ apply xoá `/usr/local/sbin/flex-openbao-sync` (phụ thuộc T029)
-- [ ] T022 [US3] Xoá `flex-environment/scripts/openbao/openbao-sync.sh`, `k3s-reader-secret.sh`, `jenkins/tests/k3s-reader-secret.test.sh`; sửa `host-transaction.test.sh`, `host-bootstrap.test.sh`; các test còn lại đạt (phụ thuộc T020, T021)
-- [ ] T023 [US3] Sửa `flex-environment/doctor.sh` mục 6b: gợi ý chạy job Jenkins thay cho script đã xoá (phụ thuộc T029)
+- [X] T018 [US3] Bỏ secret `k8s_sync_vault` của service `jenkins` trong `flex-environment/docker-compose.infra.yml`; `docker compose config` không lỗi (phụ thuộc T029)
+- [X] T019 [P] [US3] Gỡ action `openbao-sync` khỏi `flex-jenkins/shared/host-runner/run-on-host.sh`; `bash tests/host-runner.test.sh` đạt (phụ thuộc T029)
+- [X] T020 [US3] Gỡ `openbao-sync` và `openbao-run` khỏi `flex-environment/jenkins/host-transaction.sh`, nhánh `openbao-run` trong `jenkins/host-bootstrap.sh` (phụ thuộc T029)
+- [X] T021 [US3] Gỡ launcher, sudoers openbao trong `flex-environment/setup/init-host-ops.sh` và cho chế độ apply xoá `/usr/local/sbin/flex-openbao-sync` (phụ thuộc T029)
+- [X] T022 [US3] Xoá `flex-environment/scripts/openbao/openbao-sync.sh`, `k3s-reader-secret.sh`, `jenkins/tests/k3s-reader-secret.test.sh`; sửa `host-transaction.test.sh`, `host-bootstrap.test.sh`; các test còn lại đạt (phụ thuộc T020, T021)
+- [X] T023 [US3] Sửa `flex-environment/doctor.sh` mục 6b: gợi ý chạy job Jenkins thay cho script đã xoá (phụ thuộc T029)
 
 **Definition of Done (US3)**: Không còn tham chiếu tới script và launcher đã gỡ; các thao tác host khác vẫn đạt test.
 
@@ -85,17 +85,17 @@ Không áp dụng — ba repo đã sẵn sàng, không thêm dependency.
 
 ## Final Phase: Polish & Cross-Cutting Concerns
 
-- [ ] T024 [P] Cập nhật `flex-environment/SETUP_SERVER.md` (mục OpenBao, bước code-server dựa vào `git pull`, dựng server mới, rollback) (phụ thuộc T029)
-- [ ] T025 [P] Cập nhật `flex-environment/.claude/rules/openbao.md` và comment, thông báo lỗi trong `mounts/openbao/secrets.list`, `readers.list`, `docker-compose.openbao.yml`, `mounts/code-server/entrypoint.sh`, `mounts/fluent-bit/entrypoint.sh` (phụ thuộc T029)
-- [ ] T026 [P] Cập nhật mô tả luồng `common/openbao-sync` trong `core/architecture/c4-deployment.md` (phụ thuộc T029)
+- [X] T024 [P] Cập nhật `flex-environment/SETUP_SERVER.md` (mục OpenBao, các bước dựa vào `git pull`, dựng server mới, rollback) (phụ thuộc T029)
+- [X] T025 [P] Cập nhật `flex-environment/.claude/rules/openbao.md` và comment, thông báo lỗi trong `mounts/openbao/secrets.list`, `readers.list`, `docker-compose.openbao.yml`, `mounts/fluent-bit/entrypoint.sh` (phụ thuộc T029)
+- [X] T026 [P] Cập nhật mô tả luồng `common/openbao-sync` trong `core/architecture/c4-deployment.md` (phụ thuộc T029)
 
 ---
 
 ## Phase Vận hành
 
 - [X] T027 [OPS] Đợt 1: commit và push `flex-k8s`, Sync app `flex` trên Argo CD, chạy quickstart bước 1 và 2; bằng chứng: Secret còn dữ liệu, `can-i patch` trả yes đúng một Secret. Secret bị trống thì dừng và theo mục Rollback (phụ thuộc T004) [Bằng chứng: người vận hành xác nhận Secret openbao-reader còn token 36 ký tự base64, can-i patch trả yes, can-i create secrets trả no, 2027-01-01]
-- [ ] T028 [OPS] Đợt 2: sao lưu volume `jenkins_data`, commit và push `flex-environment`, pull trên server, recreate Jenkins khi không có build chạy, quickstart bước 3; bằng chứng: Jenkins lên, đọc được token đồng bộ, đã lưu `sha256sum` các file vault (phụ thuộc T005, T027)
-- [ ] T029 [OPS] Đợt 3: commit (`git add --chmod=+x` cho script) và push `flex-jenkins`, chờ Seed Job, chạy quickstart bước 4 đến 8; bằng chứng: hai build xanh dưới 5 phút, không kết nối SSH, `sha256sum` không đổi, ba consumer đọc được secret (phụ thuộc T013, T016, T017, T028)
+- [X] T028 [OPS] Đợt 2: sao lưu volume `jenkins_data`, commit và push `flex-environment`, pull trên server, recreate Jenkins khi không có build chạy, quickstart bước 3; bằng chứng: Jenkins lên, đọc được token đồng bộ, đã lưu `sha256sum` các file vault (phụ thuộc T005, T027) [Bằng chứng: Jenkins lên healthy, build openbao-sync đọc được token đồng bộ, 2027-01-01. Người dùng chốt đợt 2: KHÔNG sao lưu jenkins_data trước khi recreate và không lưu sha256sum]
+- [X] T029 [OPS] Đợt 3: commit (`git add --chmod=+x` cho script) và push `flex-jenkins`, chờ Seed Job, chạy quickstart bước 4 đến 8; bằng chứng: hai build xanh dưới 5 phút, không kết nối SSH, `sha256sum` không đổi, ba consumer đọc được secret (phụ thuộc T013, T016, T017, T028) [Bằng chứng: hai build openbao-sync xanh (build đầu khoảng 1 phút, build sau theo xác nhận của người dùng), không SSH, token không cấp lại, Secret k3s không đổi, mtime các file vault đều trước rollout; ClusterSecretStore READY=True; k8s-secret-sync đọc được OpenBao (dừng vì flex_identity_db_password chưa điền). Không kiểm: fluent-bit chưa triển khai, code-server đã gỡ. Người dùng chốt đợt 3, 2027-01-01]
 - [ ] T030 [OPS] Đợt 4: push `flex-environment` và `flex-jenkins`, chạy `infra/jenkins-host-access` ở chế độ apply, pull và recreate Jenkins, quickstart bước 9; bằng chứng: `init-host-ops.sh --check` đạt, không còn launcher `flex-openbao-sync`, `nginx-deploy static` xanh (phụ thuộc T018, T019, T022, T023, T024, T025)
 - [ ] T031 [OPS] Kiểm hai lần chạy theo lịch liên tiếp và lịch trên Jenkins là `H H/12 * * *`; bằng chứng: số build và trạng thái (phụ thuộc T030)
 

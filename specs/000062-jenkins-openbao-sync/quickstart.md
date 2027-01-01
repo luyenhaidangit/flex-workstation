@@ -11,7 +11,7 @@
 | 5 | Build lại | Không cấp token mới, Secret k3s `không đổi` (AC-009) |
 | 6 | Thêm một khoá thử vào `secrets.list`, push | Job tự chạy, khoá có giá trị `CHANGE_ME` (AC-001) |
 | 7 | Build `common/k8s-secret-sync` với `APPLY` tắt | Đọc được OpenBao từ đường dẫn mới |
-| 8 | Restart `code-server`, `fluent-bit`; xem `ClusterSecretStore` | Cả ba đọc được secret (SC-003) |
+| 8 | Restart `fluent-bit` (nếu đang triển khai); xem `ClusterSecretStore` (`code-server` đã gỡ ngày 2027-01-01) | Các consumer còn lại đọc được secret (SC-003) |
 | 9 | Sau khi gỡ đường cũ: `sudo bash setup/init-host-ops.sh --check`; chạy `infra/nginx-deploy` mode `static` | Đạt; không còn launcher `flex-openbao-sync` (AC-014) |
 
 Các case lỗi (sealed, cụm từ chối, dòng reader sai) kiểm bằng `flex-jenkins/tests/openbao-sync.test.sh` với `curl` và `kubectl` giả; không seal OpenBao thật để thử.
